@@ -20,3 +20,20 @@ Thumbs.db
 !.env.example
 !.env.sample
 !.env.template
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+*.binlog
+*.csproj.old
+.vscode/
+
+# Signing keys (never commit)
+*.keystore
+*.jks
+*.p12
