@@ -6,7 +6,6 @@ namespace Game.Domain.Tests.Shared.Stats;
 
 public class StatSheetFormulaTests
 {
-    private static readonly ContentKey FireOnHitAsItem = ContentKey.Parse("item.fire");
 
     [Fact]
     public void Without_modifiers_the_value_is_the_base()
@@ -110,20 +109,20 @@ public class StatSheetFormulaTests
     [Fact]
     public void Summation_order_is_fixed_so_any_add_order_gives_bit_identical_results()
     {
-        // Values chosen so float addition order matters (large and tiny magnitudes).
+        // Flats chosen so double addition order matters: summed naively, these orders give two different
+        // float results (1.4 and 1.40000010...) for base 1.1.
         (SourceKind Kind, string Id, Modifier[] Mods)[] grants =
         [
-            (SourceKind.Item, "item.a", [Flat(16_777_216f), PercentAdd(0.1f)]),
-            (SourceKind.RunEffect, "run_effect.b", [Flat(1.1f), PercentMult(0.3f)]),
-            (SourceKind.Status, "status.c", [Flat(-16_777_215.7f), PercentAdd(0.2f)]),
-            (SourceKind.Upgrade, "upgrade.d", [Flat(0.3f), PercentMult(-0.1f), PercentAdd(0.7f)]),
-            (SourceKind.RunEffect, "run_effect.a", [Flat(0.7f), PercentAdd(-0.3f)]),
+            (SourceKind.Item, "item.a", [Flat(1e8f)]),
+            (SourceKind.RunEffect, "run_effect.b", [Flat(0.1f)]),
+            (SourceKind.Status, "status.c", [Flat(-1e8f)]),
+            (SourceKind.Upgrade, "upgrade.d", [Flat(0.2f)]),
         ];
-        int[][] orders = [[0, 1, 2, 3, 4], [4, 3, 2, 1, 0], [2, 0, 4, 1, 3], [3, 1, 4, 0, 2]];
+        int[][] orders = [[0, 1, 2, 3], [3, 2, 1, 0], [1, 3, 0, 2], [0, 2, 1, 3]];
 
         var results = orders.Select(order =>
         {
-            var sheet = Sheet(powerBase: 3.3f, min: -1e9f, max: 1e9f);
+            var sheet = Sheet(powerBase: 1.1f, min: -1e9f, max: 1e9f);
             foreach (var index in order)
             {
                 var (kind, id, mods) = grants[index];
@@ -165,5 +164,25 @@ public class StatSheetFormulaTests
     public void Duplicate_definitions_are_rejected()
     {
         _ = Assert.Throws<ArgumentException>(() => new StatSheet([new StatDefinition(Power, 1, 0, 2), new StatDefinition(Power, 1, 0, 2)]));
+    }
+
+    [Fact]
+    public void A_large_flat_value_clamps_to_max()
+    {
+        var sheet = Sheet(powerBase: 100, max: 500);
+
+        _ = sheet.AddGrant(SourceKind.Item, Sword, [Flat(1e30f)]);
+
+        Assert.Equal(500f, sheet.Value(Power));
+    }
+
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void Non_finite_base_values_are_rejected_by_the_constructor(float value)
+    {
+        StatDefinition[] definitions = [new StatDefinition(Power, 1, 0, 2)];
+
+        _ = Assert.Throws<ArgumentException>(() => new StatSheet(definitions, new Dictionary<StatId, float> { [Power] = value }));
     }
 }

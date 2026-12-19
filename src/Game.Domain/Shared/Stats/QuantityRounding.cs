@@ -7,7 +7,9 @@ namespace Game.Domain.Shared.Stats;
 /// </remarks>
 public static class QuantityRounding
 {
-    /// <summary>Rounds to the nearest integer, halves away from zero (2.5 → 3, −2.5 → −3).</summary>
+    /// <summary>Rounds to the nearest integer, halves away from zero (2.5 → 3, −2.5 → −3).
+    /// Throws <see cref="ArgumentOutOfRangeException"/> for NaN or infinity and <see cref="OverflowException"/> if the
+    /// result doesn't fit an <see cref="int"/>.</summary>
     public static int RoundToInt(float value)
     {
         if (!float.IsFinite(value))

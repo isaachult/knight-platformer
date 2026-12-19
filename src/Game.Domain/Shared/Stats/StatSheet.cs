@@ -17,9 +17,22 @@ namespace Game.Domain.Shared.Stats;
 /// apply rules such as the max-HP rule (drop clamps current HP, rise keeps it).</item>
 /// </list>
 /// Values are computed on demand; there is no cache to go stale.
+/// <para>The value-change callback must not change the sheet: calling <see cref="AddGrant"/>,
+/// <see cref="RemoveBySource"/>, <see cref="RemoveAllOfKind"/>, <see cref="Refresh"/> or <see cref="Tick"/>
+/// from inside it throws <see cref="InvalidOperationException"/>. React after the call returns.</para>
 /// </remarks>
 public sealed class StatSheet
 {
+    /// <summary>
+    /// A timed grant expires once its remaining time is at most this many seconds (1e-5). Remaining time
+    /// is kept as a double, and this absorbs the float error of summing frame deltas such as 0.1f.
+    /// </summary>
+    public const double ExpiryEpsilon = 1e-5;
+
+    private static readonly Comparer<StatId> StatOrder = Comparer<StatId>.Create(StatId.Compare);
+    private static readonly Comparer<ModifierSource> SourceOrder = Comparer<ModifierSource>.Create(ModifierSource.Compare);
+    private static readonly Comparer<Entry> EntryOrder = Comparer<Entry>.Create(CompareEntries);
+
     private readonly Dictionary<StatId, StatDefinition> _definitions = [];
     private readonly Dictionary<StatId, float> _baseValues = [];
     private readonly Dictionary<StatId, List<Entry>> _modifiersByStat = [];
@@ -27,6 +40,7 @@ public sealed class StatSheet
     private readonly PercentRange _percentRange;
     private readonly Action<StatValueChange>? _onValueChanged;
     private int _nextInstance = 1;
+    private bool _notifying;
 
     /// <summary>Creates a sheet for the given stats.</summary>
     /// <param name="definitions">Every stat this sheet knows; IDs must be unique.</param>
@@ -67,7 +81,7 @@ public sealed class StatSheet
     }
 
     /// <summary>The stats this sheet knows, in ID order.</summary>
-    public IReadOnlyList<StatId> StatIds => [.. _definitions.Keys.Order(Comparer<StatId>.Create(StatId.Compare))];
+    public IReadOnlyList<StatId> StatIds => [.. _definitions.Keys.Order(StatOrder)];
 
     /// <summary>Number of active grants (including children).</summary>
     public int GrantCount => _grants.Count;
@@ -130,7 +144,23 @@ public sealed class StatSheet
 
     /// <summary>Seconds left on a timed grant, or null if the grant isn't active or isn't timed.</summary>
     public float? RemainingDuration(ModifierSource source) =>
-        _grants.TryGetValue(source, out var grant) ? grant.Remaining : null;
+        _grants.TryGetValue(source, out var grant) && grant.Remaining is { } remaining ? (float)remaining : null;
+
+    /// <summary>The live grants with this content ID, in summation order (several copies are several instances).</summary>
+    public IReadOnlyList<ModifierSource> GrantsOf(ContentKey id)
+    {
+        var found = new List<ModifierSource>();
+        foreach (var source in _grants.Keys)
+        {
+            if (source.Id == id)
+            {
+                found.Add(source);
+            }
+        }
+
+        found.Sort(SourceOrder);
+        return found;
+    }
 
     /// <summary>
     /// Adds a grant: a set of modifiers from one source, as one unique instance.
@@ -149,6 +179,7 @@ public sealed class StatSheet
         float? duration = null)
     {
         ArgumentNullException.ThrowIfNull(modifiers);
+        RequireNotNotifying();
         if (kind == SourceKind.None || !Enum.IsDefined(kind))
         {
             throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown source kind.");
@@ -172,7 +203,7 @@ public sealed class StatSheet
             _ = RequireKnown(modifier.Stat);
         }
 
-        var source = new ModifierSource(kind, id, _nextInstance++);
+        var source = new ModifierSource(kind, id, checked(_nextInstance++));
         var before = Snapshot(list.Select(m => m.Stat));
 
         var grant = new Grant(source, parent, duration);
@@ -197,6 +228,7 @@ public sealed class StatSheet
     /// <returns>False if the grant wasn't active.</returns>
     public bool RemoveBySource(ModifierSource source)
     {
+        RequireNotNotifying();
         if (!_grants.ContainsKey(source))
         {
             return false;
@@ -216,10 +248,70 @@ public sealed class StatSheet
     }
 
     /// <summary>
-    /// Advances timed grants by <paramref name="deltaSeconds"/>. A grant expires when its remaining
-    /// time reaches zero or less; expiring removes it and its children.
+    /// Removes every grant of this kind (e.g. all <see cref="SourceKind.RunEffect"/> grants at run end), with
+    /// their children, and reports the net value changes once.
     /// </summary>
-    /// <returns>The timed grants that expired, in summation order.</returns>
+    /// <returns>The number of grants removed, children included.</returns>
+    public int RemoveAllOfKind(SourceKind kind)
+    {
+        RequireNotNotifying();
+        var removed = new List<Grant>();
+        foreach (var grant in _grants.Values)
+        {
+            if (grant.Source.Kind == kind && !removed.Contains(grant))
+            {
+                CollectSubtree(grant.Source, removed);
+            }
+        }
+
+        var before = Snapshot(removed.SelectMany(g => g.Entries).Select(e => e.Applied.Modifier.Stat));
+        foreach (var grant in removed.Distinct())
+        {
+            Detach(grant);
+        }
+
+        Report(before);
+        return removed.Distinct().Count();
+    }
+
+    /// <summary>
+    /// Sets a timed grant's remaining time to the larger of its current remaining time and
+    /// <paramref name="duration"/> (e.g. reapplying a status). Keeps the same instance; no value changes,
+    /// so no callback.
+    /// </summary>
+    /// <returns>False if the grant isn't active.</returns>
+    /// <exception cref="InvalidOperationException">The grant isn't timed.</exception>
+    public bool Refresh(ModifierSource source, float duration)
+    {
+        RequireNotNotifying();
+        if (!float.IsFinite(duration) || duration <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(duration), "Duration must be positive and finite.");
+        }
+
+        if (!_grants.TryGetValue(source, out var grant))
+        {
+            return false;
+        }
+
+        if (grant.Remaining is not { } remaining)
+        {
+            throw new InvalidOperationException($"Grant {source} isn't timed, so it can't be refreshed.");
+        }
+
+        grant.Remaining = Math.Max(remaining, duration);
+        return true;
+    }
+
+    /// <summary>
+    /// Advances timed grants by <paramref name="deltaSeconds"/>. A grant expires when its remaining
+    /// time is at most <see cref="ExpiryEpsilon"/>; expiring removes it and its children.
+    /// </summary>
+    /// <returns>
+    /// The grants that expired by time, in summation order. A timed child that ran out together with its
+    /// parent is listed too, even though it is removed with the parent; children that were only removed
+    /// with an expiring parent are not.
+    /// </returns>
     public IReadOnlyList<ModifierSource> Tick(float deltaSeconds)
     {
         if (!float.IsFinite(deltaSeconds) || deltaSeconds < 0)
@@ -227,11 +319,22 @@ public sealed class StatSheet
             throw new ArgumentOutOfRangeException(nameof(deltaSeconds), "Delta must be finite and not negative.");
         }
 
+        RequireNotNotifying();
+        var timed = new List<Grant>();
+        foreach (var grant in _grants.Values)
+        {
+            if (grant.Remaining is not null)
+            {
+                timed.Add(grant);
+            }
+        }
+
+        timed.Sort(static (left, right) => ModifierSource.Compare(left.Source, right.Source));
         var expired = new List<ModifierSource>();
-        foreach (var grant in _grants.Values.Where(g => g.Remaining is not null).OrderBy(g => g.Source, Comparer<ModifierSource>.Create(ModifierSource.Compare)))
+        foreach (var grant in timed)
         {
             grant.Remaining -= deltaSeconds;
-            if (grant.Remaining <= 0)
+            if (grant.Remaining <= ExpiryEpsilon)
             {
                 expired.Add(grant.Source);
             }
@@ -283,7 +386,7 @@ public sealed class StatSheet
             _modifiersByStat.Add(stat, entries);
         }
 
-        var index = entries.BinarySearch(entry, Comparer<Entry>.Create(CompareEntries));
+        var index = entries.BinarySearch(entry, EntryOrder);
         entries.Insert(index < 0 ? ~index : index, entry);
     }
 
@@ -315,7 +418,15 @@ public sealed class StatSheet
     private List<(StatId Stat, float Value)> Snapshot(IEnumerable<StatId> stats) =>
         _onValueChanged is null
             ? []
-            : [.. stats.Distinct().Order(Comparer<StatId>.Create(StatId.Compare)).Select(s => (s, Value(s)))];
+            : [.. stats.Distinct().Order(StatOrder).Select(s => (s, Value(s)))];
+
+    private void RequireNotNotifying()
+    {
+        if (_notifying)
+        {
+            throw new InvalidOperationException("The value-change callback must not change the sheet.");
+        }
+    }
 
     private void Report(List<(StatId Stat, float Value)> before)
     {
@@ -324,25 +435,33 @@ public sealed class StatSheet
             return;
         }
 
-        foreach (var (stat, oldValue) in before)
+        _notifying = true;
+        try
         {
-            var newValue = Value(stat);
-            if (BitConverter.SingleToInt32Bits(newValue) != BitConverter.SingleToInt32Bits(oldValue))
+            foreach (var (stat, oldValue) in before)
             {
-                _onValueChanged(new StatValueChange(stat, oldValue, newValue));
+                var newValue = Value(stat);
+                if (BitConverter.SingleToInt32Bits(newValue) != BitConverter.SingleToInt32Bits(oldValue))
+                {
+                    _onValueChanged(new StatValueChange(stat, oldValue, newValue));
+                }
             }
+        }
+        finally
+        {
+            _notifying = false;
         }
     }
 
     private sealed record Entry(AppliedModifier Applied, int OrderInGrant);
 
-    private sealed class Grant(ModifierSource source, ModifierSource? parent, float? remaining)
+    private sealed class Grant(ModifierSource source, ModifierSource? parent, double? remaining)
     {
         public ModifierSource Source { get; } = source;
 
         public ModifierSource? Parent { get; } = parent;
 
-        public float? Remaining { get; set; } = remaining;
+        public double? Remaining { get; set; } = remaining;
 
         public List<ModifierSource> Children { get; } = [];
 

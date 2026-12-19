@@ -10,6 +10,8 @@ internal static class StatTestData
 
     public static readonly ContentKey FireOnHit = ContentKey.Parse("run_effect.fire_on_hit");
     public static readonly ContentKey Haste = ContentKey.Parse("status.haste");
+    public static readonly ContentKey FireOnHitAsTimed = ContentKey.Parse("status.fire");
+    public static readonly ContentKey FireOnHitAsItem = ContentKey.Parse("item.fire");
     public static readonly ContentKey Sword = ContentKey.Parse("item.sword");
 
     public static StatSheet Sheet(
