@@ -1,0 +1,31 @@
+# Normalise all text to LF in the repo and in working copies (Godot and dotnet both handle LF).
+* text=auto eol=lf
+
+# Binary assets: never touch line endings, no textual diffs.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.bmp binary
+*.ico binary
+*.svg text
+*.aseprite binary
+*.ase binary
+*.psd binary
+*.kra binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.flac binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.dll binary
+*.exe binary
+*.pck binary
+*.res binary
+*.scn binary
+*.zip binary
+*.nupkg binary
