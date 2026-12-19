@@ -4,6 +4,13 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!--
+      NU1900 = the vulnerability data couldn't be fetched (offline, feed down): stay a warning so
+      offline builds work. Known-vulnerable packages (NU1901-NU1904) still fail the build.
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
+    <!-- Pin every direct and transitive package version; commit packages.lock.json. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <!--
