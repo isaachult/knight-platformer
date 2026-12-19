@@ -4,9 +4,12 @@ namespace Game.Domain.Tests.Shared.Random;
 
 public class RngTests
 {
-    private const ulong Seed = 0x0123456789ABCDEF;
+    private static readonly RunSeed Seed = new(0x0123456789ABCDEF);
 
     private static uint[] Draw(Rng rng, int count) => Enumerable.Range(0, count).Select(_ => rng.NextUInt()).ToArray();
+
+    [Fact]
+    public void Goldens_belong_to_seed_format_1() => Assert.True(SeedFormatVersion.Current == 1, "goldens belong to seed format 1");
 
     // Golden values, also computed by an independent Python implementation of the derivation
     // (SplitMix64 + StableHash + PCG32). A change here changes every seed: bump SeedFormatVersion.
@@ -50,10 +53,66 @@ public class RngTests
     }
 
     [Fact]
+    public void NextInt_rejection_path_is_golden()
+    {
+        // The range is 3 * 2^30, so about a quarter of first draws fall in the rejected zone. Goldens and the
+        // draw count (23 draws for 20 values) come from the Python implementation.
+        const int Min = int.MinValue;
+        const int Max = 1 << 30; // int.MinValue + 3 * 2^30
+        var rng = Rng.For(Seed, "test.rejection");
+        var twin = Rng.For(Seed, "test.rejection");
+
+        var values = Enumerable.Range(0, 20).Select(_ => rng.NextInt(Min, Max)).ToArray();
+
+        Assert.Equal(
+            [-1854751877, -1541331586, 1047558930, -1957024642, 855435989, 819661074, 312045092, -1488826081, -2080372057, -477114045,
+             -1841665986, -1387049342, -544934969, -466391330, 835314256, 583040406, -1878417050, 1060249655, -1370917051, -323761530],
+            values);
+        _ = Draw(twin, 23);
+        Assert.Equal(twin.NextUInt(), rng.NextUInt());
+    }
+
+    [Fact]
+    public void Two_discriminator_stream_is_golden()
+    {
+        Assert.Equal([1950845619u, 3578231113u, 798189523u, 1406915587u, 464578731u], Draw(Rng.For(Seed, RngStreams.Reward, 2, 7), 5));
+        Assert.Equal([669221656u, 2583449538u, 3414835422u], Draw(Rng.For(Seed, RngStreams.Reward, 7, 2), 3));
+        Assert.Equal([2997789367u, 341086442u, 3746318649u], Draw(Rng.For(Seed, RngStreams.Reward, -1, int.MinValue), 3));
+    }
+
+    [Fact]
+    public void Two_discriminator_streams_do_not_collide_with_other_overloads_or_each_other()
+    {
+        Rng[] streams =
+        [
+            Rng.For(Seed, RngStreams.Reward),
+            Rng.For(Seed, RngStreams.Reward, 0),
+            Rng.For(Seed, RngStreams.Reward, 2),
+            Rng.For(Seed, RngStreams.Reward, 7),
+            Rng.For(Seed, RngStreams.Reward, 0, 0),
+            Rng.For(Seed, RngStreams.Reward, 0, 2),
+            Rng.For(Seed, RngStreams.Reward, 2, 0),
+            Rng.For(Seed, RngStreams.Reward, 2, 7),
+            Rng.For(Seed, RngStreams.Reward, 7, 2),
+            Rng.For(Seed, RngStreams.Reward, 0, 7),
+            Rng.For(Seed, RngStreams.Reward, 1, -1),
+            Rng.For(Seed, RngStreams.Reward, -1, 1),
+            Rng.For(Seed, RngStreams.Reward, -1, -1),
+            Rng.For(Seed, RngStreams.Reward, int.MinValue, int.MaxValue),
+            Rng.For(Seed, RngStreams.Reward, int.MaxValue, int.MinValue),
+            Rng.For(Seed, RngStreams.RewardRounding, 2, 7),
+        ];
+
+        var sequences = streams.Select(rng => string.Join(',', Draw(rng, 8))).ToList();
+
+        Assert.Equal(sequences.Count, sequences.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
     public void Same_inputs_give_the_same_sequence()
     {
         Assert.Equal(Draw(Rng.For(Seed, RngStreams.Map), 50), Draw(Rng.For(Seed, RngStreams.Map), 50));
-        Assert.Equal(Draw(Rng.For(Seed, RngStreams.Reward, 3), 50), Draw(Rng.For(new RunSeed(Seed), RngStreams.Reward, 3), 50));
+        Assert.Equal(Draw(Rng.For(Seed, RngStreams.Reward, 3), 50), Draw(Rng.For(new RunSeed(0x0123456789ABCDEF), RngStreams.Reward, 3), 50));
     }
 
     [Fact]
@@ -69,8 +128,8 @@ public class RngTests
             Rng.For(Seed, RngStreams.Reward, -1),
             Rng.For(Seed, RngStreams.RewardRounding, 0),
             Rng.For(Seed, RngStreams.EffectPool, 0),
-            Rng.For(Seed + 1, RngStreams.Map),
-            Rng.For(0, RngStreams.Map),
+            Rng.For(new RunSeed(Seed.Value + 1), RngStreams.Map),
+            Rng.For(new RunSeed(0), RngStreams.Map),
         ];
 
         var sequences = streams.Select(rng => string.Join(',', Draw(rng, 8))).ToList();
@@ -96,6 +155,7 @@ public class RngTests
     {
         Assert.Throws<ArgumentException>(() => Rng.For(Seed, ""));
         Assert.Throws<ArgumentNullException>(() => Rng.For(Seed, null!, 1));
+        Assert.Throws<ArgumentException>(() => Rng.For(Seed, "", 1, 2));
     }
 
     [Theory]
@@ -210,5 +270,31 @@ public class RngTests
         Assert.Equal("effect_pool", RngStreams.EffectPool);
         Assert.Equal("reward_rounding", RngStreams.RewardRounding);
         Assert.Equal("combat", RngStreams.Combat);
+    }
+
+    [Fact]
+    public void RoundProbabilistically_is_golden()
+    {
+        var rng = Rng.For(Seed, "test.rounding");
+        int[] inputs = [2400, 2400, 2400, 2400, -2400, -2400, -2400, 2000, 0, -1, 999, 1000, -1000];
+
+        var results = inputs.Select(rng.RoundProbabilistically).ToArray();
+
+        Assert.Equal([3, 2, 2, 2, -2, -2, -3, 2, 0, 0, 1, 1, -1], results);
+        // One NextInt(1000) per call, whole numbers included.
+        Assert.Equal(2890256304u, rng.NextUInt());
+    }
+
+    [Fact]
+    public void RoundProbabilistically_is_exact_for_whole_numbers_and_roughly_unbiased()
+    {
+        var rng = Rng.For(Seed, "test.rounding_ratio");
+
+        Assert.All(Enumerable.Range(0, 500), _ => Assert.Equal(3, rng.RoundProbabilistically(3000)));
+        Assert.All(Enumerable.Range(0, 500), _ => Assert.Equal(-3, rng.RoundProbabilistically(-3000)));
+        var sum = Enumerable.Range(0, 10_000).Sum(_ => rng.RoundProbabilistically(2400));
+        Assert.InRange(sum, 23_600, 24_400);
+        Assert.InRange(rng.RoundProbabilistically(int.MinValue), -2147484, -2147483);
+        Assert.InRange(rng.RoundProbabilistically(int.MaxValue), 2147483, 2147484);
     }
 }

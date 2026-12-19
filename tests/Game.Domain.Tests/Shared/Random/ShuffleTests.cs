@@ -4,7 +4,10 @@ namespace Game.Domain.Tests.Shared.Random;
 
 public class ShuffleTests
 {
-    private const ulong Seed = 0x0123456789ABCDEF;
+    private static readonly RunSeed Seed = new(0x0123456789ABCDEF);
+
+    [Fact]
+    public void Goldens_belong_to_seed_format_1() => Assert.True(SeedFormatVersion.Current == 1, "goldens belong to seed format 1");
 
     [Fact]
     public void Shuffle_is_golden_for_a_fixed_seed()

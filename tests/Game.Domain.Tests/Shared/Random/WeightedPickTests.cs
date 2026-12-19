@@ -4,7 +4,7 @@ namespace Game.Domain.Tests.Shared.Random;
 
 public class WeightedPickTests
 {
-    private const ulong Seed = 0x0123456789ABCDEF;
+    private static readonly RunSeed Seed = new(0x0123456789ABCDEF);
 
     private static readonly WeightedEntry<string>[] Entries =
     [
@@ -13,6 +13,9 @@ public class WeightedPickTests
         new("c", 3, "c"),
         new("d", 6, "d"),
     ];
+
+    [Fact]
+    public void Goldens_belong_to_seed_format_1() => Assert.True(SeedFormatVersion.Current == 1, "goldens belong to seed format 1");
 
     [Fact]
     public void Picks_are_golden_for_a_fixed_seed()
@@ -85,5 +88,78 @@ public class WeightedPickTests
 
         Assert.Throws<ArgumentException>(() => rng.PickWeighted<int>([new("a", int.MaxValue, 1), new("b", 1, 2)]));
         Assert.Equal(1, rng.PickWeighted<int>([new("a", int.MaxValue, 1), new("b", 0, 2)]));
+    }
+
+    [Fact]
+    public void Rejects_empty_ids()
+    {
+        var rng = Rng.For(Seed, "test.weighted_invalid");
+
+        Assert.Throws<ArgumentException>(() => rng.PickWeighted<int>([new("", 1, 1), new("a", 1, 2)]));
+        Assert.ThrowsAny<ArgumentException>(() => rng.PickWeighted<int>([new(null!, 1, 1), new("a", 1, 2)]));
+        Assert.Throws<ArgumentException>(() => rng.PickWeightedDistinct<int>([new("", 1, 1), new("a", 1, 2)], 1));
+    }
+
+    [Fact]
+    public void Distinct_picks_are_golden_for_a_fixed_seed()
+    {
+        // Also computed by the independent Python implementation (one NextInt(remaining total) per pick,
+        // each pick removed). The next draw afterwards pins the number of draws consumed.
+        (int Count, string[] Picks, uint Next)[] cases =
+        [
+            (0, [], 1715083648u),
+            (1, ["c"], 3262814330u),
+            (2, ["c", "d"], 1863817425u),
+            (3, ["c", "d", "a"], 1079535201u),
+        ];
+
+        foreach (var (count, expected, next) in cases)
+        {
+            var rng = Rng.For(Seed, "test.distinct");
+
+            Assert.Equal(expected, rng.PickWeightedDistinct(Entries, count));
+            Assert.Equal(next, rng.NextUInt());
+        }
+    }
+
+    [Fact]
+    public void Distinct_picks_never_repeat_or_pick_zero_weight()
+    {
+        var rng = Rng.For(Seed, "test.distinct_many");
+
+        for (var i = 0; i < 200; i++)
+        {
+            var picks = rng.PickWeightedDistinct(Entries, 3);
+
+            Assert.Equal(3, picks.Distinct().Count());
+            Assert.DoesNotContain("b", picks);
+        }
+    }
+
+    [Fact]
+    public void Distinct_first_pick_follows_the_weights()
+    {
+        var rng = Rng.For(Seed, "test.distinct_ratio");
+        var counts = Enumerable.Range(0, 10_000)
+            .Select(_ => rng.PickWeightedDistinct(Entries, 1)[0])
+            .GroupBy(id => id, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+
+        Assert.InRange(counts["a"], 850, 1150);
+        Assert.InRange(counts["c"], 2700, 3300);
+        Assert.InRange(counts["d"], 5700, 6300);
+    }
+
+    [Fact]
+    public void Distinct_rejects_too_many_or_negative_counts_and_bad_entries()
+    {
+        var rng = Rng.For(Seed, "test.distinct_invalid");
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => rng.PickWeightedDistinct(Entries, 4));
+        Assert.Throws<ArgumentOutOfRangeException>(() => rng.PickWeightedDistinct(Entries, -1));
+        Assert.Throws<ArgumentException>(() => rng.PickWeightedDistinct<int>([], 0));
+        Assert.Throws<ArgumentException>(() => rng.PickWeightedDistinct<int>([new("b", 1, 1), new("a", 1, 2)], 1));
+        Assert.Throws<ArgumentException>(() => rng.PickWeightedDistinct<int>([new("a", -1, 1)], 0));
+        Assert.Throws<ArgumentException>(() => rng.PickWeightedDistinct<int>([new("a", int.MaxValue, 1), new("b", 1, 2)], 1));
     }
 }
