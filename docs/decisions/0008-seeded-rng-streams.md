@@ -5,10 +5,12 @@
 
 ## Context
 
-The design says the same seed gives the same run, and that rewards are half-deterministic: the
-reward *type* is visible on the map, and the exact reward is rolled on arrival. If every roll shares
-one generator, adding a roll anywhere (a new effect with a chance, a new room rule) shifts every later
-result, breaks determinism tests and changes seeds people share. Real-time combat is never fully
+Rewards are half-deterministic: the reward *type* is visible on the map, and the exact reward is
+rolled on arrival. We also want reproducible tests and reproducible bug reports. **Seeds are an
+internal detail, not a player feature** (owner, PR #104): a player's progression makes runs too
+different for sharing a seed to mean anything, so seeds are never shown to or entered by players.
+If every roll shares one generator, adding a roll anywhere (a new effect with a chance, a new room
+rule) shifts every later result and breaks determinism tests and bug reproduction. Real-time combat is never fully
 deterministic (physics timing), so it shouldn't share a stream with map and rewards.
 
 ## Decision
@@ -18,8 +20,9 @@ deterministic (physics timing), so it shouldn't share a stream with map and rewa
 - The domain owns its generator: a small, documented algorithm (PCG32 or xoshiro128**) in
   `Game.Domain/Shared/Random`, so results don't depend on the .NET version. `System.Random` and Godot's
   RNG are banned for gameplay (see the enforcement table in [architecture.md](../architecture.md#enforcement-decided)).
-- A run has a `RunSeed` (64-bit). New seeds come from an `ISeedSource` port; seeds are shown and
-  entered as invariant hex.
+- A run has a `RunSeed` (64-bit). New seeds come from an `ISeedSource` port. Seeds are hidden from
+  players; they're written to the log and saves as invariant hex, so a bug report or a debug
+  option can replay a run.
 - Streams are derived, not shared: `Rng.For(runSeed, "map")`, `Rng.For(runSeed, "reward", nodeId)`,
   `Rng.For(runSeed, "effect_pool", nodeId)`, `Rng.For(runSeed, "reward_rounding", nodeId)`,
   `Rng.For(runSeed, "combat")`. The derivation is SplitMix64 over the seed and the UTF-8 bytes of an
@@ -52,7 +55,7 @@ deterministic (physics timing), so it shouldn't share a stream with map and rewa
 
 ### Versioning
 
-- `seedFormatVersion` is stored in saves and included in shared seeds. Changing the generator, the
+- `seedFormatVersion` is stored in saves next to the seed. Changing the generator, the
   derivation or stream keys bumps it and needs a decision record.
 
 ## Consequences

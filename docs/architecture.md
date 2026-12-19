@@ -67,7 +67,7 @@ Use these words in code, docs and issues. Code names in `monospace`.
 | **Status effect** | A timed state on a combatant (burning, bleeding, slowed), with a stacking policy. Content. |
 | **Loadout** | The weapon and two skills chosen before a run. Fixed during the run. |
 | **Run** | One attempt from the Burrow to death or victory. `RunState`, which owns the player's combatant. |
-| **Run seed** | The 64-bit seed a run's map and rewards derive from, shown as hex. |
+| **Run seed** | The 64-bit seed a run's map and rewards derive from. Internal: hidden from players, logged as hex for tests and bug reports. |
 | **Map** | Content: setting, room pool, generation rules, difficulty, boss. A **run map** (`RunMap`) is one generated instance. |
 | **Map node** | One room slot on a run map, with a room kind and a reward type. `MapNode`, never "node" alone. |
 | **Room kind** | Combat, elite, pantry, trader, boss. |
