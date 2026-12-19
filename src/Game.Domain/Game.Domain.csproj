@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Game.Domain</RootNamespace>
+    <!-- Strictest analyzer set for the game rules; exclusions are justified in .editorconfig. -->
+    <AnalysisMode>All</AnalysisMode>
   </PropertyGroup>
 
   <!-- Build-time guard: fail if any resolved reference (direct or transitive) is a Godot assembly. -->

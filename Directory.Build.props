@@ -14,6 +14,26 @@
   </PropertyGroup>
 
   <!--
+    Analyzers (#16). Rule severities and the reason for every exclusion live in .editorconfig.
+    Projects pick their own AnalysisMode: Game.Domain = All, tests = Recommended, Godot = Recommended.
+  -->
+  <PropertyGroup>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode Condition="'$(AnalysisMode)' == ''">Recommended</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Required for IDE0005 (unnecessary usings) to run in the build. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: missing XML docs. The doc file is only generated for IDE0005; docs aren't mandatory. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- Bans per project: each project that has a BannedSymbols.txt gets the analyzer. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.0.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/BannedSymbols.txt" />
+  </ItemGroup>
+
+  <!--
     Godot builds and exports game/Game.csproj directly with Debug, ExportDebug or ExportRelease,
     and project references inherit that configuration (the solution mapping doesn't apply).
     Plain SDK projects only know Debug/Release, so give the Export* configurations the same meaning.
