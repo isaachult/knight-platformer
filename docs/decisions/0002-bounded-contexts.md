@@ -12,37 +12,32 @@ The owner knows DDD well and wants concrete boundaries, not a lecture.
 
 ## Decision
 
-`Game.Domain` is split into these contexts, one top-level namespace and folder each:
+`Game.Domain` is split into contexts, one top-level namespace and folder each: Shared kernel,
+Content, Combat, Run, Progression (with achievements), Burrow, Story and Persistence. Presentation
+(the Godot project) sits outside the domain and depends on all of it. The single source for what
+each context owns, its aggregates and its events is the table in
+[architecture.md](../architecture.md#bounded-contexts-decided). Combat, Run, Content and the shared
+kernel are decided; Progression, Burrow, Story and Persistence are **Draft** until their POCs.
 
-| Context | Owns | Aggregates / key types |
-|---|---|---|
-| **Shared kernel** | Content IDs, stats and modifiers, RNG, event bus contracts, config | `ContentId`, `StatId`, `Modifier`, `StatSheet`, `Rng`, `IDomainEvent` |
-| **Content** | Definition records, the registry, cross-reference validation | `ContentRegistry`, `*Definition` records |
-| **Combat** | Rules of a fight: damage, health, stamina, status effects, cooldowns, effects on triggers | `Combatant` (one per living entity, transient) |
-| **Run** | One run: map generation, current position, rewards, run effects, cheese, the haul | `RunState`, `RunMap` (value object), `MapGenerator`, `RewardRoller` |
-| **Progression** | XP, level, skill points, skill tree, achievements | `CharacterProgress`, `AchievementLedger` |
-| **Burrow** | Materials, items, traders, crafting, upgrade tiers and boss milestone gates | `Stash`, `Workshop` (upgrade levels) |
-| **Story** | Story flags, beats and their conditions | `StoryState` |
-| **Persistence** | Save documents, schema versions, migrations, the save store port | `SaveDocument`, `ISaveMigration`, `ISaveStore` |
+Choices this record makes:
 
-Presentation (the Godot project) is outside the domain and depends on all of it.
-
-There is **no single `CharacterProfile` aggregate.** A character is a save slot ID plus one aggregate
-per context (`CharacterProgress`, `AchievementLedger`, `Stash`, `Workshop`, `StoryState`).
-Persistence assembles them into one save document. This keeps each aggregate small and lets a
-context change its state without touching the others.
-
-Crossings between contexts:
-
-- **Domain events** for reactions (achievements, story flags, HUD, audio). See [0006](0006-event-bus.md).
-- **Small ports** (interfaces owned by the consuming context) where a context needs data or an
-  operation from another. Example: Combat owns `IModifierSource`; Progression, Burrow and Run
-  implement it so the player's `StatSheet` collects every bonus.
-- **Explicit use cases** for multi-context changes that must land together and be saved, such as
-  settling a finished run (`SettleRun`: give XP, bank materials, set flags, then save).
-
-A context references another context only through its `Contracts` namespace (events, ports,
-read models). An architecture test enforces this.
+- **No single `CharacterProfile` aggregate.** A character is a save slot ID plus one aggregate per
+  context (`CharacterProgress`, `AchievementLedger`, `Stash`, `Workshop`, `StoryState`). Persistence
+  assembles them into one save document.
+- **The player's `Combatant` belongs to the run.** `StartRun` creates it, `RunState.Player` owns it until
+  `RunEnded`, and rooms attach to it instead of rebuilding it. Run therefore depends on Combat's
+  published model (`Combatant`, `Trigger`); Combat never depends on Run.
+- **Crossings:**
+  - **Domain events** for reactions that can be added or removed freely (achievements, story, HUD,
+    audio). See [0006](0006-event-bus.md).
+  - **Small ports** owned by the consuming context: Combat owns `IBonusSource`, which Progression and
+    Burrow implement so the player's combatant collects every permanent bonus.
+  - **Explicit use cases** for the core flow and for changes that must land together and be saved:
+    `StartRun`, `ClearRoom`, `EndRun`, `SettleRun` (give XP, bank materials and items; Story reacts to
+    the resulting events), `PurchaseUpgrade`. Death ending the run and the last enemy clearing the room
+    are use-case calls from `RoomScene`, not event subscriptions.
+- One assembly. A context references another only through its `Contracts` namespace (events, ports,
+  published model); NetArchTest enforces it.
 
 ## Consequences
 
@@ -55,6 +50,10 @@ read models). An architecture test enforces this.
 ## Rejected
 
 - **One `CharacterProfile` aggregate for everything persistent:** a god object that every feature edits.
+- **Rebuilding the player's combatant per room:** HP, stamina, cheese and timed effects would need
+  copying in and out on every room change, and run effects would apply late.
+- **Core flow through events** (Run subscribing to `PlayerDied`): the most important sequence in the
+  game would be invisible in the code.
 - **One assembly per context now:** more projects and references than an early game needs.
 - **Achievements as their own context:** they are a small rule set over events plus a few modifiers;
   Progression already owns permanent bonuses from levels and the skill tree.
