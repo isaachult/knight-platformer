@@ -5,7 +5,7 @@ namespace Game.Domain.Shared.Config;
 /// <summary>
 /// Global tunables: design numbers that aren't part of any one piece of content (architecture
 /// principle 14, "no design numbers in code"). The game reads them from
-/// <c>game/content/config/game_config.tres</c> through <c>GameConfigResource.ToDefinition()</c>;
+/// <c>game/content/config/game_config.tres</c> through <c>GameConfigResource.TryToDefinition</c>;
 /// see <c>docs/recipes/how-to-add-a-config-setting.md</c>.
 /// </summary>
 /// <remarks>
@@ -21,10 +21,24 @@ public sealed record GameConfig
     public const int MaxSkillSlots = 8;
 
     /// <summary>
-    /// Values matching the shipped <c>game_config.tres</c> (a test keeps the two equal). For tests and
-    /// test builders; the game itself always reads the resource.
+    /// Upper limit of <see cref="CheeseSlotCount"/>. A limit (what the HUD and a sane save can hold), not tuning.
     /// </summary>
-    public static GameConfig Defaults { get; } = new()
+    public const int MaxCheeseSlots = 99;
+
+    /// <summary>Upper limit of <see cref="MaxTriggerDepth"/>. A limit (stack and runaway-chain safety), not tuning.</summary>
+    public const int MaxTriggerDepthLimit = 64;
+
+    /// <summary>Upper limit of <see cref="MaxEventsPerDrain"/>. A limit (a drain must end in bounded time), not tuning.</summary>
+    public const int MaxEventsPerDrainLimit = 1_000_000;
+
+    /// <summary>Upper limit of <see cref="MaxSaveBytes"/> (64 MiB). A limit (memory when parsing), not tuning.</summary>
+    public const int MaxSaveBytesLimit = 64 * 1024 * 1024;
+
+    /// <summary>
+    /// Test values. They don't need to match the shipped <c>game_config.tres</c>: tuning is content-only,
+    /// and a test that needs a particular number sets it with <c>with</c>. The game never uses these.
+    /// </summary>
+    public static GameConfig ForTests { get; } = new()
     {
         SkillSlotCount = 2,
         CheeseSlotCount = 3,
@@ -37,18 +51,18 @@ public sealed record GameConfig
     /// <summary>Skills/spells the player equips in the loadout before a run (design: two). 1 to <see cref="MaxSkillSlots"/>.</summary>
     public required int SkillSlotCount { get; init; }
 
-    /// <summary>Cheese wedges the player carries into a run, before cheesemonger upgrades. 0 or more (0 = a no-heal run).</summary>
+    /// <summary>Cheese wedges the player carries into a run, before cheesemonger upgrades. 0 to <see cref="MaxCheeseSlots"/> (0 = a no-heal run).</summary>
     public required int CheeseSlotCount { get; init; }
 
     /// <summary>
     /// Events the bus delivers in one drain before it assumes an event loop (decision 0006): debug builds
-    /// throw, release builds log once and drop the rest of that drain. 1 or more.
+    /// throw, release builds log once and drop the rest of that drain. 1 to <see cref="MaxEventsPerDrainLimit"/>.
     /// </summary>
     public required int MaxEventsPerDrain { get; init; }
 
     /// <summary>
     /// How deep effects may trigger other effects (decision 0005); a status tick is depth 1. Past it,
-    /// debug builds throw and release builds stop the chain. 1 or more.
+    /// debug builds throw and release builds stop the chain. 1 to <see cref="MaxTriggerDepthLimit"/>.
     /// </summary>
     public required int MaxTriggerDepth { get; init; }
 
@@ -60,7 +74,7 @@ public sealed record GameConfig
 
     /// <summary>
     /// Largest save document, in bytes, that is written or parsed (decision 0009): bigger files are
-    /// refused before parsing. At least <see cref="MinSaveBytes"/>.
+    /// refused before parsing. <see cref="MinSaveBytes"/> to <see cref="MaxSaveBytesLimit"/>.
     /// </summary>
     public required int MaxSaveBytes { get; init; }
 
@@ -70,13 +84,13 @@ public sealed record GameConfig
         var errors = new List<ConfigError>();
 
         RequireInRange(errors, nameof(SkillSlotCount), SkillSlotCount, 1, MaxSkillSlots);
-        RequireAtLeast(errors, nameof(CheeseSlotCount), CheeseSlotCount, 0);
-        RequireAtLeast(errors, nameof(MaxEventsPerDrain), MaxEventsPerDrain, 1);
-        RequireAtLeast(errors, nameof(MaxTriggerDepth), MaxTriggerDepth, 1);
-        RequireAtLeast(errors, nameof(MaxSaveBytes), MaxSaveBytes, MinSaveBytes);
+        RequireInRange(errors, nameof(CheeseSlotCount), CheeseSlotCount, 0, MaxCheeseSlots);
+        RequireInRange(errors, nameof(MaxEventsPerDrain), MaxEventsPerDrain, 1, MaxEventsPerDrainLimit);
+        RequireInRange(errors, nameof(MaxTriggerDepth), MaxTriggerDepth, 1, MaxTriggerDepthLimit);
+        RequireInRange(errors, nameof(MaxSaveBytes), MaxSaveBytes, MinSaveBytes, MaxSaveBytesLimit);
 
         var (min, max) = ModifierPercentRange;
-        if (!double.IsFinite(min) || !double.IsFinite(max))
+        if (!float.IsFinite(min) || !float.IsFinite(max))
         {
             errors.Add(new(nameof(ModifierPercentRange), Invariant($"Min and max must be finite numbers, but are {min} and {max}.")));
         }
@@ -94,14 +108,6 @@ public sealed record GameConfig
         }
 
         return errors;
-    }
-
-    private static void RequireAtLeast(List<ConfigError> errors, string setting, int value, int min)
-    {
-        if (value < min)
-        {
-            errors.Add(new(setting, Invariant($"Must be {min} or more, but is {value}.")));
-        }
     }
 
     private static void RequireInRange(List<ConfigError> errors, string setting, int value, int min, int max)

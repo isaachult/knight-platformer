@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Domain.Shared.Config;
 using Godot;
 
@@ -8,9 +9,9 @@ namespace Game.Definitions.Config;
 /// <c>res://content/config/game_config.tres</c>. Edit numbers there, not in code.
 /// </summary>
 /// <remarks>
-/// Properties start at C# defaults (0), not at <see cref="GameConfig.Defaults"/>, so Godot writes every
-/// value into the .tres and the file alone decides the game's numbers. The range hints only guide the
-/// inspector; <see cref="GameConfig.Validate"/> is the authority. Field documentation lives on
+/// Properties are left at C# defaults (0). Godot writes every non-zero value into the .tres and leaves
+/// out zero ones, so a missing line means 0. The file alone decides the game's numbers. The range hints
+/// only guide the inspector; <see cref="GameConfig.Validate"/> is the authority. Field documentation lives on
 /// <see cref="GameConfig"/>.
 /// </remarks>
 [GlobalClass]
@@ -19,34 +20,43 @@ public partial class GameConfigResource : Resource
     [Export(PropertyHint.Range, "1,8,1")]
     public int SkillSlotCount { get; set; }
 
-    [Export(PropertyHint.Range, "0,10,1,or_greater")]
+    [Export(PropertyHint.Range, "0,99,1")]
     public int CheeseSlotCount { get; set; }
 
-    [Export(PropertyHint.Range, "1,10000,1,or_greater")]
+    [Export(PropertyHint.Range, "1,1000000,1")]
     public int MaxEventsPerDrain { get; set; }
 
-    [Export(PropertyHint.Range, "1,32,1,or_greater")]
+    [Export(PropertyHint.Range, "1,64,1")]
     public int MaxTriggerDepth { get; set; }
 
     /// <summary>Lowest percent modifier as a fraction (-1 = -100%).</summary>
     [Export(PropertyHint.Range, "-1,0,0.01")]
-    public double ModifierPercentMin { get; set; }
+    public float ModifierPercentMin { get; set; }
 
     /// <summary>Highest percent modifier as a fraction (10 = +1000%).</summary>
     [Export(PropertyHint.Range, "0,100,0.01,or_greater")]
-    public double ModifierPercentMax { get; set; }
+    public float ModifierPercentMax { get; set; }
 
-    [Export(PropertyHint.Range, "1024,67108864,1024,or_greater,suffix:B")]
+    [Export(PropertyHint.Range, "1024,67108864,1024,suffix:B")]
     public int MaxSaveBytes { get; set; }
 
-    /// <summary>Maps to the domain record. Doesn't validate: the content loader (#19) calls <see cref="GameConfig.Validate"/>.</summary>
-    public GameConfig ToDefinition() => new()
+    /// <summary>
+    /// Maps to the domain record and validates it. <paramref name="config"/> is null when
+    /// <paramref name="errors"/> is not empty, so the game only ever gets a valid config.
+    /// </summary>
+    public bool TryToDefinition(out GameConfig? config, out IReadOnlyList<ConfigError> errors)
     {
-        SkillSlotCount = SkillSlotCount,
-        CheeseSlotCount = CheeseSlotCount,
-        MaxEventsPerDrain = MaxEventsPerDrain,
-        MaxTriggerDepth = MaxTriggerDepth,
-        ModifierPercentRange = new PercentRange(ModifierPercentMin, ModifierPercentMax),
-        MaxSaveBytes = MaxSaveBytes,
-    };
+        var candidate = new GameConfig
+        {
+            SkillSlotCount = SkillSlotCount,
+            CheeseSlotCount = CheeseSlotCount,
+            MaxEventsPerDrain = MaxEventsPerDrain,
+            MaxTriggerDepth = MaxTriggerDepth,
+            ModifierPercentRange = new PercentRange(ModifierPercentMin, ModifierPercentMax),
+            MaxSaveBytes = MaxSaveBytes,
+        };
+        errors = candidate.Validate();
+        config = errors.Count == 0 ? candidate : null;
+        return config is not null;
+    }
 }

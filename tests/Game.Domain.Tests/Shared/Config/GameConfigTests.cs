@@ -4,17 +4,10 @@ namespace Game.Domain.Tests.Shared.Config;
 
 public class GameConfigTests
 {
-    private static readonly GameConfig Valid = GameConfig.Defaults;
+    private static readonly GameConfig Valid = GameConfig.ForTests;
 
     [Fact]
-    public void Defaults_are_valid() => Assert.Empty(GameConfig.Defaults.Validate());
-
-    [Fact]
-    public void Defaults_hold_the_design_numbers()
-    {
-        Assert.Equal(2, GameConfig.Defaults.SkillSlotCount);
-        Assert.Equal(new PercentRange(-1, 10), GameConfig.Defaults.ModifierPercentRange);
-    }
+    public void ForTests_are_valid() => Assert.Empty(GameConfig.ForTests.Validate());
 
     public static TheoryData<string, GameConfig> InvalidConfigs => new()
     {
@@ -24,11 +17,15 @@ public class GameConfigTests
         { nameof(GameConfig.MaxEventsPerDrain), Valid with { MaxEventsPerDrain = 0 } },
         { nameof(GameConfig.MaxTriggerDepth), Valid with { MaxTriggerDepth = 0 } },
         { nameof(GameConfig.MaxSaveBytes), Valid with { MaxSaveBytes = GameConfig.MinSaveBytes - 1 } },
-        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(-1.5, 10) } },
-        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(0.1, 10) } },
-        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(-1, -0.5) } },
-        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(double.NaN, 10) } },
-        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(-1, double.PositiveInfinity) } },
+        { nameof(GameConfig.CheeseSlotCount), Valid with { CheeseSlotCount = GameConfig.MaxCheeseSlots + 1 } },
+        { nameof(GameConfig.MaxEventsPerDrain), Valid with { MaxEventsPerDrain = GameConfig.MaxEventsPerDrainLimit + 1 } },
+        { nameof(GameConfig.MaxTriggerDepth), Valid with { MaxTriggerDepth = GameConfig.MaxTriggerDepthLimit + 1 } },
+        { nameof(GameConfig.MaxSaveBytes), Valid with { MaxSaveBytes = GameConfig.MaxSaveBytesLimit + 1 } },
+        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(-1.5f, 10) } },
+        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(0.1f, 10) } },
+        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(-1, -0.5f) } },
+        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(float.NaN, 10) } },
+        { nameof(GameConfig.ModifierPercentRange), Valid with { ModifierPercentRange = new(-1, float.PositiveInfinity) } },
     };
 
     [Theory]
@@ -58,6 +55,20 @@ public class GameConfigTests
     }
 
     [Fact]
+    public void Upper_limits_are_valid()
+    {
+        var config = Valid with
+        {
+            CheeseSlotCount = GameConfig.MaxCheeseSlots,
+            MaxEventsPerDrain = GameConfig.MaxEventsPerDrainLimit,
+            MaxTriggerDepth = GameConfig.MaxTriggerDepthLimit,
+            MaxSaveBytes = GameConfig.MaxSaveBytesLimit,
+        };
+
+        Assert.Empty(config.Validate());
+    }
+
+    [Fact]
     public void Every_problem_is_reported_at_once()
     {
         var config = Valid with { SkillSlotCount = 0, MaxTriggerDepth = -3, ModifierPercentRange = new(-2, -1) };
@@ -73,19 +84,28 @@ public class GameConfigTests
     public void Messages_are_culture_invariant()
     {
         // The tests run under sv-SE, which would print U+2212 and a decimal comma.
-        var errors = (Valid with { MaxTriggerDepth = -3, ModifierPercentRange = new(-1.5, 10) }).Validate();
+        var errors = (Valid with { MaxTriggerDepth = -3, ModifierPercentRange = new(-1.5f, 10) }).Validate();
 
-        Assert.Equal("Must be 1 or more, but is -3.", errors[0].Message);
+        Assert.Equal("Must be between 1 and 64, but is -3.", errors[0].Message);
         Assert.Equal("Min must be between -1 (-100%) and 0, but is -1.5.", errors[1].Message);
     }
 
     [Theory]
-    [InlineData(-1, true)]
-    [InlineData(10, true)]
-    [InlineData(0.25, true)]
-    [InlineData(-1.01, false)]
-    [InlineData(10.01, false)]
-    [InlineData(double.NaN, false)]
-    public void PercentRange_contains_is_inclusive(double value, bool expected) =>
-        Assert.Equal(expected, GameConfig.Defaults.ModifierPercentRange.Contains(value));
+    [InlineData(-1f, true)]
+    [InlineData(10f, true)]
+    [InlineData(0.25f, true)]
+    [InlineData(-1.01f, false)]
+    [InlineData(10.01f, false)]
+    [InlineData(float.NaN, false)]
+    public void PercentRange_contains_is_inclusive(float value, bool expected) =>
+        Assert.Equal(expected, GameConfig.ForTests.ModifierPercentRange.Contains(value));
+
+    [Fact]
+    public void PercentRange_contains_its_own_float_limit()
+    {
+        var range = new PercentRange(-1, 0.1f);
+
+        Assert.True(range.Contains(0.1f));
+        Assert.False(range.Contains(0.1000001f));
+    }
 }
