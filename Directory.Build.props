@@ -1,7 +1,6 @@
 <Project>
   <!-- Shared by every project in the solution, including the Godot project. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
