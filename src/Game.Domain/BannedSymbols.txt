@@ -15,7 +15,6 @@ M:System.String.GetHashCode;Randomised per process: use the stable hash in Share
 M:System.String.GetHashCode(System.StringComparison);Randomised per process: use the stable hash in Shared (SplitMix64 over UTF-8 bytes) or StringComparer.Ordinal
 M:System.String.GetHashCode(System.ReadOnlySpan{System.Char});Randomised per process: use the stable hash in Shared (SplitMix64 over UTF-8 bytes) or StringComparer.Ordinal
 M:System.String.GetHashCode(System.ReadOnlySpan{System.Char},System.StringComparison);Randomised per process: use the stable hash in Shared (SplitMix64 over UTF-8 bytes) or StringComparer.Ordinal
-T:System.HashCode;Randomised per process: use the stable hash in Shared (SplitMix64 over UTF-8 bytes)
 T:System.Threading.Tasks.Parallel;The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
 M:System.Threading.Tasks.Task.Run(System.Action);The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
 M:System.Threading.Tasks.Task.Run``1(System.Func{``0});The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
@@ -26,3 +25,23 @@ M:System.Threading.Tasks.Task.Run``1(System.Func{``0},System.Threading.Cancellat
 M:System.Threading.Tasks.Task.Run(System.Func{System.Threading.Tasks.Task},System.Threading.CancellationToken);The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
 M:System.Threading.Tasks.Task.Run``1(System.Func{System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken);The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
 T:System.Console;The domain has no I/O: log through IGameLog
+M:System.Linq.Enumerable.Shuffle``1(System.Collections.Generic.IEnumerable{``0});Unseeded shuffle: sort by ContentId (StringComparer.Ordinal) and shuffle with a seeded Rng stream
+P:System.TimeProvider.System;Hidden wall-clock time: take an IClock and use its UTC DateTimeOffset
+P:System.Threading.Tasks.Task.Factory;The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+T:System.Threading.ThreadPool;The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+T:System.Threading.Thread;The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+T:System.Threading.Timer;Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+T:System.Timers.Timer;Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+M:System.Threading.Tasks.Task.Delay(System.Int32);Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider);Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider,System.Threading.CancellationToken);Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+M:System.Guid.CreateVersion7;Time-based random IDs break determinism: use ContentId for content, ISeedSource for new run seeds, or a counter
+M:System.Guid.CreateVersion7(System.DateTimeOffset);Random IDs break determinism: use ContentId for content, ISeedSource for new run seeds, or a counter
+T:System.Security.Cryptography.RandomNumberGenerator;Non-deterministic: use the domain's seeded Rng streams (Rng.For(runSeed, key), decision 0008)
+T:System.IO.File;The domain has no I/O: saves go through ISaveStore, content through ContentLoader (Godot side)
+T:System.IO.Directory;The domain has no I/O: saves go through ISaveStore, content through ContentLoader (Godot side)
+T:System.IO.FileStream;The domain has no I/O: saves go through ISaveStore, content through ContentLoader (Godot side)
+T:System.Diagnostics.Process;The domain has no I/O and never starts processes
