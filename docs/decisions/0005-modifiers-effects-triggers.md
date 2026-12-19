@@ -15,9 +15,12 @@ rules drift apart.
 ### Stats and modifiers (shared kernel)
 
 - `StatId` identifies a stat (`stat.max_health`). Stats the code reads directly have named constants in
-  `Stats`; the full list is content, and **every stat definition declares a min and a max**.
-- `Modifier(StatId Stat, ModifierOp Op, float Value, ModifierSource Source)`, with
-  `ModifierOp` = `Flat`, `PercentAdd`, `PercentMult`. Percents are fractions (`0.25` = +25%).
+  `CoreStats` (a `Stats` class would clash with the `Stats` namespace); the full list is content, and **every stat definition declares a min and a max**.
+- `Modifier(StatId Stat, ModifierOp Op, float Value)` is the change as content defines it, with
+  `ModifierOp` = `Flat`, `PercentAdd`, `PercentMult`. Content doesn't know the instance, so the
+  sheet assigns the `ModifierSource` when granting; `AppliedModifier(Modifier, ModifierSource)` is the
+  granted form. `SourceKind.None = 0` is invalid, and kind numbers are never renumbered (they define
+  the summation order). Percents are fractions (`0.25` = +25%).
 - Value = `clamp((base + ΣFlat) × max(0, 1 + ΣPercentAdd) × Π max(0, 1 + m), min, max)`.
 - Sums run in a fixed order (kind, id, instance) so float results are reproducible.
 - The mapping rejects percent values outside `GameConfig.ModifierPercentRange` (default [-1, 10]).

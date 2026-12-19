@@ -20,7 +20,7 @@ Throughout this document, `res://` means the `game/` folder.
    delete it to remove it.
 2. **Stable string IDs** (`weapon.needle_sword`). Saves and content reference IDs; unknown IDs in saves are
    kept aside, never fatal.
-3. **One modifier pipeline** for every bonus: base value + `Modifier(stat, op, value, source)`,
+3. **One modifier pipeline** for every bonus: base value + `Modifier(stat, op, value)` granted under a `ModifierSource`,
    removed by source. ([0005](decisions/0005-modifiers-effects-triggers.md))
 4. **Effects attached to triggers** (on hit, on kill, on dodge, on room cleared) build run effects,
    items and skill nodes. ([0005](decisions/0005-modifiers-effects-triggers.md))
