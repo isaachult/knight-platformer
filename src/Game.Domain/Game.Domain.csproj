@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Game rules. Plain C#: must never reference Godot. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Game.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>
