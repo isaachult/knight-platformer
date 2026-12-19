@@ -27,7 +27,8 @@ Run `dotnet` from the repo root and Godot against `game/`.
   Headless smoke run: `godot --headless --path game --quit-after 60`.
   Build from Godot: `godot --headless --path game --build-solutions --quit`.
 - Test: `dotnet test` (xunit.v3 on Microsoft.Testing.Platform, opted in via `global.json`).
-- Lint/format: TBD (#16)
+- Lint: `dotnet build` (analyzers and code style run in the build; any finding fails it).
+- Format check: `dotnet format --verify-no-changes`. Fix: `dotnet format`.
 
 ## Structure
 ```
@@ -56,6 +57,27 @@ Full conventions come with #15. Until then:
 - Build warnings fail the build, including known-vulnerable packages (NU1901-NU1904). Only NU1900
   (vulnerability data couldn't be fetched, e.g. offline) stays a warning.
 - Text files are LF (`.gitattributes`); binary assets are marked binary.
+- Style lives in `.editorconfig`: file-scoped namespaces, braces always, `_camelCase` private
+  fields, PascalCase types/members/constants, `I`/`T` prefixes.
+
+## Analyzers
+- .NET analyzers at `AnalysisLevel` latest with code style enforced in the build. `AnalysisMode`:
+  `All` for `Game.Domain`, `Recommended` for the tests and the Godot project. Every rule that is
+  turned off has its reason next to it in `.editorconfig`.
+- Culture rules CA1304/CA1305/CA1307/CA1309/CA1310/CA1311 are errors: the game must behave the same
+  on any locale (e.g. Swedish: comma decimals, U+2212 minus). Pass `CultureInfo.InvariantCulture`
+  or a `StringComparison`/`StringComparer.Ordinal` explicitly.
+- Banned APIs (`BannedSymbols.txt` per project, error RS0030; each entry's message names the replacement):
+  - `src/Game.Domain/BannedSymbols.txt`: `System.Random`, `DateTime`/`DateTimeOffset` `Now`/`UtcNow`/`Today`,
+    `Environment.TickCount*`, `Stopwatch`, `Guid.NewGuid`, `string.GetHashCode`, `HashCode`,
+    `Task.Run`, `Parallel`, `Console`. The domain must be deterministic and I/O-free: use seeded
+    `Rng` streams, `IClock`, `ISeedSource`, a stable hash, ordinal comparers, `IGameLog`.
+  - `game/BannedSymbols.txt`: `GD.Rand*`, `GD.Randomize`, `GD.Seed`, `GD.RandFromSeed`,
+    `RandomNumberGenerator`, `System.Random`. Gameplay randomness comes from the domain's seeded
+    streams; the only planned exception is a `CosmeticRandom` wrapper for visual-only randomness.
+- Suppress only at the narrowest scope and always with a reason, e.g.
+  `[SuppressMessage("ApiDesign", "RS0030", Justification = "Visual-only randomness")]` on the one
+  member, or `#pragma warning disable RS0030 // reason` ... `restore`. No project-wide `NoWarn`.
 
 ## Done means
 Tests pass and lint is clean. TBD: anything project-specific.
