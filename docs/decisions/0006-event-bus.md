@@ -32,7 +32,7 @@ freed often, so subscriptions that outlive their node cause errors and leaks.
 
 One in-process bus in the shared kernel: `IEventBus`, implemented by `EventBus` (plain C#).
 
-- `IDisposable Subscribe<T>(Action<T> handler) where T : IDomainEvent`; `void Publish(IDomainEvent e)`.
+- `IDisposable Subscribe<T>(Action<T> handler) where T : IDomainEvent`; `void Publish<T>(T e) where T : IDomainEvent` (delivery still goes by the runtime type, so publishing through an `IDomainEvent` variable reaches the same subscribers).
 - Delivery is by **exact event type** (no base-type subscriptions).
 - Synchronous and main-thread only; debug builds assert the thread.
 - Events published while another is being delivered are queued and delivered after it (FIFO).
