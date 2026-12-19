@@ -1,0 +1,14 @@
+# Banned in the Godot project (#16). Format: <doc-comment id>;<message>. Rule RS0030 (error).
+# Gameplay randomness comes from the domain's seeded Rng streams (decision 0008), so it is
+# reproducible and testable. The one allowed exception will be a CosmeticRandom wrapper for
+# visual-only randomness, with a justified RS0030 suppression in that single file.
+M:Godot.GD.Randf;Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom
+M:Godot.GD.Randfn(System.Double,System.Double);Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom
+M:Godot.GD.Randi;Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom
+M:Godot.GD.RandRange(System.Double,System.Double);Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom
+M:Godot.GD.RandRange(System.Int32,System.Int32);Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom
+M:Godot.GD.RandFromSeed(System.UInt64@);Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom
+M:Godot.GD.Randomize;Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom
+M:Godot.GD.Seed(System.UInt64);Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom
+T:Godot.RandomNumberGenerator;Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom
+T:System.Random;Gameplay randomness comes from the domain's seeded Rng streams; visual-only randomness uses CosmeticRandom

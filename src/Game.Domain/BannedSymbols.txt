@@ -1,0 +1,28 @@
+# Banned in Game.Domain (#16). Format: <doc-comment id>;<message>. Rule RS0030 (error).
+# The domain must be deterministic and engine-free: no hidden time, randomness, threads or I/O.
+# Suppress only with a justification: [SuppressMessage("ApiDesign", "RS0030", Justification = "...")].
+T:System.Random;Non-deterministic across seeds and .NET versions: use the domain's seeded Rng streams (Rng.For(runSeed, key), decision 0008)
+P:System.DateTime.Now;Hidden wall-clock time: take an IClock and use its UTC DateTimeOffset
+P:System.DateTime.UtcNow;Hidden wall-clock time: take an IClock and use its UTC DateTimeOffset
+P:System.DateTime.Today;Hidden wall-clock time: take an IClock and use its UTC DateTimeOffset
+P:System.DateTimeOffset.Now;Hidden wall-clock time: take an IClock and use its UTC DateTimeOffset
+P:System.DateTimeOffset.UtcNow;Hidden wall-clock time: take an IClock and use its UTC DateTimeOffset
+P:System.Environment.TickCount;Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+P:System.Environment.TickCount64;Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+T:System.Diagnostics.Stopwatch;Hidden time source: game time comes from the simulation tick; wall-clock from IClock
+M:System.Guid.NewGuid;Random IDs break determinism: use ContentId for content, ISeedSource for new run seeds, or a counter
+M:System.String.GetHashCode;Randomised per process: use the stable hash in Shared (SplitMix64 over UTF-8 bytes) or StringComparer.Ordinal
+M:System.String.GetHashCode(System.StringComparison);Randomised per process: use the stable hash in Shared (SplitMix64 over UTF-8 bytes) or StringComparer.Ordinal
+M:System.String.GetHashCode(System.ReadOnlySpan{System.Char});Randomised per process: use the stable hash in Shared (SplitMix64 over UTF-8 bytes) or StringComparer.Ordinal
+M:System.String.GetHashCode(System.ReadOnlySpan{System.Char},System.StringComparison);Randomised per process: use the stable hash in Shared (SplitMix64 over UTF-8 bytes) or StringComparer.Ordinal
+T:System.HashCode;Randomised per process: use the stable hash in Shared (SplitMix64 over UTF-8 bytes)
+T:System.Threading.Tasks.Parallel;The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+M:System.Threading.Tasks.Task.Run(System.Action);The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+M:System.Threading.Tasks.Task.Run``1(System.Func{``0});The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+M:System.Threading.Tasks.Task.Run(System.Func{System.Threading.Tasks.Task});The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+M:System.Threading.Tasks.Task.Run``1(System.Func{System.Threading.Tasks.Task{``0}});The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+M:System.Threading.Tasks.Task.Run(System.Action,System.Threading.CancellationToken);The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+M:System.Threading.Tasks.Task.Run``1(System.Func{``0},System.Threading.CancellationToken);The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+M:System.Threading.Tasks.Task.Run(System.Func{System.Threading.Tasks.Task},System.Threading.CancellationToken);The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+M:System.Threading.Tasks.Task.Run``1(System.Func{System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken);The domain is single-threaded and deterministic; concurrency belongs in the Godot layer
+T:System.Console;The domain has no I/O: log through IGameLog
