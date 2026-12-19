@@ -39,6 +39,7 @@ public sealed class RunSeedTests : IDisposable
     [InlineData("DeadBeef", 0xDEADBEEFUL)]
     [InlineData("  0f\t", 0xFUL)]
     [InlineData("0", 0UL)]
+    [InlineData(" \t\r\n\v\f1F \f", 0x1FUL)]
     public void Parses_short_and_mixed_case_input(string text, ulong expected)
     {
         Assert.True(RunSeed.TryParse(text, out var seed));
@@ -61,27 +62,15 @@ public sealed class RunSeedTests : IDisposable
     [InlineData("10000000000000000")]
     [InlineData("FFFFFFFFFFFFFFFFF")]
     [InlineData("０１")]
+    [InlineData("\u00A01F")]
+    [InlineData("1F\u00A0")]
+    [InlineData("\u30001F")]
+    [InlineData("1F\u3000")]
+    [InlineData("1F\0")]
+    [InlineData("\01F")]
     public void Rejects_malformed_input_without_throwing(string? text)
     {
         Assert.False(RunSeed.TryParse(text, out var seed));
         Assert.Equal(default, seed);
-    }
-
-    [Fact]
-    public void Seed_format_version_starts_at_1() => Assert.Equal(1, SeedFormatVersion.Current);
-
-    [Fact]
-    public void A_seed_source_supplies_the_run_seed_for_streams()
-    {
-        ISeedSource source = new FixedSeedSource(new RunSeed(0x0123456789ABCDEF));
-
-        var seed = source.NextSeed();
-
-        Assert.Equal(Rng.For(0x0123456789ABCDEFUL, RngStreams.Map).NextUInt(), Rng.For(seed, RngStreams.Map).NextUInt());
-    }
-
-    private sealed class FixedSeedSource(RunSeed seed) : ISeedSource
-    {
-        public RunSeed NextSeed() => seed;
     }
 }

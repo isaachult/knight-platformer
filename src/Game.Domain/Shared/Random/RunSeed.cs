@@ -9,13 +9,16 @@ namespace Game.Domain.Shared.Random;
 public readonly record struct RunSeed(ulong Value)
 {
     private const int HexDigits = 16;
+    private const string AsciiWhitespace = " \t\r\n\v\f";
 
     /// <summary>16 upper-case hex digits, independent of the current culture.</summary>
     public override string ToString() => Value.ToString("X16", CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// Parses 1 to 16 hex digits (either case), ignoring surrounding whitespace. No sign, prefix or
-    /// separators. Never throws: returns <see langword="false"/> for null or malformed input.
+    /// Parses 1 to 16 ASCII hex digits (<c>0-9</c>, <c>a-f</c>, <c>A-F</c>), ignoring surrounding ASCII
+    /// whitespace (space, tab, CR, LF, vertical tab, form feed) only. No sign, prefix, separators,
+    /// non-ASCII digits or other whitespace (NBSP, ideographic space, NUL). Never throws: returns
+    /// <see langword="false"/> for null or malformed input.
     /// </summary>
     public static bool TryParse(string? text, out RunSeed seed)
     {
@@ -25,18 +28,31 @@ public readonly record struct RunSeed(ulong Value)
             return false;
         }
 
-        var digits = text.AsSpan().Trim();
+        var digits = text.AsSpan().Trim(AsciiWhitespace);
         if (digits.Length is 0 or > HexDigits)
         {
             return false;
         }
 
-        if (!ulong.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value))
+        ulong value = 0;
+        foreach (var digit in digits)
         {
-            return false;
+            if (!char.IsAsciiHexDigit(digit))
+            {
+                return false;
+            }
+
+            value = (value << 4) | (uint)HexValue(digit);
         }
 
         seed = new RunSeed(value);
         return true;
     }
+
+    private static int HexValue(char digit) => digit switch
+    {
+        <= '9' => digit - '0',
+        <= 'F' => digit - 'A' + 10,
+        _ => digit - 'a' + 10,
+    };
 }
