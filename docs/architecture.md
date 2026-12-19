@@ -49,7 +49,8 @@ Use these words in code, docs and issues. Code names in `monospace`.
 | **Content** | Any authored data item with an ID: weapon, skill, enemy, room template, map, run effect, upgrade, material, item, achievement, story beat, status effect, stat, skill tree node. |
 | **Definition** | The immutable domain record for a content item (`WeaponDefinition`). Type Object for the runtime instance. |
 | **Resource** | The Godot-side editor class and `.tres` file a definition is mapped from (`WeaponResource`). |
-| **Content ID** | Stable string ID `<type>.<name>` in snake_case (`enemy.alley_cat`). In code a typed `ContentId<TDefinition>` (a `readonly record struct` over the string); the prefix is checked against the definition type on construction, so a weapon ID can't be passed where an enemy ID is expected. Saves store the plain string. |
+| **Content ID** | Stable string ID `<type>.<name>` in snake_case (`enemy.alley_cat`). In code a typed `ContentId<TDefinition>` (a `readonly record struct` over the string); the prefix is checked against the definition type on construction, so a weapon ID can't be passed where an enemy ID is expected. Created only through `TryParse` (never throws); `default` is invalid. |
+| **Content key** | `ContentKey`: an untyped but validated ID string, for references that can point at any type (`ModifierSource.Id`, saves, events, orphans). `ContentId<T>` converts to it. |
 | **Type / folder** | `<type>` is the singular ID prefix (`run_effect`); `<folder>` is the plural folder name (`run_effects/`). |
 | **Registry** | `ContentRegistry`: all loaded definitions, sorted by ID (ordinal). The only place IDs are resolved. |
 | **Stat** | A number an entity has (`stat.max_health`), with a declared min and max. `StatId`. |
@@ -57,7 +58,7 @@ Use these words in code, docs and issues. Code names in `monospace`.
 | **Modifier source** | Who granted a modifier or effect: kind, ID and instance. Removing a source removes that one grant and its children. |
 | **Bonus source** | Anything that grants permanent modifiers and triggered effects to the player (`IBonusSource`). |
 | **Stat sheet** | Base stats plus modifiers, with computed values. `StatSheet`. |
-| **Combatant** | The domain side of a living entity in a fight: stats, health, stamina, statuses, triggered effects. |
+| **Combatant** | The domain side of a living entity in a fight: stats, health, stamina, statuses, triggered effects. Other contexts see it only as `ICombatant` (Combat.Contracts). |
 | **Encounter** | One room's fight in the domain: all combatants, hit resolution, the per-frame tick. |
 | **Hit origin** | `Direct` (weapon, skill) or `Effect` (caused by an effect, with a depth). Guards trigger chains. |
 | **Trigger** | A moment effects can attach to (`OnHit`, `OnRoomCleared`...). |
@@ -93,8 +94,8 @@ in their POCs (POC 4, #101, for progression and saves).
 |---|---|---|---|
 | **Shared kernel** | IDs, stats, modifiers, RNG, event bus, config, `IClock`, `ISeedSource`, `IGameLog` | `ContentId<T>`, `StatId`, `Modifier`, `StatSheet`, `Rng`, `IEventBus` | none |
 | **Content** | Definitions, registry, validation | `ContentRegistry`, `*Definition` | none |
-| **Combat** | Damage, health, stamina, statuses, cooldowns, effects on triggers | `Combatant`, `Encounter` | `DamageDealt`, `EnemyKilled`, `PlayerDied`, `StatusApplied`, `MaterialGranted`, `SpawnRequested` |
-| **Run** | Map generation, position, rewards, run effects, cheese, haul, the player's combatant | `RunState` (owns `Player`), `RunMap`, `MapGenerator`, `RewardRoller`, `RunEffectPool` | `RunStarted`, `RoomEntered`, `RoomCleared`, `RewardTaken`, `RunEffectGained`, `BossDefeated`, `RunEnded` |
+| **Combat** | Damage, health, stamina, statuses, cooldowns, effects on triggers | `Combatant` (seen outside as `ICombatant`), `CombatantFactory`, `Encounter` | `DamageDealt`, `EnemyKilled`, `PlayerDied`, `StatusApplied`, `MaterialGranted`, `SpawnRequested` |
+| **Run** | Map generation, position, rewards, run effects, cheese, haul, the player's combatant | `RunState` (owns `Player : ICombatant`), `RunMap`, `MapGenerator`, `RewardRoller`, `RunEffectPool` | `RunStarted`, `RoomEntered`, `RoomCleared`, `RewardTaken`, `RunEffectGained`, `BossDefeated`, `RunEnded` |
 | **Progression** *(Draft)* | XP, level, skill tree, achievements | `CharacterProgress`, `AchievementLedger` | `LevelGained`, `SkillNodeUnlocked`, `AchievementUnlocked` |
 | **Burrow** *(Draft)* | Materials, items, traders, crafting, upgrades, milestone gates | `Stash`, `Workshop` | `MaterialsBanked`, `UpgradePurchased`, `ItemCrafted` |
 | **Story** *(Draft)* | Flags, beats, conditions | `StoryState` | `StoryFlagSet`, `StoryBeatReached` |
@@ -123,7 +124,7 @@ flowchart LR
     CT -->|definitions| BW
     CT -->|definitions| ST
 
-    RN -->|"owns player Combatant, raises run triggers"| CB
+    RN -->|"holds player as ICombatant, raises run triggers"| CB
     PG -.->|"IBonusSource (port)"| CB
     BW -.->|"IBonusSource (port)"| CB
 
@@ -162,13 +163,17 @@ depends on the shared kernel (not drawn).
 - **Multi-context use cases** that must land together and be saved: `StartRun`, `SettleRun`,
   `PurchaseUpgrade`, `UnlockSkillNode`. *(Draft: `SettleRun` gives XP to Progression and materials and
   items to Burrow; Story reacts to the events.)*
-- A context references another only through its `Contracts` namespace (events, ports, published model
-  such as `Combatant`).
+- A context references another only through its `Contracts` namespace (events, ports, interfaces such
+  as `ICombatant`, factories such as `CombatantFactory`). NetArchTest fails if Run touches the
+  `Combatant` class.
 
 ### The player's combatant
 
-- `StartRun` creates the player's `Combatant` from the loadout definitions, `GameConfig` base stats and
-  every registered `IBonusSource` (skill tree, achievements, upgrades, items).
+- `StartRun` asks Combat's `CombatantFactory` for the player's combatant, built from the loadout
+  definitions, `GameConfig` base stats and every registered `IBonusSource` (skill tree, achievements,
+  upgrades, items).
+- Run holds it as `ICombatant` (`Raise`, `Stats`, `AddGrant`, `RemoveBySource`, `DequeueEvents`).
+  `Trigger` lives in `Combat.Contracts`.
 - `RunState.Player` owns it until `RunEnded`. HP, stamina and cheese live only there. Rooms attach the
   player node to it; they never rebuild it.
 - Gaining a run effect adds its modifiers and triggered effects to the player immediately. At run end
@@ -177,6 +182,8 @@ depends on the shared kernel (not drawn).
   so "heal after each room" runs inside `ClearRoom`, before rewards are rolled.
 - `RewardRoller` reads `RunState.Player.Stats` (for example `stat.material_find`).
 - Combat never writes Run state: `GrantMaterial` emits `MaterialGranted`, and Run adds it to the haul.
+- Use cases that change the player outside an encounter `Tick` (`StartRun`, `ClearRoom`, `TakeReward`,
+  gaining a run effect, the pantry heal) drain the player's events and publish them themselves.
 - Enemies are per-room combatants, built from `EnemyDefinition` plus map difficulty modifiers.
 
 ## The domain / Godot boundary *(Decided)*
@@ -209,6 +216,8 @@ modifiers apply to them too.
 - At the end of `Tick`, the encounter drains the events recorded by all combatants and publishes them.
   Events from hits resolved during the physics step are published at the next `Tick`; anything that must
   react the same frame uses `HitResult`.
+- Before `RoomScene` calls `EndRun` or `ClearRoom`, or is freed, it drains the encounter's events once
+  more; the use case publishes them before its own events.
 - Presentation handlers that add or remove physics nodes (spawns, despawns) use `CallDeferred`, because
   Godot forbids changing physics state while it flushes queries.
 
@@ -234,8 +243,9 @@ WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
 ### Content validation
 
 - IDs match `^<type>\.[a-z0-9_]+$`, with the prefix matching the folder (`weapons/` → `weapon.`).
-- File and folder names are lowercase snake_case; a case mismatch with the ID is an error (exported
-  `.pck` files are case-sensitive).
+- File and folder names are lowercase snake_case. A file name that differs from the ID's last segment
+  is a warning; a difference only in letter case is an error (exported `.pck` files are case-sensitive).
+- IDs are read with `ContentId<T>.TryParse`; failure invalidates the item, never throws.
 - Duplicate IDs: both are rejected. Dangling references, unknown stats, null `[Export]` references and
   out-of-range values invalidate the item. Skipping is transitive (repeat until stable).
 - Debug builds refuse to start on errors. Release builds skip invalid items; missing **required content**
@@ -261,14 +271,18 @@ Details and the full rules: [0005](decisions/0005-modifiers-effects-triggers.md)
 - Value = `clamp((base + ΣFlat) × max(0, 1 + ΣPercentAdd) × Π max(0, 1 + m), min, max)`; summed in
   (kind, id, instance) order. Every stat declares min and max.
 - Percents are fractions; the mapping rejects values outside `GameConfig.ModifierPercentRange` (default [-1, 10]).
-- Integer quantities round `AwayFromZero`; fractional count bonuses round probabilistically from the
-  reward stream.
+- Integer quantities round `AwayFromZero`; fractional count bonuses round probabilistically from their
+  own `reward_rounding` stream (never the `reward` stream).
 - Max HP drop clamps current HP; max HP rise keeps current HP.
 - `ModifierSource(Kind, Id, Instance)`: each grant is unique; `RemoveBySource` removes one grant and its children.
 - Timed modifiers (`SourceKind.Timed`) expire in `Tick`.
 - Status definitions declare stacking: `Refresh`, `StackTo(N)` or `Ignore`.
 - Triggers fire only for `HitOrigin.Direct`, unless the effect sets `CanTrigger`. Depth cap
-  `GameConfig.MaxTriggerDepth`: throws in debug, stops the chain in release.
+  `GameConfig.MaxTriggerDepth`: throws in debug; in release stops the chain and logs once per chain.
+- Status ticks are `HitOrigin.Effect` at depth 1: no `OnHit`, but a kill by a tick raises `OnKill`, so
+  "on kill" effects count burn kills.
+- Kill credit stores the applier's ID. Applier still in the encounter → it gets the credit; died or
+  left → nobody, except player-applied statuses, which always credit the player.
 
 | Run effect | Built from |
 |---|---|
@@ -291,7 +305,9 @@ Details: [0006](decisions/0006-event-bus.md).
 - Each event goes to a snapshot of subscribers: disposed during delivery → skipped; added during delivery
   → later events only.
 - Handler exceptions are logged; debug collects them and rethrows an `AggregateException` after the drain.
-- `GameConfig.MaxEventsPerDrain` caps loops (throws in debug).
+- `GameConfig.MaxEventsPerDrain` caps loops: debug throws; release logs once, discards the rest of that
+  drain's queue and continues (a pending save still runs).
+- `DequeueEvents()` empties the list, so nothing is published twice.
 - "Debug" = `OS.IsDebugBuild()`, passed to the domain as a flag in `Services`.
 - Nodes subscribe in `_EnterTree` and dispose in `_ExitTree` (`Subscriptions` helper); never in `_Ready`.
 - Debug builds log the subscriber count at every scene change, to spot leaks.
@@ -303,10 +319,12 @@ Details: [0007](decisions/0007-composition-root.md).
 
 - `GameRoot` is the **only autoload**. It builds config, registry, bus, clock, seed source, save store,
   use cases and bonus sources by hand into an immutable `Services` record.
-- Scene roots get `Services` through `Bind(Services)`: `GameRoot` calls it when switching scenes, tests
-  call it with fakes. `GameRoot.Services` is only a fallback for a scene root run on its own.
-- Scene roots bind children in their own `_EnterTree` (top-down), or before `AddChild` for instanced
-  children. An unbound component throws.
+- Scene roots get `Services` through `Bind(Services)`; tests call it with fakes. `GameRoot.Services` is
+  only a fallback for a scene root run on its own.
+- `SceneRouter` instantiates the `PackedScene`, calls `Bind(services)`, then `AddChild`, then frees the
+  old scene. Never `ChangeSceneToFile`/`ChangeSceneToPacked`.
+- Binding cascades: each bound node binds its children in its own `_EnterTree`, or before `AddChild`
+  for instanced children. An unbound component throws.
 - Leaf components never touch `GameRoot`. Audio, music and scene switching are children of `GameRoot`.
 
 ## Enforcement *(Decided)*
@@ -314,9 +332,10 @@ Details: [0007](decisions/0007-composition-root.md).
 | Rule | Enforced by |
 |---|---|
 | Domain has no Godot reference | Project references, plus a build-time MSBuild guard (added in #103) |
-| Banned APIs in the domain | `Microsoft.CodeAnalysis.BannedApiAnalyzers` with `BannedSymbols.txt`: `System.Random`, `DateTime.Now`/`UtcNow`, `DateTimeOffset.Now`, `Environment.TickCount*`, `Stopwatch`, `Guid.NewGuid`, `string.GetHashCode`, `HashCode`, `Task.Run`, `Parallel.*` |
-| No Godot RNG in gameplay | Banned `GD.Randf`/`GD.Randi` in the Godot project too; `CosmeticRandom` is the one allowed wrapper, for visuals |
-| Culture-proof code | CA1304, CA1305, CA1307, CA1309, CA1310, CA1311 as errors |
+| Banned APIs in the domain | `Microsoft.CodeAnalysis.BannedApiAnalyzers` with `BannedSymbols.txt`: `System.Random`, `DateTime.Now`/`UtcNow`, `DateTimeOffset.Now`, `Environment.TickCount*`, `Stopwatch`, `Guid.NewGuid`, `string.GetHashCode` overloads, `Task.Run`, `Parallel.*`. `System.HashCode` stays allowed (value objects need it for `GetHashCode` overrides). |
+| No hash code as seed, stream key or ordering | Review only (calls through `object` can't be caught); stable hashing uses SplitMix64 or our own hash |
+| No gameplay RNG outside the domain streams | Banned in the Godot project too: `GD.Randf`, `Randfn`, `Randi`, `RandRange`, `Randomize`, `Seed`, `RandFromSeed`, `RandomNumberGenerator`, `System.Random`, `Godot.Collections.Array.PickRandom`/`Shuffle`. `CosmeticRandom` is the one allowed exception, for visuals |
+| Culture-proof code | CA1304, CA1305, CA1307, CA1309, CA1310, CA1311 as errors in **both** projects (`Directory.Build.props`) |
 | Contexts cross only through `Contracts` | NetArchTest in `Game.Domain.Tests` |
 | One autoload | A test that parses `[autoload]` in `game/project.godot` |
 | Deterministic content order | Golden-seed test with a shuffled registry insertion order |
@@ -345,14 +364,19 @@ Details and the full rules: [0009](decisions/0009-save-format-and-migrations.md)
 
 - One JSON file per slot in `user://saves/`; slot IDs generated by the game, `^[a-z0-9_]{1,32}$`.
 - `System.Text.Json` with a source-generated context only; no type names from files; size cap before parsing.
-- Load: main → `.bak` → else the slot is **unloadable** (copied to `saves/corrupt/`, never auto-saved,
-  the player sees an error). Newer `schemaVersion` → **read-only**.
-- Write: `.tmp` → flush to disk → `File.Replace` (or `File.Move`) → 3 retries → else keep old files and
-  report. Only a file that loaded and validated this session becomes `.bak`.
+- Take the slot lock **before** reading. Only a failed open counts as locked (a leftover `.lock` means
+  nothing); retry briefly (antivirus). Locked elsewhere → read-only.
+- Load: main → `.bak` → else the slot is **unloadable**: copied to `saves/corrupt/` once per file content,
+  never auto-saved, and the UI offers only "show files" and an explicit "delete slot" (moves files to `corrupt/`).
+- Newer `schemaVersion` or locked → **read-only**: viewable, but no run or Burrow transaction; the UI says why.
+- Write: size check (over `MaxSaveBytes` → refuse, keep old files, report) → `.tmp` → flush to disk →
+  `File.Replace` (or `File.Move`) → 3 retries → else keep old files and report. Only a file that loaded
+  and validated this session becomes `.bak`. A slot's stray `.tmp` is deleted only under its lock.
 - Migrations on a deep clone of the raw `JsonObject`; `<slot>.v<old>.bak` kept once; contiguous chain
   tested; fixtures per version, never edited.
-- Unknown IDs go to `orphans` and are restored if the content returns. ID renames are migrations.
-- Per-slot lock file; a second game instance gets the slot read-only.
+- IDs read with `TryParse`; unparsable or unknown IDs go to `orphans`. Restored orphans go through the
+  same validate-and-clamp; ID-rename migrations apply to orphans too; each section defines a merge rule
+  for a restored ID with a live entry (counts add, flags OR, levels max).
 - Never `ResourceLoader.Load`/`GD.Load` a path from user data.
 - A save runs after the bus queue drains. Save points: after `SettleRun`, after each Burrow
   transaction, on quit.
@@ -372,7 +396,8 @@ them; the tree shows where things go, not what exists today.
 - `game/project.godot` sets `dotnet/project/assembly_name="Game"` and
   `dotnet/project/solution_directory="res://.."` (editor and IDE integration only).
 - Play and export build `game/Game.csproj`, which builds `Game.Domain` through its project reference.
-- One solution file, `Game.sln` (never also a `.slnx`). `game/.godot/` is git-ignored.
+- One solution file, `Game.sln` (never also a `.slnx`; if recreated, `dotnet new sln --format sln`,
+  since .NET 10 defaults to `.slnx`). `game/.godot/` is git-ignored.
 - File and folder names are lowercase snake_case, except C# files (class name = file name).
 
 ```
@@ -431,10 +456,10 @@ knight-platformer/
 | Layer | Tool | What |
 |---|---|---|
 | Domain unit tests | xUnit, `dotnet test` | Stat math, damage, statuses, effects on triggers, rewards, crafting, upgrade gates, XP curve, achievements, story conditions. Bulk of the tests. |
-| Modifier and effect edge cases | xUnit | Two copies of one source; timed child expiring while the parent stays; mutual thorns terminating; factor flooring; max HP drop and rise. |
+| Modifier and effect edge cases | xUnit | Two copies of one source; timed child expiring while the parent stays; mutual thorns terminating; factor flooring; max HP drop and rise; a burn kill raising `OnKill` with correct credit. |
 | Determinism | xUnit | Fixed seed → golden map and rewards, also with a shuffled registry insertion order. Invariants over many seeds: branches rejoin, a pantry before the boss, no back-to-back elites, every node reachable. |
 | Event bus | xUnit | Snapshot delivery, dispose during delivery, queueing, exception aggregation, drain cap. |
-| Save migrations | xUnit + JSON fixtures | Every fixture version migrates to current; contiguous chain; corrupt and newer files; orphans round-trip. |
+| Save migrations | xUnit + JSON fixtures | Every fixture version migrates to current; contiguous chain; corrupt and newer files; orphans round-trip, restore and merge; oversized documents refused. |
 | Architecture | xUnit + NetArchTest | Contracts-only crossings; one autoload in `project.godot`. Banned APIs are caught by the analyzer at build time. |
 | Content validation | `godot --headless --path game -- --validate-content` | All real content loads with zero errors; exits non-zero otherwise. POC 1 to 3. |
 | Scene tests | GdUnit4 *(Draft)* | A thin layer once POCs need it: binding is enforced, a room can be entered and cleared. |
