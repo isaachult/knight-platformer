@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Game.Domain.Shared.Random;
 
 /// <summary>
-/// The 64-bit seed a run's map and rewards derive from. Shown and entered as invariant hexadecimal,
-/// always 16 upper-case digits when formatted (e.g. <c>00000000DEADBEEF</c>).
+/// The 64-bit seed a run's map and rewards derive from. Internal: never shown to players
+/// (decision 0008); logged and saved as invariant hexadecimal, always 16 upper-case digits when formatted (e.g. <c>00000000DEADBEEF</c>).
 /// </summary>
 public readonly record struct RunSeed(ulong Value)
 {
