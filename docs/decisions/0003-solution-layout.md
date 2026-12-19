@@ -19,7 +19,8 @@ one place. Moving folders later breaks scene and resource paths, so this is cost
   `dotnet/project/solution_directory="res://.."` (the latter only for the editor's solution and IDE
   integration). On Play or export, Godot builds `game/Game.csproj`, which builds `Game.Domain`
   through its project reference.
-- The solution is `Game.sln` at the repo root. Never keep both a `.sln` and a `.slnx`.
+- The solution is `Game.sln` at the repo root, the only solution file. .NET 10 defaults to `.slnx`, so
+  if it is ever recreated, use `dotnet new sln --format sln`.
 - `game/.godot/` (editor cache) is ignored by the root `.gitignore` (`.godot/`).
 - `src/Game.Domain/` is plain C#; folders follow the bounded contexts ([0002](0002-bounded-contexts.md)).
 - `tests/Game.Domain.Tests/` mirrors the domain folders.
