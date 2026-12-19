@@ -5,6 +5,9 @@ namespace Game.Domain.Tests.Shared.Random;
 
 public class StableHashTests
 {
+    [Fact]
+    public void Goldens_belong_to_seed_format_1() => Assert.True(SeedFormatVersion.Current == 1, "goldens belong to seed format 1");
+
     // Golden values, also computed by an independent Python implementation of the documented algorithm.
     // A change here changes every seed: bump SeedFormatVersion.
     [Theory]
@@ -33,5 +36,12 @@ public class StableHashTests
         string[] keys = ["map", "Map", "map ", "reward", "reward_rounding", "reward_roundinh", "12345678", "123456789"];
 
         Assert.Equal(keys.Length, keys.Select(StableHash.Of).Distinct().Count());
+    }
+
+    [Fact]
+    public void Lone_surrogates_throw_instead_of_being_replaced()
+    {
+        Assert.Throws<EncoderFallbackException>(() => StableHash.Of("a\uD800"));
+        Assert.Throws<EncoderFallbackException>(() => StableHash.Of("\uDC00b"));
     }
 }

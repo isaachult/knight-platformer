@@ -17,11 +17,16 @@ namespace Game.Domain.Shared.Random;
 /// </remarks>
 public static class StableHash
 {
+    // Strict: a string that isn't valid UTF-16 (a lone surrogate) throws instead of being silently
+    // replaced with U+FFFD, which would make different keys hash alike. Stream keys are constants.
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
     /// <summary>Hashes the UTF-8 bytes of <paramref name="text"/>.</summary>
+    /// <exception cref="EncoderFallbackException"><paramref name="text"/> contains a lone surrogate.</exception>
     public static ulong Of(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return Of(Encoding.UTF8.GetBytes(text));
+        return Of(StrictUtf8.GetBytes(text));
     }
 
     /// <summary>Hashes raw bytes with the same algorithm as <see cref="Of(string)"/>.</summary>
