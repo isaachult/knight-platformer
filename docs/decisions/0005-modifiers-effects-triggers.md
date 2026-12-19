@@ -12,56 +12,82 @@ rules drift apart.
 
 ## Decision
 
-**Stats and modifiers (shared kernel).**
+### Stats and modifiers (shared kernel)
 
-- `StatId` is a strongly typed ID (`stat.max_health`, `stat.move_speed`). Stats the code reads
-  directly have named constants in `Stats`; the full list of valid stats is content, validated at load.
+- `StatId` identifies a stat (`stat.max_health`). Stats the code reads directly have named constants in
+  `Stats`; the full list is content, and **every stat definition declares a min and a max**.
 - `Modifier(StatId Stat, ModifierOp Op, float Value, ModifierSource Source)`, with
-  `ModifierOp` = `Flat`, `PercentAdd`, `PercentMult`.
-- `StatSheet` holds base values and modifiers and computes
-  `(base + ΣFlat) × (1 + ΣPercentAdd) × Π(1 + PercentMult)`, then clamps with min/max from the
-  stat's definition. Values are cached and recomputed when modifiers change.
-- `ModifierSource(SourceKind Kind, ContentId Id)` (for example `RunEffect / run_effect.ember_edge`).
-  `RemoveBySource` drops everything a source added.
-- Combat owns the `IModifierSource` port. Progression (levels, skill tree, achievements), Burrow
-  (upgrades, items) and Run (run effects, cheese buffs) implement it. Building the player's
-  `Combatant` collects modifiers from every registered source; no source is special-cased.
+  `ModifierOp` = `Flat`, `PercentAdd`, `PercentMult`. Percents are fractions (`0.25` = +25%).
+- Value = `clamp((base + ΣFlat) × max(0, 1 + ΣPercentAdd) × Π max(0, 1 + m), min, max)`.
+- Sums run in a fixed order (kind, id, instance) so float results are reproducible.
+- The mapping rejects percent values outside `GameConfig.ModifierPercentRange` (default [-1, 10]).
+- Stats stay `float`. Integer quantities (damage dealt, material counts) round with
+  `MidpointRounding.AwayFromZero`. Fractional count bonuses round probabilistically from the reward
+  stream (2.4 materials = 2, plus 1 with 40% chance).
+- **Max HP changes:** a drop clamps current HP; a rise keeps current HP (no free heal).
+- Chances are in [0, 1]; the mapping rejects anything else.
 
-**Effects and triggers (Combat).**
+### Unique sources
+
+- `ModifierSource(SourceKind Kind, ContentId Id, int Instance)`. `Instance` comes from a per-combatant
+  counter; adding a grant returns a handle with it. Two copies of the same run effect are two instances.
+- `RemoveBySource(source)` removes exactly that one instance and its **children**.
+- Modifiers added by an effect (`AddModifier`) get their own instance, recorded as a child of the
+  granting source. Removing the parent removes the children.
+- Timed modifiers use `SourceKind.Timed` and are removed by `Tick` when they expire.
+
+### Bonus sources
+
+- Combat owns `IBonusSource { IEnumerable<Modifier> Modifiers(); IEnumerable<TriggeredEffect> TriggeredEffects(); }`.
+- Progression (levels, skill tree, achievements) and Burrow (upgrades, items) implement it.
+  `StartRun` adds all of them to the new player combatant; no source is special-cased.
+- Run effects and cheese buffs are added to `RunState.Player` the moment they are gained, and
+  removed by source at run end.
+
+### Effects and triggers (Combat)
 
 - A `Trigger` names a moment: `OnHit`, `OnKill`, `OnDamaged`, `OnDodge`, `OnSkillUsed`,
   `OnRoomEntered`, `OnRoomCleared`, `OnCheeseEaten`. Triggers are an enum, because each one needs code
-  that raises it; adding one is a deliberate code change with a test.
+  that raises it. Combat raises combat triggers; Run use cases raise run-level ones on the player
+  (`ClearRoom` → `player.Raise(Trigger.OnRoomCleared)`).
 - An effect is a small rule with data: `ApplyStatus`, `DealDamage`, `Heal`, `AddModifier`,
-  `RestoreStamina`, `GrantMaterial`, `RequestSpawn`. Definitions are polymorphic records
-  (`EffectDefinition`) mapped from polymorphic Resources; behaviour lives in one `IEffectHandler`
-  per effect kind.
-- `TriggeredEffect(Trigger, Condition?, EffectDefinition, Chance?)` attaches an effect to a trigger.
-  Run effects, items, skill tree nodes and weapons all carry lists of these.
-- The `Combatant` holds active triggered effects (tagged with their `ModifierSource`, so they are
-  removed the same way as modifiers). When combat code raises a trigger, matching effects run with
-  an `EffectContext` (source, target, hit info, RNG stream).
-- Effects that need the engine (a shockwave, a projectile) don't touch nodes: they emit a
-  `SpawnRequested(ContentId, position, direction)` event that presentation fulfils.
+  `RestoreStamina`, `GrantMaterial`, `RequestSpawn`. Definitions are polymorphic records mapped from
+  polymorphic Resources; behaviour lives in one `IEffectHandler` per kind.
+- `TriggeredEffect(Trigger, Condition?, EffectDefinition, Chance?, CanTrigger = false)`.
+- Effects never write other contexts' state. `GrantMaterial` emits `MaterialGranted`, and Run adds it
+  to the haul. `RequestSpawn` emits `SpawnRequested`, and presentation spawns the scene.
+- Status definitions declare a stacking policy: `Refresh`, `StackTo(N)` or `Ignore`. Kill credit for
+  damage over time goes to the combatant that applied the status.
 
-"Fire on hit" is a run effect with `TriggeredEffect(OnHit, ApplyStatus(status.burning))`.
-"HP per room" is `TriggeredEffect(OnRoomCleared, Heal(amount))`. "Faster stamina regen" is just a
-`Modifier`. None needs new code.
+### Recursion guard
+
+- Every hit and heal carries a `HitOrigin`: `Direct` (a weapon or skill) or `Effect` with a depth.
+- Triggers fire only for `Direct` hits, unless the effect that caused the hit sets `CanTrigger`.
+- Depth is capped by `GameConfig.MaxTriggerDepth`: past it, debug builds throw and release builds stop
+  the chain.
+
+### Examples, all pure content
+
+"Fire on hit" = `TriggeredEffect(OnHit, ApplyStatus(status.burning))`. "HP per room" =
+`TriggeredEffect(OnRoomCleared, Heal(amount))`, which runs inside `ClearRoom` before rewards.
+"Faster stamina regen" is a `Modifier`.
 
 ## Consequences
 
 - New bonuses and most new run effects are pure content.
 - A new effect kind or trigger is code, and the recipe asks for a handler, a Resource subclass, a
-  mapper case and tests.
-- Stacking, rarity and "filtered to your loadout" rules live in one place (Run's effect pool), not
-  in each effect.
-- `PercentMult` makes very strong stacking possible; the config caps and the playtests decide how
-  much of it content uses.
+  mapping case and tests.
+- Required tests include: two copies of one source added and removed independently; a timed child
+  modifier expiring while its parent stays; two combatants with mutual thorns terminating; factor
+  flooring with large negative percents; max HP drop and rise.
+- Stacking, rarity and "filtered to your loadout" rules live in one place (Run's `RunEffectPool`).
 
 ## Rejected
 
 - **A class per bonus or per run effect** (`FireOnHitEffect : RunEffect`): every new effect is code.
+- **Sources identified by content ID alone:** two copies of an effect collide and removing one removes both.
 - **Triggers as strings:** typos fail silently at runtime and nothing raises unknown triggers anyway.
+- **Unbounded trigger chains:** thorns-on-thorns loops forever.
 - **A scripting language for effects:** too much power and tooling for the current scope; revisit if
   the effect kinds explode.
 - **Modifiers applied directly to node properties:** no single source of truth and no clean removal.
