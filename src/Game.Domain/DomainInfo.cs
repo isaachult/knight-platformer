@@ -6,5 +6,5 @@ namespace Game.Domain;
 /// </summary>
 public static class DomainInfo
 {
-    public const string GameTitle = "Mouse Knight";
+    public const string GameTitle = "knight-platformer";
 }
