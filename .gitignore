@@ -30,3 +30,10 @@ obj/
 .idea/
 TestResults/
 *.binlog
+*.csproj.old
+.vscode/
+
+# Signing keys (never commit)
+*.keystore
+*.jks
+*.p12
