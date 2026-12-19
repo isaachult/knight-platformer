@@ -9,14 +9,18 @@ namespace Game.Domain.Shared.Events;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>Events published during delivery are queued and delivered after the current one (FIFO).</item>
+/// <item>Events published during delivery are queued and delivered after the current one (FIFO).
+/// <see cref="PublishAll"/> enqueues a batch and drains once.</item>
 /// <item>Each event goes to a snapshot of its subscribers: a subscription disposed during delivery is
 /// skipped; one added during delivery only receives later events.</item>
 /// <item>A throwing handler is logged and doesn't stop the others. In debug mode the exceptions are
 /// rethrown together as an <see cref="AggregateException"/> once the queue has drained.</item>
-/// <item>More than <see cref="EventBusOptions.MaxEventsPerDrain"/> events in one drain: debug throws;
-/// release logs once and discards the rest of that drain's queue.</item>
-/// <item>Debug mode asserts that every call comes from the thread that created the bus.</item>
+/// <item>More than <see cref="EventBusOptions.MaxEventsPerDrain"/> events in one drain: debug throws an
+/// <see cref="AggregateException"/> (the cap error first, then any handler errors); release logs once
+/// and discards the rest of that drain's queue.</item>
+/// <item>Debug mode asserts that every call (including disposing a subscription) comes from the thread
+/// that created the bus. Release builds don't check threads; any cross-thread use is a bug.</item>
+/// <item>A throwing <see cref="IGameLog"/> never breaks delivery: logging failures are swallowed.</item>
 /// </list>
 /// </remarks>
 public sealed class EventBus : IEventBus
@@ -58,13 +62,49 @@ public sealed class EventBus : IEventBus
     }
 
     /// <inheritdoc />
+    public void PublishAll(IReadOnlyList<IDomainEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        foreach (var domainEvent in events)
+        {
+            if (domainEvent is null)
+            {
+                throw new ArgumentException("Events must not contain null.", nameof(events));
+            }
+        }
+
+        AssertOwnerThread();
+        if (events.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var domainEvent in events)
+        {
+            _queue.Enqueue(domainEvent);
+        }
+
+        if (!_isDispatching)
+        {
+            Drain();
+        }
+    }
+
+    /// <inheritdoc />
     public IDisposable Subscribe<TEvent>(Action<TEvent> handler)
         where TEvent : IDomainEvent
     {
         ArgumentNullException.ThrowIfNull(handler);
+        var type = typeof(TEvent);
+        if (type.IsInterface || type.IsAbstract)
+        {
+            throw new ArgumentException(
+                $"Cannot subscribe to {type.Name}: delivery is by exact event type, so an interface or abstract type would never receive anything.",
+                nameof(handler));
+        }
+
         AssertOwnerThread();
 
-        var type = typeof(TEvent);
         if (!_subscribers.TryGetValue(type, out var list))
         {
             list = [];
@@ -92,10 +132,12 @@ public sealed class EventBus : IEventBus
                         $"Event bus delivered more than {_options.MaxEventsPerDrain} events in one drain (next: {domainEvent.GetType().Name}); likely an event loop.");
                     if (_options.IsDebug)
                     {
-                        throw new InvalidOperationException(message);
+                        throw new AggregateException(
+                            message,
+                            [new InvalidOperationException(message), .. handlerErrors ?? []]);
                     }
 
-                    _log.Error(string.Create(
+                    LogError(string.Create(
                         CultureInfo.InvariantCulture,
                         $"{message} Discarding the remaining {_queue.Count + 1} queued events."));
                     break;
@@ -140,12 +182,28 @@ public sealed class EventBus : IEventBus
             }
             catch (Exception exception)
             {
-                _log.Error(string.Create(CultureInfo.InvariantCulture, $"Handler for {domainEvent.GetType().Name} threw."), exception);
+                LogError(string.Create(CultureInfo.InvariantCulture, $"Handler for {domainEvent.GetType().Name} threw."), exception);
                 if (_options.IsDebug)
                 {
                     (handlerErrors ??= []).Add(exception);
                 }
             }
+        }
+    }
+
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "A failing log must not break delivery, and there is nowhere else to report it.")]
+    private void LogError(string message, Exception? exception = null)
+    {
+        try
+        {
+            _log.Error(message, exception);
+        }
+        catch (Exception)
+        {
+            // Swallowed on purpose: see the justification above.
         }
     }
 
@@ -182,8 +240,10 @@ public sealed class EventBus : IEventBus
                 return;
             }
 
-            IsDisposed = true;
+            // Remove first: if it throws (wrong thread in debug), the subscription stays live and
+            // consistent, and disposing again on the right thread works.
             bus.Remove(this);
+            IsDisposed = true;
         }
     }
 }

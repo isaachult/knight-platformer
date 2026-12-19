@@ -3,6 +3,8 @@ namespace Game.Domain.Shared.Logging;
 /// <summary>
 /// Logging port for the domain. The Godot side implements it (for example with <c>GD.Print</c>);
 /// tests use a recording fake. The domain never writes to the console itself.
+/// Implementations should not throw: callers such as the event bus swallow logging failures,
+/// because there is nowhere else to report them.
 /// </summary>
 public interface IGameLog
 {

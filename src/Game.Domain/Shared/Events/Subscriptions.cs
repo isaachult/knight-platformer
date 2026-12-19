@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Game.Domain.Shared.Events;
 
 /// <summary>
@@ -19,14 +21,39 @@ public sealed class Subscriptions : IDisposable
         _items.Add(subscription);
     }
 
-    /// <summary>Disposes every held subscription (newest first) and empties the collection.</summary>
+    /// <summary>
+    /// Disposes every held subscription (newest first) and empties the collection. Every item is
+    /// attempted even if some throw; their exceptions are then rethrown as one
+    /// <see cref="AggregateException"/>.
+    /// </summary>
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "One failing dispose must not leave the other subscriptions alive.")]
+    [SuppressMessage(
+        "Design",
+        "CA1065:Do not raise exceptions in unexpected locations",
+        Justification = "Only rethrows the held items' own dispose failures, after every item was attempted.")]
     public void Dispose()
     {
         var items = _items.ToArray();
         _items.Clear();
+        List<Exception>? errors = null;
         for (var i = items.Length - 1; i >= 0; i--)
         {
-            items[i].Dispose();
+            try
+            {
+                items[i].Dispose();
+            }
+            catch (Exception exception)
+            {
+                (errors ??= []).Add(exception);
+            }
+        }
+
+        if (errors is not null)
+        {
+            throw new AggregateException("One or more subscriptions threw while being disposed.", errors);
         }
     }
 }

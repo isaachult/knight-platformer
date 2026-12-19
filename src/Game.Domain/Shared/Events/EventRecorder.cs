@@ -5,7 +5,7 @@ namespace Game.Domain.Shared.Events;
 /// publish. The use case that changed the aggregate calls <see cref="DequeueEvents"/> and publishes
 /// the result once the change is complete (decision 0006).
 /// </summary>
-public sealed class EventRecorder
+public sealed class EventRecorder : IRecordsEvents
 {
     private readonly List<IDomainEvent> _events = [];
 
