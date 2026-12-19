@@ -14,10 +14,15 @@ A 2D side-scrolling platformer where you play as a knight, built with Godot 4 (G
 - Lint/format: TBD
 
 ## Structure
-TBD: key directories and what lives where.
+See [docs/architecture.md](docs/architecture.md#solution-layout-decided) for the layout: `src/Game.Domain`
+(plain C#, no Godot), `tests/Game.Domain.Tests`, and the Godot project in `game/` (`content/` data,
+`definitions/` Resource classes, `features/` scenes and nodes). Details come with #15.
 
 ## Conventions
-TBD: style, patterns, things to avoid.
+Follow [docs/architecture.md](docs/architecture.md) and the decision records in `docs/decisions/`.
+Key rules: content is data with stable IDs, no design numbers in code, rules in `Game.Domain`,
+one autoload (`GameRoot`). A new content type needs a recipe in `docs/recipes/` and tests.
+Full conventions come with #15.
 
 ## Done means
 Tests pass and lint is clean. TBD: anything project-specific.
