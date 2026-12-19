@@ -22,9 +22,15 @@ foreign file must never wipe a character or run code.
   section and maps its aggregate to and from a DTO snapshot; aggregates are never serialised directly.
 - `System.Text.Json` with a **source-generated context only**. No type names read from files;
   polymorphism only through `[JsonDerivedType]` allowlists.
-- Saves reference content by ID. **Unknown IDs go to `orphans`** (raw JSON per context section), are
-  written back unchanged, and are restored if the content exists again. Dev builds will miss content
-  during POCs, and this keeps progress.
+- Saves reference content by ID, parsed with `ContentId<T>.TryParse` / `ContentKey.TryParse`
+  (never throws; `default` IDs are rejected).
+- **Orphans:** entries whose ID fails to parse or no longer exists go to `orphans` (raw JSON per context
+  section) and are written back unchanged. Dev builds will miss content during POCs, and this keeps progress.
+  - When the content exists again, the entry is restored through the same validate-and-clamp step as
+    any other entry.
+  - ID-rename migrations apply to `orphans` too.
+  - Each section defines a merge rule for a restored ID that already has a live entry: counts add,
+    flags OR, levels take the max.
 - Settings (keybindings, audio, display) are a separate versioned JSON file owned by presentation,
   also via `System.Text.Json` (no `ConfigFile`, no `str_to_var`).
 
@@ -32,9 +38,13 @@ foreign file must never wipe a character or run code.
 
 - Pipeline: size check (`GameConfig.MaxSaveBytes`) before parsing → parse → migrate → map to DTOs →
   map to aggregates → validate and clamp values. Every exception in the pipeline is caught.
+- The slot lock is taken **before** reading the slot (see Writing).
 - Order: main file → `.bak` → otherwise the slot is **unloadable**: never auto-saved, both files copied
-  to `user://saves/corrupt/<slot>-<utc>.json`, and the player sees an error, not a fresh character.
-- A `schemaVersion` newer than the game knows → the slot is **read-only**.
+  to `user://saves/corrupt/<slot>-<utc>.json` (once per file content, not on every launch), and the
+  player sees an error, not a fresh character. An unloadable slot offers only "show files" and an
+  explicit "delete slot", which moves its files to `corrupt/`.
+- A `schemaVersion` newer than the game knows, or a slot locked by another instance → **read-only**:
+  it can be viewed, but can't start a run or a Burrow transaction, and the UI says why.
 - Never `ResourceLoader.Load` or `GD.Load` a path that comes from user data. `ContentLoader` loads only
   from `res://content/`.
 
@@ -50,16 +60,22 @@ foreign file must never wipe a character or run code.
 
 ### Writing (`ISaveStore`, Godot side, `System.IO` on the globalised `user://` path)
 
-1. Write `<slot>.json.tmp` in the same folder, then `Flush(flushToDisk: true)`.
-2. If the main file exists, `File.Replace(tmp, main, bak)`; otherwise `File.Move(tmp, main)`.
-3. Retry 3 times on `IOException` or `UnauthorizedAccessException`; then leave the old files alone and
+1. Serialise; if the document is larger than `GameConfig.MaxSaveBytes`, refuse to write, keep the old
+   files and report the failure.
+2. Write `<slot>.json.tmp` in the same folder, then `Flush(flushToDisk: true)`.
+3. If the main file exists, `File.Replace(tmp, main, bak)`; otherwise `File.Move(tmp, main)`.
+4. Retry 3 times on `IOException` or `UnauthorizedAccessException`; then leave the old files alone and
    report the failure.
 
 - Only a file that loaded and validated this session may be rotated to `.bak`, so a bad file never
   replaces a good backup.
-- Stray `.tmp` files are ignored and deleted at startup.
 - **Two game instances:** a per-slot lock file (`<slot>.lock`, opened with `FileShare.None` while the
-  slot is in use). If it can't be opened, the slot opens read-only. The OS releases it if the game crashes.
+  slot is in use), taken before the slot is read.
+  - Only a failed open counts as locked; a leftover `.lock` file after a crash means nothing (the OS
+    released the handle).
+  - The open is retried briefly before giving up (antivirus scanners hold files for a moment).
+  - If it still fails, the slot is read-only.
+- A slot's stray `.tmp` is ignored, and deleted only while holding that slot's lock.
 
 ### Save points
 
