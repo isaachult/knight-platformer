@@ -1,78 +1,132 @@
 # knight-platformer: design
 
-A pixel-art action roguelite. A knight fights and platforms through runs of hand-made rooms,
-getting stronger within each run and, permanently, across runs. Dying is part of the progress:
-the player isn't expected to win the first run, but to build up over many runs until they can.
+> **Nothing here is set in stone.** This is our current thinking, and changing it is normal.
+> Each section is marked **Decided**, **Draft** or **Open**. Bigger changes get a decision record
+> in `docs/decisions/` that says what changed and why. The repo is still called
+> `knight-platformer` even though the game is no longer a platformer (it started as one).
 
-Target: Windows desktop. Input: keyboard+mouse and controller, both first-class.
+A top-down, room-based action roguelite. You play a **mouse knight** fighting through a house
+overrun by **cats**, armed with a weapon, two skills and a **laser pointer**. You get stronger
+during each run and, permanently, across runs: you aren't expected to win the first run, but to
+build up until you can.
 
-## Pillars
+- Target: Windows desktop. Input: keyboard+mouse and controller, both first-class. *(Decided)*
+- Godot 4.8, GDScript, 480×270 pixel art with integer scaling. *(Decided)*
+- Placeholder art until an art source is chosen. *(Decided)*
 
-1. **Movement and combat feel good first.** Everything else is built on them.
-2. **Every run plays differently.** Variety comes from abilities and upgrades chosen during the run.
+## Pillars *(Draft)*
+
+1. **Fighting feels good.** Everything else is built on it.
+2. **Every run plays differently**, through the path you take and the run effects you pick.
 3. **Every run moves you forward.** Something is kept even from a failed run.
+4. **Mouse vs cat** is the identity: the laser pointer, cat materials, cat bosses.
 
-## Run structure
+## Core loop *(Draft)*
 
-- A successful run takes **about an hour**.
-- **Three acts**, each with its own rooms and enemies, each ending in a **boss**.
-- A **fourth, final boss** is unlocked after enough story progression across runs.
-- Rooms are **hand-made**, combined in random order from a run seed. The same seed gives the
-  same run (reproducible bugs, testable generation).
-- Between runs the player returns to a **hub**, where permanent progress is spent and the story advances.
+The Burrow (hub) → choose a loadout (1 weapon + 2 skills) → move through rooms on the map (enter,
+clear, take the reward, pick the next room) → die or beat the boss → back to the Burrow with what
+you kept → spend it on crafting, the skill tree and upgrades → next run.
 
-## Combat
+## Combat *(Draft)*
 
-- **Few, deliberate swings**: a short sword combo (2-3 hits) with commitment, not fast button-mashing.
-- **Abilities that each do something different** (for example a dash strike, a projectile, a
-  defensive move) are the main source of variety. They're defined as data, so adding one is mostly
-  writing a resource, not new code.
-- Enemies telegraph attacks with readable wind-ups.
+- **Top-down, twin-stick style.** 8-direction movement; aim with the mouse cursor or the right stick
+  (light aim assist on controller).
+- **Stamina** powers the dodge roll (with brief invulnerability) and possibly heavy attacks. *(Open: #42)*
+- **Weapon:** a short, deliberate combo plus a heavy attack. First weapon: a sewing-needle sword.
+- **Two skills/spells**, chosen before the run, on cooldowns. Each does something clearly different
+  (for example a dash strike, a projectile, a defensive move). Unlocked in the skill tree.
+- **Laser pointer**, which every knight has: cat enemies fixate on the dot and chase it. It pulls cats
+  apart, lures them into hazards and breaks boss patterns. It's weak against non-cats; the skill
+  tree adds modifiers. *(Open: exact rules, #41)*
+- **Cheese instead of potions:** a few wedges per run; eating takes a moment and can be interrupted.
+  Upgraded at the cheesemonger.
 
-## Progression
+## The map, rooms and rewards *(Draft)*
 
-| | Within a run | Across runs |
+- **Between rooms you see a map**: a branching network of rooms from the start to the boss. After
+  clearing a room you choose one of the connected rooms.
+- **Half-deterministic rewards:** each room on the map shows its *reward type*. The exact reward
+  (which material, which 3 run effects) is rolled when you arrive. You plan a route without knowing
+  everything.
+- Maps are generated from the run seed (same seed = same run) following rules: branches rejoin,
+  at least one pantry before the boss, no back-to-back elites... Rooms are hand-made templates
+  placed into the map.
+- **Reward types:** XP, HP (heal or cheese refill), crafting materials, run effects, and rarely a
+  full item drop.
+- **Special rooms:** elite (harder, better reward), cheese pantry (rest), trader, boss.
+- **Maps are content.** A map definition holds its setting, rooms, enemies, generation rules,
+  difficulty and boss. We start with **one map** ending in one boss. More maps come later to carry
+  the story (new parts of the house) and to scale difficulty.
+- One map per act, about 8 to 12 rooms, three acts in about an hour. *(Open: #61, #86)*
+
+## Run effects: in-run power *(Draft)*
+
+The loadout is fixed when you enter, but during the run you earn **run effects**: temporary bonuses
+that last until the run ends. A run-effect reward offers 1 of 3.
+
+- **Weapon:** fire damage on hit, bleed, extra knockback, a shockwave on the last combo hit.
+- **Sustain:** heal after each cleared room, stronger cheese.
+- **Stamina:** faster regen, cheaper dodges.
+- **Economy:** more crafting materials, better item-drop odds.
+- **Skills and laser pointer:** shorter cooldowns, extra effects for equipped skills.
+
+Effects have rarities, can stack and combine, and are filtered to fit your loadout. The skill tree
+and Burrow unlocks add new effects to the pool. *(Open: pool and rules, #62)*
+
+## Progression across runs *(Draft)*
+
+- **XP** from runs raises the permanent **character level**, which gives **skill points**. Picking
+  XP over HP or a run effect means trading power now for power later.
+- **Skill tree:** three branches (working names Blade, Whisker magic, Cunning). Nodes unlock skills,
+  modifiers for skills and the laser pointer, small passives, and new run effects.
+- **The Burrow** (base of operations), where you trade with other mice:
+  - **Blacksmith:** weapon upgrades paid with **cat claws**.
+  - **Tailor/armorer:** armor upgrades paid with **cat fur**.
+  - **Cheesemonger:** cheese upgrades.
+  - **Scholar:** the skill tree, and respec for a cost.
+- **Milestone tiers:** going past an upgrade tier needs a special material dropped by a specific boss.
+- **Kept after death:** materials, XP/level, item drops, achievements, story flags.
+  **Lost:** HP, cheese, run effects.
+
+## Achievements *(Draft)*
+
+Stored in the character save. Each gives a tiny permanent bonus (for example +1% damage, +2 HP,
++1% stamina). Completing them all gives a small but noticeable capstone bonus.
+
+## Saves *(Draft)*
+
+Character save slots, as versioned JSON in `user://`, holding level, skill tree, inventory,
+materials, upgrades, achievements and story flags.
+
+## Acts, bosses and story *(Open)*
+
+- Three acts, each ending in a boss; **two of the bosses are cats**. A fourth, final boss is unlocked
+  by story progression.
+- **Working premise:** the mice live in the Burrow under an old house. The house cats have been
+  raiding the pantries and carrying off the cheese. A young mouse knight sets out with a sewing needle
+  and a salvaged laser pointer to take it back. Each act is a part of the house. After enough runs
+  the story reveals who's really behind the raids, which opens the path to the final boss.
+- The story is told mostly between runs, by the Burrow traders, and advances through **story flags**
+  stored in the save. It's developed in the "Story: foundations" milestone and recorded in
+  `docs/story.md`.
+
+## How the code stays easy to change
+
+See `docs/architecture.md` (#14). In short: content is data with stable IDs, every bonus goes
+through one modifier pipeline, abilities are built from reusable effects and triggers, systems talk
+through events, and design numbers live in data, never in code.
+
+## Plan
+
+Work is tracked in GitHub milestones (M0 Foundation to M7, plus Story: foundations) with many small
+issues. Testable builds come from **POC epics** (label `type:poc`), each ending in a build we
+playtest:
+
+| POC | Proves | Issue |
 |---|---|---|
-| What | Upgrade choices after rooms (pick 1 of 3): new abilities, ability modifiers, stat boosts | Currency kept after death, spent in the hub |
-| Kept after death? | No | Yes |
-| Purpose | Replayability: each run builds differently | Long-term growth: you eventually become strong enough |
+| 1 | Moving and fighting feel good | #98 |
+| 2 | Mouse vs cat: laser pointer, skills, cheese | #99 |
+| 3 | One complete run on the first map | #100 |
+| 4 | Progress across runs | #101 |
 
-Across-run progress leans on **unlocks** (new abilities and upgrades added to the pool, starting
-options) more than raw permanent stats. Stats alone make the game easier but not more varied.
-Story flags are kept in the save too.
-
-## Technical foundations
-
-- **Godot 4.8, GDScript.**
-- **Pixel art at 480×270**, viewport stretch with integer scaling and nearest-neighbour filtering:
-  exactly 4× at 1080p and 8× at 4K, with thin black bars at 1440p.
-- **Input map actions** bound for both keyboard+mouse and controller from the start.
-- **Data-driven content:** stats, abilities, upgrades and enemies are Godot resources.
-- **Reusable components:** health, hitbox and hurtbox, shared by the knight and enemies.
-- **State machine** for the knight (and enemies), so attack, hurt and ability states fit cleanly.
-- **Seeded randomness** for everything run-related.
-- **Versioned save file** in `user://`.
-- **Headless tests** for game logic (damage, stats, upgrades, generation, saves). How it feels is
-  checked by playtesting.
-- **Placeholder art** (simple shapes) until an art source is chosen.
-
-## Milestones
-
-| # | Milestone | Issue |
-|---|---|---|
-| 0 | Project setup | #1 |
-| 1 | Movement | #3 |
-| 2 | Combat core | #4 |
-| 3 | Abilities | #5 |
-| 4 | Run loop (one act) | #6 |
-| 5 | Progression within a run | #7 |
-| 6 | Progression across runs | #8 |
-| 7 | Acts and bosses | #9 |
-| 8 | Content, art, sound and Windows build | #10 |
-
-## Open questions
-
-- Abilities: cooldowns, a resource (mana/stamina), or both? (#5)
-- Does the mouse aim abilities, or do they follow the knight's facing? (#5)
-- Art source: drawn by the owner, asset packs, or commissioned? (#10)
-- Story: setting, characters, and how it's told in the hub. (#9)
+New POC epics are added as we learn.
