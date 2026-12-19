@@ -28,6 +28,14 @@ public class ContentKeyTests
     [InlineData("stat.a.b")]
     [InlineData("1stat.x")]
     [InlineData("stat._x")]
+    [InlineData("stat.x_")]
+    [InlineData("stat_.x")]
+    [InlineData("stat.a__b")]
+    [InlineData("stat.max_health\n")]
+    [InlineData("stat.max_health\r\n")]
+    [InlineData("stat.m\u00E4x")]
+    [InlineData("stat.\uFF4D\uFF41\uFF58")]
+    [InlineData("stat.\u0661")]
     public void Rejects_malformed_ids_without_throwing(string? text)
     {
         Assert.False(ContentKey.TryParse(text, out var key));
@@ -54,5 +62,15 @@ public class ContentKeyTests
         Assert.True(ContentKey.Compare(ContentKey.Parse("stat.a_b"), ContentKey.Parse("stat.ab")) < 0);
         Assert.True(ContentKey.Compare(ContentKey.Parse("stat.b"), ContentKey.Parse("stat.a")) > 0);
         Assert.Equal(0, ContentKey.Compare(ContentKey.Parse("stat.a"), ContentKey.Parse("stat.a")));
+    }
+
+    [Fact]
+    public void Segments_are_at_most_64_characters()
+    {
+        var longest = new string('a', ContentKey.MaxSegmentLength);
+
+        Assert.True(ContentKey.TryParse($"{longest}.{longest}", out _));
+        Assert.False(ContentKey.TryParse($"{longest}a.x", out _));
+        Assert.False(ContentKey.TryParse($"stat.{longest}a", out _));
     }
 }

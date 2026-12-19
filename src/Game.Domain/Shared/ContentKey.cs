@@ -2,12 +2,16 @@ namespace Game.Domain.Shared;
 
 /// <summary>
 /// An untyped but validated content ID: <c>&lt;type&gt;.&lt;name&gt;</c> in lowercase snake_case
-/// (<c>run_effect.fire_on_hit</c>). Used where a reference can point at any content type
+/// (<c>run_effect.fire_on_hit</c>). Each segment starts with a letter, uses only <c>a-z</c>, <c>0-9</c> and
+/// <c>_</c>, has no double or trailing underscore and is at most <see cref="MaxSegmentLength"/> characters. Used where a reference can point at any content type
 /// (modifier sources, saves, events). <c>default</c> is invalid. Compares ordinally.
 /// </summary>
 // TODO(#19): ContentId<TDefinition> converts to this; the registry resolves it.
 public readonly record struct ContentKey
 {
+    /// <summary>Longest allowed type or name segment.</summary>
+    public const int MaxSegmentLength = 64;
+
     private ContentKey(string value) => Value = value;
 
     /// <summary>The ID string, or null for <c>default</c>.</summary>
@@ -59,13 +63,20 @@ public readonly record struct ContentKey
 
     private static bool IsSnakeCase(ReadOnlySpan<char> part)
     {
-        if (part[0] is < 'a' or > 'z')
+        if (part.Length > MaxSegmentLength || part[0] is < 'a' or > 'z' || part[^1] == '_')
         {
             return false;
         }
 
+        var previous = '\0';
         foreach (var c in part)
         {
+            if (c == '_' && previous == '_')
+            {
+                return false;
+            }
+
+            previous = c;
             if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '_'))
             {
                 return false;
