@@ -1,6 +1,6 @@
 # 0006: Domain events and the event bus
 
-- Status: accepted (architecture lead, 2026-12-19)
+- Status: proposed (architecture lead, 2026-12-19); pending owner review in PR #104
 - Issue: #14
 
 ## Context

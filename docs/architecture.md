@@ -3,6 +3,9 @@
 > **Nothing here is set in stone either.** Sections are marked **Decided**, **Draft** or **Open**,
 > like [design.md](design.md). Decided means "decided for now": changing it needs a decision record
 > in [decisions/](decisions/) that replaces the old one.
+>
+> **Review status:** everything here, including the Decided sections and records 0002 to 0009, is
+> proposed by the architecture lead in PR #104. The owner hasn't accepted it yet.
 
 The goal is one thing above all: **adding, changing or removing content is cheap.** Weapons, skills,
 enemies, rooms, maps, run effects, upgrades, achievements and story beats are data. Design numbers
