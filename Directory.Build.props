@@ -32,7 +32,7 @@
     The Godot editor passes -p:GodotTargetPlatform=<platform>; that global property also flows to
     Game.Domain through the project reference. This file is evaluated before Godot.NET.Sdk fills in
     its own default GodotTargetPlatform, so a CLI `dotnet build` (and CI) doesn't match and stays strict.
-    Only IDE style rules are relaxed: culture rules (CA130x/CA131x) and banned APIs (RS0030) stay errors.
+    Only IDE style rules are relaxed: culture rules and banned-API findings stay errors.
   -->
   <PropertyGroup Condition="'$(GodotTargetPlatform)' != '' or '$(BuildingInsideVisualStudio)' == 'true'">
     <WarningsNotAsErrors>$(WarningsNotAsErrors);IDE0005;IDE0011;IDE0040;IDE0044;IDE0049;IDE0065;IDE0161;IDE1006</WarningsNotAsErrors>
