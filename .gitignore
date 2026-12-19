@@ -1,0 +1,22 @@
+# Godot 4
+.godot/
+.import/
+export.cfg
+export_credentials.cfg
+*.translation
+mono_crash.*.json
+
+# Builds
+/build/
+/export/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
