@@ -52,6 +52,28 @@ public class SubscriptionsTests
         Assert.Equal(["second", "first"], order);
     }
 
+    [Fact]
+    public void Dispose_attempts_every_item_even_if_one_throws_then_rethrows()
+    {
+        var bus = new EventBus(new EventBusOptions { IsDebug = true }, new RecordingGameLog());
+        var failure = new InvalidOperationException("dispose failed");
+        var subscriptions = new Subscriptions();
+        subscriptions.Add(bus.Subscribe<Pinged>(_ => { }));
+        subscriptions.Add(new Throwing(failure));
+        subscriptions.Add(bus.Subscribe<Ponged>(_ => { }));
+
+        var thrown = Assert.Throws<AggregateException>(subscriptions.Dispose);
+
+        Assert.Same(failure, Assert.Single(thrown.InnerExceptions));
+        Assert.Equal(0, bus.SubscriberCount);
+        Assert.Equal(0, subscriptions.Count);
+    }
+
+    private sealed class Throwing(Exception failure) : IDisposable
+    {
+        public void Dispose() => throw failure;
+    }
+
     private sealed class Probe(string name, List<string> order) : IDisposable
     {
         public void Dispose() => order.Add(name);

@@ -9,3 +9,5 @@ public sealed record Ponged(string Name) : IDomainEvent;
 public record BaseHappened : IDomainEvent;
 
 public sealed record DerivedHappened : BaseHappened;
+
+public abstract record AbstractHappened : IDomainEvent;
