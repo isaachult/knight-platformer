@@ -58,4 +58,14 @@ public class PercentRangeTests
 
         Assert.Contains("-1.5 is outside the percent range [-1, 10]", error.Message, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(float.NaN, 1f)]
+    [InlineData(-1f, float.NaN)]
+    [InlineData(float.NegativeInfinity, 1f)]
+    [InlineData(-1f, float.PositiveInfinity)]
+    [InlineData(0.1f, 1f)]
+    [InlineData(-1f, -0.1f)]
+    public void The_constructor_rejects_invalid_ranges(float min, float max) =>
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new PercentRange(min, max));
 }

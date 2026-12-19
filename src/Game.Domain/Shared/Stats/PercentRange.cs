@@ -7,8 +7,28 @@ namespace Game.Domain.Shared.Stats;
 /// <see cref="StatSheet"/> checks again when a grant is added.
 /// </summary>
 // TODO(#20): the default comes from GameConfig.ModifierPercentRange once config exists.
-public readonly record struct PercentRange(float Min, float Max)
+public readonly record struct PercentRange
 {
+    /// <summary>Creates a range; both ends must be finite with Min &lt;= 0 &lt;= Max (0 = "no change" is always allowed).</summary>
+    public PercentRange(float min, float max)
+    {
+        if (!float.IsFinite(min) || !float.IsFinite(max) || min > 0 || max < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(min),
+                string.Create(CultureInfo.InvariantCulture, $"A percent range needs finite ends with min <= 0 <= max, but is [{min}, {max}]."));
+        }
+
+        Min = min;
+        Max = max;
+    }
+
+    /// <summary>Lowest allowed value.</summary>
+    public float Min { get; }
+
+    /// <summary>Highest allowed value.</summary>
+    public float Max { get; }
+
     /// <summary>The default range [-1, 10] (decision 0005).</summary>
     public static PercentRange Default { get; } = new(-1f, 10f);
 
