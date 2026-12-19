@@ -5,4 +5,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Game.Domain</RootNamespace>
   </PropertyGroup>
+
+  <!-- Build-time guard: fail if any resolved reference (direct or transitive) is a Godot assembly. -->
+  <Target Name="ForbidGodotReferences" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_ForbiddenGodotReference Include="@(ReferencePath)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('Godot', StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+    <Error Condition="'@(_ForbiddenGodotReference)' != ''" Code="DOMAIN001" Text="Game.Domain must not reference Godot, but it resolves: @(_ForbiddenGodotReference->'%(Filename)', ', ')" />
+  </Target>
 </Project>
