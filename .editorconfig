@@ -174,6 +174,25 @@ dotnet_diagnostic.CA1515.severity = none
 # member names like `Next`/`Step` that only clash with VB keywords. We are C#-only.
 dotnet_diagnostic.CA1716.severity = none
 
+# CA1040 (avoid empty interfaces): marker interfaces are deliberate, e.g. IDomainEvent constrains
+# what the event bus accepts (decision 0006).
+dotnet_diagnostic.CA1040.severity = none
+
+# CA1000 (no static members on generic types): static factories such as ContentId<T>.Parse are
+# the clearest API for typed IDs.
+dotnet_diagnostic.CA1000.severity = none
+
+# CA1308 (normalize strings to uppercase): content IDs are lowercase snake_case by design, so
+# ToLowerInvariant is the correct normalisation.
+dotnet_diagnostic.CA1308.severity = none
+
+# CA1032 (implement standard exception constructors): domain exceptions take only what they need
+# (a message, sometimes IDs); parameterless and inner-exception constructors would be dead code.
+dotnet_diagnostic.CA1032.severity = none
+
+# CA1031 (don't catch general exceptions) stays on: suppress it locally, with a justification,
+# where catching everything is the point (e.g. the event bus isolating handlers).
+
 # Tests: xUnit method names use underscores (Method_does_this_when_that), test classes are
 # public and not sealed by xUnit convention, and tests may assert on literals freely.
 [tests/**.cs]

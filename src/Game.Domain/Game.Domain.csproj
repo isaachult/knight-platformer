@@ -8,6 +8,11 @@
     <AnalysisMode>All</AnalysisMode>
   </PropertyGroup>
 
+  <!-- Fail closed: without BannedSymbols.txt the ban analyzer silently isn't added. -->
+  <Target Name="RequireBannedSymbols" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')" Code="DOMAIN002" Text="src/Game.Domain/BannedSymbols.txt is missing: the domain's banned-API list must exist." />
+  </Target>
+
   <!-- Build-time guard: fail if any resolved reference (direct or transitive) is a Godot assembly. -->
   <Target Name="ForbidGodotReferences" AfterTargets="ResolveAssemblyReferences">
     <ItemGroup>
