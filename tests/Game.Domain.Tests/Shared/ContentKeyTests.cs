@@ -1,0 +1,58 @@
+using Game.Domain.Shared;
+
+namespace Game.Domain.Tests.Shared;
+
+public class ContentKeyTests
+{
+    [Theory]
+    [InlineData("stat.max_health", "stat")]
+    [InlineData("run_effect.fire_on_hit", "run_effect")]
+    [InlineData("enemy.alley_cat2", "enemy")]
+    public void Parses_well_formed_ids(string text, string type)
+    {
+        Assert.True(ContentKey.TryParse(text, out var key));
+        Assert.Equal(text, key.Value);
+        Assert.Equal(type, key.Type);
+        Assert.True(key.IsValid);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("stat")]
+    [InlineData("stat.")]
+    [InlineData(".max_health")]
+    [InlineData("Stat.max_health")]
+    [InlineData("stat.max-health")]
+    [InlineData("stat.max health")]
+    [InlineData("stat.a.b")]
+    [InlineData("1stat.x")]
+    [InlineData("stat._x")]
+    public void Rejects_malformed_ids_without_throwing(string? text)
+    {
+        Assert.False(ContentKey.TryParse(text, out var key));
+        Assert.False(key.IsValid);
+    }
+
+    [Fact]
+    public void Parse_throws_for_malformed_ids()
+    {
+        _ = Assert.Throws<FormatException>(() => ContentKey.Parse("Not An Id"));
+    }
+
+    [Fact]
+    public void Default_is_invalid()
+    {
+        Assert.False(default(ContentKey).IsValid);
+        Assert.Equal(string.Empty, default(ContentKey).Type);
+    }
+
+    [Fact]
+    public void Compares_ordinally()
+    {
+        // Ordinal: '_' (0x5F) sorts before 'a' (0x61); culture-aware comparison would differ.
+        Assert.True(ContentKey.Compare(ContentKey.Parse("stat.a_b"), ContentKey.Parse("stat.ab")) < 0);
+        Assert.True(ContentKey.Compare(ContentKey.Parse("stat.b"), ContentKey.Parse("stat.a")) > 0);
+        Assert.Equal(0, ContentKey.Compare(ContentKey.Parse("stat.a"), ContentKey.Parse("stat.a")));
+    }
+}
