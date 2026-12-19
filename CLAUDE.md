@@ -77,7 +77,9 @@ Full conventions come with #15. Until then:
     streams; the only planned exception is a `CosmeticRandom` wrapper for visual-only randomness.
 - Suppress only at the narrowest scope and always with a reason, e.g.
   `[SuppressMessage("ApiDesign", "RS0030", Justification = "Visual-only randomness")]` on the one
-  member, or `#pragma warning disable RS0030 // reason` ... `restore`. No project-wide `NoWarn`.
+  member, or `#pragma warning disable RS0030 // reason` ... `restore`. Don't add project-wide `NoWarn` (the only one is CS1591, missing XML docs: the
+  doc file is generated only so IDE0005 can run).
 
 ## Done means
-Tests pass and lint is clean. TBD: anything project-specific.
+`dotnet build` has 0 warnings, `dotnet format --verify-no-changes` passes, `dotnet test` passes,
+and the headless Godot run starts the main scene without errors.
