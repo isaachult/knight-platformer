@@ -1,0 +1,77 @@
+namespace Game.Domain.Shared;
+
+/// <summary>
+/// An untyped but validated content ID: <c>&lt;type&gt;.&lt;name&gt;</c> in lowercase snake_case
+/// (<c>run_effect.fire_on_hit</c>). Used where a reference can point at any content type
+/// (modifier sources, saves, events). <c>default</c> is invalid. Compares ordinally.
+/// </summary>
+// TODO(#19): ContentId<TDefinition> converts to this; the registry resolves it.
+public readonly record struct ContentKey
+{
+    private ContentKey(string value) => Value = value;
+
+    /// <summary>The ID string, or null for <c>default</c>.</summary>
+    public string? Value { get; }
+
+    /// <summary>False for <c>default</c>.</summary>
+    public bool IsValid => Value is not null;
+
+    /// <summary>The part before the dot (<c>stat</c> in <c>stat.max_health</c>).</summary>
+    public string Type => Value is null ? string.Empty : Value[..Value.IndexOf('.', StringComparison.Ordinal)];
+
+    /// <summary>Parses an ID; never throws.</summary>
+    public static bool TryParse(string? text, out ContentKey key)
+    {
+        if (IsWellFormed(text))
+        {
+            key = new ContentKey(text!);
+            return true;
+        }
+
+        key = default;
+        return false;
+    }
+
+    /// <summary>Parses an ID known to be valid (constants, tests); throws <see cref="FormatException"/> otherwise.</summary>
+    public static ContentKey Parse(string text) =>
+        TryParse(text, out var key) ? key : throw new FormatException($"'{text}' is not a valid content ID (<type>.<name>, lowercase snake_case).");
+
+    /// <summary>Ordinal comparison; <c>default</c> sorts first.</summary>
+    public static int Compare(ContentKey left, ContentKey right) => string.CompareOrdinal(left.Value, right.Value);
+
+    /// <inheritdoc />
+    public override string ToString() => Value ?? string.Empty;
+
+    private static bool IsWellFormed(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return false;
+        }
+
+        var dot = text.IndexOf('.', StringComparison.Ordinal);
+        return dot > 0
+            && dot < text.Length - 1
+            && text.IndexOf('.', dot + 1) < 0
+            && IsSnakeCase(text.AsSpan(0, dot))
+            && IsSnakeCase(text.AsSpan(dot + 1));
+    }
+
+    private static bool IsSnakeCase(ReadOnlySpan<char> part)
+    {
+        if (part[0] is < 'a' or > 'z')
+        {
+            return false;
+        }
+
+        foreach (var c in part)
+        {
+            if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '_'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
