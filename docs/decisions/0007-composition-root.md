@@ -13,24 +13,29 @@ globals, dependencies that are visible, and nodes that are easy to test.
 
 - **One autoload: `GameRoot`** (`game/app/GameRoot.cs`). In `_EnterTree` it builds everything by hand,
   in one readable method: config, `ContentRegistry` (through `ContentLoader`), `EventBus`, `IClock`,
-  `ISaveStore`, the use cases, and the `IModifierSource` registrations. It holds them in an immutable
-  `Services` record.
-- **Only scene-root nodes read `GameRoot.Services`**: `RoomScene`, `MapScreen`, `BurrowScene`, `HudRoot`,
-  menus. They pass what their children need through explicit `Bind(...)` methods called before or
-  right after the child enters the tree.
+  `ISeedSource`, `ISaveStore`, the use cases and the `IBonusSource` registrations. It holds them in an
+  immutable `Services` record. If content loading fails, it shows an error scene.
+- **Scene roots receive `Services` through `Bind(Services)`**: `RoomScene`, `MapScreen`, `BurrowScene`,
+  `HudRoot`, menus. `GameRoot` calls it when it switches scenes; tests call it with fakes.
+  Reading `GameRoot.Services` directly is only a fallback for a scene root started on its own in the editor.
+- **Binding order:**
+  - A scene root binds its children in its own `_EnterTree`, top-down, before the children's `_EnterTree` runs.
+  - For children instanced at runtime, call `Bind(...)` before `AddChild`.
+  - Children subscribe to events in `_EnterTree` and dispose in `_ExitTree` ([0006](0006-event-bus.md)),
+    so re-adding or pooling a node works. Never subscribe in `_Ready`.
+  - A component used before it is bound throws with a clear message.
 - **Leaf components never touch `GameRoot`.** `HealthComponent`, `Hitbox`, AI behaviours and the like
-  get their dependencies through `Bind(...)` or exported node references. That keeps them reusable
-  and testable in isolation.
+  get their dependencies through `Bind(...)` or exported node references.
 - Audio, music and scene switching are child nodes of `GameRoot`, not separate autoloads.
-- A new autoload needs a decision record.
+- A new autoload needs a decision record. A test parses the `[autoload]` section of `project.godot`
+  and fails if it holds anything but `GameRoot`.
 - No DI container. If the hand-written wiring gets long, split it into per-context
   `XxxModule.Register(builder)` static methods, still plain code.
 
 ## Consequences
 
 - The whole object graph is in one file you can read top to bottom.
-- `Bind(...)` is one more call per scene root, and forgetting it is a runtime error; components fail
-  fast with a clear message when unbound.
+- `Bind(...)` is one more call per scene root and per instanced child; forgetting it fails fast.
 - Scene tests build a small `Services` with fakes and bind it, without starting `GameRoot`.
 
 ## Rejected
@@ -41,3 +46,5 @@ globals, dependencies that are visible, and nodes that are easy to test.
   into a service locator anyway, and adds startup cost and indirection.
 - **Every node reading `GameRoot` (service locator everywhere):** hides dependencies and blocks
   isolated tests.
+- **Binding and subscribing in `_Ready`:** `_Ready` runs bottom-up and only once per node, which breaks
+  top-down binding and re-added nodes.
