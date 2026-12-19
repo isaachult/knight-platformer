@@ -344,6 +344,10 @@ Details: [0007](decisions/0007-composition-root.md).
 Culture rules (the owner may run a Swedish locale: comma decimals, U+2212 minus):
 
 - Non-display formatting and parsing use `CultureInfo.InvariantCulture`.
+- **Interpolated strings aren't checked by CA1305.** Non-display strings (stream keys, IDs, log
+  lines, debug commands) use `string.Create(CultureInfo.InvariantCulture, $"...")` or
+  `FormattableString.Invariant($"...")`. The domain tests run under `sv-SE`, so a leak shows up.
+- `GameRoot` sets `CultureInfo.DefaultThreadCurrentCulture` to invariant at startup as a backstop.
 - ID comparisons and sorts use `StringComparer.Ordinal`.
 - Display text and numbers go through the translation layer.
 
