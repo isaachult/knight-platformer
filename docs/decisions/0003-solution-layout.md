@@ -14,12 +14,21 @@ one place. Moving folders later breaks scene and resource paths, so this is cost
 
 - The repo root holds the solution, shared build settings and docs.
 - The **Godot project lives in `game/`** (`game/project.godot`, `game/Game.csproj`, assembly `Game`; not `Game.Godot`, which would hide the `Godot` namespace).
-  Godot never sees `src/`, `tests/` or `docs/`.
+  Godot never sees `src/`, `tests/` or `docs/`. Throughout the docs, `res://` means `game/`.
+- `game/project.godot` sets `dotnet/project/assembly_name="Game"` and
+  `dotnet/project/solution_directory="../"`, so the editor builds the whole solution (domain included)
+  when you press Play.
+- The solution is `Game.sln` at the repo root. Never keep both a `.sln` and a `.slnx`.
+- `game/.godot/` (editor cache) is ignored by the root `.gitignore` (`.godot/`).
 - `src/Game.Domain/` is plain C#; folders follow the bounded contexts ([0002](0002-bounded-contexts.md)).
 - `tests/Game.Domain.Tests/` mirrors the domain folders.
 - Inside `game/`:
-  - `content/<type>/` holds **only data** (`.tres`), one folder per content type.
-  - `definitions/<type>/` holds the `[GlobalClass]` Resource classes and their mappers.
+  - `content/<folder>/` holds **only data** (`.tres`), one folder per content type.
+  - `definitions/<folder>/` holds the `[GlobalClass]` Resource classes and their mappers, in the same
+    folder names as `content/`.
+  - Folders are added with the feature that introduces the content type, not up front.
+  - All file and folder names are lowercase snake_case (exported `.pck` files are case-sensitive),
+    except C# files, where the class name equals the file name.
   - `features/<area>/` holds scenes, node scripts and area-specific assets (combat, player,
     enemies, rooms, map_screen, burrow, hud, menus...).
   - `app/` holds the composition root; `adapters/` holds boundary code (content loader, save store,
