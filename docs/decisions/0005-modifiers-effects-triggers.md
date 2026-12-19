@@ -22,8 +22,9 @@ rules drift apart.
 - Sums run in a fixed order (kind, id, instance) so float results are reproducible.
 - The mapping rejects percent values outside `GameConfig.ModifierPercentRange` (default [-1, 10]).
 - Stats stay `float`. Integer quantities (damage dealt, material counts) round with
-  `MidpointRounding.AwayFromZero`. Fractional count bonuses round probabilistically from the reward
-  stream (2.4 materials = 2, plus 1 with 40% chance).
+  `MidpointRounding.AwayFromZero`. Fractional count bonuses round probabilistically (2.4 materials = 2,
+  plus 1 with 40% chance), drawing from their own stream `Rng.For(runSeed, "reward_rounding", nodeId)`,
+  never the `reward` stream, so `stat.material_find` can't shift later reward draws ([0008](0008-seeded-rng-streams.md)).
 - **Max HP changes:** a drop clamps current HP; a rise keeps current HP (no free heal).
 - Chances are in [0, 1]; the mapping rejects anything else.
 
@@ -43,6 +44,9 @@ rules drift apart.
   `StartRun` adds all of them to the new player combatant; no source is special-cased.
 - Run effects and cheese buffs are added to `RunState.Player` the moment they are gained, and
   removed by source at run end.
+- Run holds the player as `Combat.Contracts.ICombatant` (`Raise`, `Stats`, `AddGrant`, `RemoveBySource`,
+  `DequeueEvents`). The `Combatant` class stays in Combat's model, and only Combat constructs it,
+  through a `CombatantFactory` exposed in `Contracts`. `Trigger` also lives in `Combat.Contracts`.
 
 ### Effects and triggers (Combat)
 
@@ -56,15 +60,20 @@ rules drift apart.
 - `TriggeredEffect(Trigger, Condition?, EffectDefinition, Chance?, CanTrigger = false)`.
 - Effects never write other contexts' state. `GrantMaterial` emits `MaterialGranted`, and Run adds it
   to the haul. `RequestSpawn` emits `SpawnRequested`, and presentation spawns the scene.
-- Status definitions declare a stacking policy: `Refresh`, `StackTo(N)` or `Ignore`. Kill credit for
-  damage over time goes to the combatant that applied the status.
+- Status definitions declare a stacking policy: `Refresh`, `StackTo(N)` or `Ignore`.
+- Status ticks (damage over time) are `HitOrigin.Effect` at depth 1. They don't raise `OnHit`, but a
+  kill by a status tick **does raise `OnKill`** for the credited combatant, so "on kill" run effects count
+  burn kills.
+- Kill credit stores the applier's **ID**, never a reference. If the applier is still in the encounter,
+  it gets the credit. If it died or left, nobody does, except statuses applied by the player (directly
+  or through the player's effects), which always credit the player.
 
 ### Recursion guard
 
 - Every hit and heal carries a `HitOrigin`: `Direct` (a weapon or skill) or `Effect` with a depth.
 - Triggers fire only for `Direct` hits, unless the effect that caused the hit sets `CanTrigger`.
-- Depth is capped by `GameConfig.MaxTriggerDepth`: past it, debug builds throw and release builds stop
-  the chain.
+- Depth is capped by `GameConfig.MaxTriggerDepth`: past it, debug builds throw; release builds stop
+  that chain and log once per chain.
 
 ### Examples, all pure content
 
