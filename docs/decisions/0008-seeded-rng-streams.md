@@ -21,9 +21,13 @@ deterministic (physics timing), so it shouldn't share a stream with map and rewa
 - A run has a `RunSeed` (64-bit). New seeds come from an `ISeedSource` port; seeds are shown and
   entered as invariant hex.
 - Streams are derived, not shared: `Rng.For(runSeed, "map")`, `Rng.For(runSeed, "reward", nodeId)`,
-  `Rng.For(runSeed, "effect_pool", nodeId)`, `Rng.For(runSeed, "combat")`. The derivation is SplitMix64
-  over the seed and the UTF-8 bytes of an invariant key string, never `string.GetHashCode` or `HashCode`
-  (randomised per process).
+  `Rng.For(runSeed, "effect_pool", nodeId)`, `Rng.For(runSeed, "reward_rounding", nodeId)`,
+  `Rng.For(runSeed, "combat")`. The derivation is SplitMix64 over the seed and the UTF-8 bytes of an
+  invariant key string.
+- **Never use a hash code as a seed, stream key or ordering.** `string.GetHashCode` is banned (randomised
+  per process). `System.HashCode` stays allowed, because value objects need it for `GetHashCode`
+  overrides; calls through `object` can't be caught by the analyzer, so review covers them. Stable
+  hashing uses SplitMix64 or our own hash.
 - A new kind of roll gets a **new stream key** instead of drawing from an existing stream.
 - Weighted rolls use integer weights and `NextInt(bound)`, not float sums.
 - Stream state is serialisable, so a suspended run (if we add one) resumes exactly.
