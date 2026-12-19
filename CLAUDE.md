@@ -60,6 +60,8 @@ Full conventions come with #15. Until then:
 - Build warnings fail the build, including known-vulnerable packages (NU1901-NU1904). Only NU1900
   (vulnerability data couldn't be fetched, e.g. offline) stays a warning.
 - Text files are LF (`.gitattributes`); binary assets are marked binary.
+- Global design numbers live in `game/content/config/game_config.tres` (`GameConfigResource` →
+  domain `GameConfig`), never in code; see `docs/recipes/how-to-add-a-config-setting.md`.
 - Style lives in `.editorconfig`: file-scoped namespaces, braces always, `_camelCase` private
   fields, PascalCase types/members/constants, `I`/`T` prefixes.
 
