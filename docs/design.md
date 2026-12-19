@@ -5,13 +5,15 @@
 > in `docs/decisions/` that says what changed and why. The repo is still called
 > `knight-platformer` even though the game is no longer a platformer (it started as one).
 
-A top-down, room-based action roguelite. You play a **mouse knight** fighting through a house
-overrun by **cats**, armed with a weapon, two skills and a **laser pointer**. You get stronger
+A top-down, room-based action roguelite. You play a **mouse knight** fighting through a world
+where the **cats** rule, armed with a weapon, two skills and a **laser pointer**. You get stronger
 during each run and, permanently, across runs: you aren't expected to win the first run, but to
 build up until you can.
 
 - Target: Windows desktop. Input: keyboard+mouse and controller, both first-class. *(Decided)*
-- Godot 4.8, GDScript, 480×270 pixel art with integer scaling. *(Decided)*
+- Godot 4.8 (.NET build) with **C#** on .NET 10; game rules in a plain C# library with no Godot
+  dependency. *(Decided: [decision record 0001](decisions/0001-csharp-instead-of-gdscript.md), #102)*
+- 480×270 pixel art with integer scaling. *(Decided)*
 - Placeholder art until an art source is chosen. *(Decided)*
 
 ## Pillars *(Draft)*
@@ -54,9 +56,11 @@ you kept → spend it on crafting, the skill tree and upgrades → next run.
 - **Reward types:** XP, HP (heal or cheese refill), crafting materials, run effects, and rarely a
   full item drop.
 - **Special rooms:** elite (harder, better reward), cheese pantry (rest), trader, boss.
-- **Maps are content.** A map definition holds its setting, rooms, enemies, generation rules,
-  difficulty and boss. We start with **one map** ending in one boss. More maps come later to carry
-  the story (new parts of the house) and to scale difficulty.
+- **Maps are content, and each map is its own place.** A map definition holds its setting, rooms,
+  enemies, generation rules, difficulty and boss. Maps can look and play completely differently:
+  a different setting, enemies and mood each time. We start with **one map** ending in one boss.
+  More maps come later to carry the story and to scale difficulty. The setting of each map is
+  decided when we build it. *(Open: first map's setting)*
 - One map per act, about 8 to 12 rooms, three acts in about an hour. *(Open: #61, #86)*
 
 ## Run effects: in-run power *(Draft)*
@@ -102,9 +106,10 @@ materials, upgrades, achievements and story flags.
 
 - Three acts, each ending in a boss; **two of the bosses are cats**. A fourth, final boss is unlocked
   by story progression.
-- **Working premise:** the mice live in the Burrow under an old house. The house cats have been
-  raiding the pantries and carrying off the cheese. A young mouse knight sets out with a sewing needle
-  and a salvaged laser pointer to take it back. Each act is a part of the house. After enough runs
+- **Working premise:** the mice live in the Burrow. The cats have been raiding the mice's stores
+  and carrying off the cheese. A young mouse knight sets out with a sewing needle and a salvaged
+  laser pointer to take it back. Each map is a different place on that journey, and the world isn't
+  limited to one location (a house, a garden, a city... whatever each map needs). After enough runs
   the story reveals who's really behind the raids, which opens the path to the final boss.
 - The story is told mostly between runs, by the Burrow traders, and advances through **story flags**
   stored in the save. It's developed in the "Story: foundations" milestone and recorded in
