@@ -11,18 +11,22 @@ The goal is one thing above all: **adding, changing or removing content is cheap
 enemies, rooms, maps, run effects, upgrades, achievements and story beats are data. Design numbers
 live in data, never in code. Rules live in a plain C# domain that is tested without the engine.
 
+Throughout this document, `res://` means the `game/` folder.
+
 ## Principles *(Decided)*
 
-1. **Content is data.** Godot Resources (`[GlobalClass]` C# classes) under `game/content/<type>/`.
-   A registry scans the folders: add a file to add content, delete it to remove it.
-2. **Stable string IDs** (`weapon.needle_sword`). Saves and content reference IDs; loaders skip unknown IDs.
+1. **Content is data.** Resource classes (`[GlobalClass]` C#) live in `game/definitions/`; the data
+   (`.tres`) lives in `game/content/<folder>/`. A loader scans the folders: add a file to add content,
+   delete it to remove it.
+2. **Stable string IDs** (`weapon.needle_sword`). Saves and content reference IDs; unknown IDs in saves are
+   kept aside, never fatal.
 3. **One modifier pipeline** for every bonus: base value + `Modifier(stat, op, value, source)`,
    removed by source. ([0005](decisions/0005-modifiers-effects-triggers.md))
 4. **Effects attached to triggers** (on hit, on kill, on dodge, on room cleared) build run effects,
    items and skill nodes. ([0005](decisions/0005-modifiers-effects-triggers.md))
 5. **Composition over inheritance** for nodes: health, hitbox, hurtbox, stats, state machine and AI
    behaviours are components.
-6. **Domain events** for cross-context reactions. ([0006](decisions/0006-event-bus.md))
+6. **Domain events** for cross-context reactions; **use cases** for the core flow. ([0006](decisions/0006-event-bus.md))
 7. **One autoload.** ([0007](decisions/0007-composition-root.md))
 8. **Rules in `Game.Domain`**, tested with `dotnet test`; nodes stay thin.
    ([0001](decisions/0001-csharp-instead-of-gdscript.md), [0004](decisions/0004-domain-godot-boundary.md))
@@ -33,6 +37,8 @@ live in data, never in code. Rules live in a plain C# domain that is tested with
 13. **Every content type has a "How to add X" recipe** and tests ([template below](#recipe-template-decided)).
 14. **No design numbers in code.** Per-content numbers live in the content; global tunables live in
     one config resource (`content/config/game_config.tres`).
+15. **Deterministic and culture-proof domain:** seeded streams, ordinal sorting, invariant formatting
+    ([enforcement](#enforcement-decided)).
 
 ## Glossary (ubiquitous language) *(Draft)*
 
@@ -40,54 +46,60 @@ Use these words in code, docs and issues. Code names in `monospace`.
 
 | Term | Meaning |
 |---|---|
-| **Content** | Any authored data item with an ID: weapon, skill, enemy, room template, map, run effect, upgrade, material, item, achievement, story beat, status effect, stat. |
+| **Content** | Any authored data item with an ID: weapon, skill, enemy, room template, map, run effect, upgrade, material, item, achievement, story beat, status effect, stat, skill tree node. |
 | **Definition** | The immutable domain record for a content item (`WeaponDefinition`). Type Object for the runtime instance. |
 | **Resource** | The Godot-side editor class and `.tres` file a definition is mapped from (`WeaponResource`). |
-| **Content ID** | Stable string ID, `<type>.<name>` in snake_case (`enemy.alley_cat`). `ContentId` in code. |
-| **Registry** | `ContentRegistry`: all loaded definitions, looked up by typed ID. The only place lookups by ID happen. |
-| **Stat** | A number an entity has (`stat.max_health`, `stat.stamina_regen`). `StatId`. |
-| **Modifier** | A change to a stat from a source: `Flat`, `PercentAdd` or `PercentMult`. |
-| **Modifier source** | Who granted a modifier or effect (`RunEffect run_effect.ember_edge`). Removing a source removes all it granted. |
+| **Content ID** | Stable string ID `<type>.<name>` in snake_case (`enemy.alley_cat`). In code a typed `ContentId<TDefinition>` (a `readonly record struct` over the string); the prefix is checked against the definition type on construction, so a weapon ID can't be passed where an enemy ID is expected. Saves store the plain string. |
+| **Type / folder** | `<type>` is the singular ID prefix (`run_effect`); `<folder>` is the plural folder name (`run_effects/`). |
+| **Registry** | `ContentRegistry`: all loaded definitions, sorted by ID (ordinal). The only place IDs are resolved. |
+| **Stat** | A number an entity has (`stat.max_health`), with a declared min and max. `StatId`. |
+| **Modifier** | A change to a stat: `Flat`, `PercentAdd` or `PercentMult` (percents as fractions). |
+| **Modifier source** | Who granted a modifier or effect: kind, ID and instance. Removing a source removes that one grant and its children. |
+| **Bonus source** | Anything that grants permanent modifiers and triggered effects to the player (`IBonusSource`). |
 | **Stat sheet** | Base stats plus modifiers, with computed values. `StatSheet`. |
-| **Combatant** | The domain side of any living entity in a fight: stats, health, stamina, statuses, triggered effects. |
+| **Combatant** | The domain side of a living entity in a fight: stats, health, stamina, statuses, triggered effects. |
+| **Encounter** | One room's fight in the domain: all combatants, hit resolution, the per-frame tick. |
+| **Hit origin** | `Direct` (weapon, skill) or `Effect` (caused by an effect, with a depth). Guards trigger chains. |
 | **Trigger** | A moment effects can attach to (`OnHit`, `OnRoomCleared`...). |
 | **Effect** | A small rule with data (`ApplyStatus`, `Heal`, `AddModifier`...). |
-| **Triggered effect** | An effect attached to a trigger, with an optional condition and chance. |
-| **Status effect** | A timed state on a combatant (burning, bleeding, slowed), itself content. |
+| **Triggered effect** | An effect attached to a trigger, with optional condition, chance and `CanTrigger`. |
+| **Status effect** | A timed state on a combatant (burning, bleeding, slowed), with a stacking policy. Content. |
 | **Loadout** | The weapon and two skills chosen before a run. Fixed during the run. |
-| **Run** | One attempt from the Burrow to death or victory. `RunState`. |
-| **Run seed** | The 64-bit seed a run's map and rewards derive from. |
+| **Run** | One attempt from the Burrow to death or victory. `RunState`, which owns the player's combatant. |
+| **Run seed** | The 64-bit seed a run's map and rewards derive from, shown as hex. |
 | **Map** | Content: setting, room pool, generation rules, difficulty, boss. A **run map** (`RunMap`) is one generated instance. |
-| **Node (map node)** | One room slot on a run map, with a room kind and a reward type. Not a Godot node: in code it's `MapNode`. |
+| **Map node** | One room slot on a run map, with a room kind and a reward type. `MapNode`, never "node" alone. |
 | **Room kind** | Combat, elite, pantry, trader, boss. |
 | **Room template** | A hand-made room scene plus metadata, placed into map nodes. |
-| **Reward type / reward** | What a node shows on the map (XP, HP, materials, run effect, item) / what is rolled on arrival. |
+| **Reward type / reward** | What a map node shows (XP, HP, materials, run effect, item) / what is rolled on arrival. |
 | **Run effect** | A temporary bonus earned in a run: modifiers and/or triggered effects. Lost when the run ends. |
 | **Haul** | What a run brings home: XP, materials, items, boss kills. Settled when the run ends. |
-| **Character** | One save slot: the per-context aggregates below, keyed by slot ID. |
+| **Character** | One save slot: the per-context aggregates, keyed by slot ID. |
 | **Character progress** | Level, XP, skill points, skill tree allocations. `CharacterProgress`. |
 | **Stash** | Materials and items owned by the character. |
 | **Workshop** | Upgrade levels for weapons, armor and cheese, with milestone gates. |
 | **Milestone gate** | An upgrade tier that needs a boss-specific material. |
 | **Trader** | A Burrow NPC that offers upgrades, crafting or services (blacksmith, tailor, cheesemonger, scholar). |
 | **Story flag / beat** | A named fact in the save (`flag.met_scholar`) / content that sets flags and unlocks dialogue when its condition holds. |
-| **Config** | `GameConfig`: global tunables (stamina costs, i-frame length, map size ranges...). |
+| **Orphans** | Save entries whose content ID no longer exists; kept aside and restored if the content returns. |
+| **Config** | `GameConfig`: global tunables (stamina costs, i-frame length, map size ranges, caps). |
 
 ## Bounded contexts *(Decided)*
 
-Details and alternatives: [0002](decisions/0002-bounded-contexts.md).
+Details and alternatives: [0002](decisions/0002-bounded-contexts.md). Rows marked *Draft* get settled
+in their POCs (POC 4, #101, for progression and saves).
 
 | Context | Owns | Aggregates / key types | Publishes (examples) |
 |---|---|---|---|
-| **Shared kernel** | IDs, stats, modifiers, RNG, event bus, config, `IClock`, `IGameLog` | `ContentId`, `StatId`, `Modifier`, `StatSheet`, `Rng`, `IEventBus` | none |
+| **Shared kernel** | IDs, stats, modifiers, RNG, event bus, config, `IClock`, `ISeedSource`, `IGameLog` | `ContentId<T>`, `StatId`, `Modifier`, `StatSheet`, `Rng`, `IEventBus` | none |
 | **Content** | Definitions, registry, validation | `ContentRegistry`, `*Definition` | none |
-| **Combat** | Damage, health, stamina, statuses, cooldowns, effects on triggers | `Combatant` | `DamageDealt`, `EnemyKilled`, `PlayerDied`, `StatusApplied`, `SpawnRequested` |
-| **Run** | Map generation, position, rewards, run effects, cheese, haul | `RunState`, `RunMap`, `MapGenerator`, `RewardRoller`, `RunEffectPool` | `RunStarted`, `RoomEntered`, `RoomCleared`, `RewardTaken`, `RunEffectGained`, `BossDefeated`, `RunEnded` |
-| **Progression** | XP, level, skill tree, achievements | `CharacterProgress`, `AchievementLedger` | `LevelGained`, `SkillNodeUnlocked`, `AchievementUnlocked` |
-| **Burrow** | Materials, items, traders, crafting, upgrades, milestone gates | `Stash`, `Workshop` | `MaterialsBanked`, `UpgradePurchased`, `ItemCrafted` |
-| **Story** | Flags, beats, conditions | `StoryState` | `StoryFlagSet`, `StoryBeatReached` |
-| **Persistence** | Save documents, versions, migrations | `SaveDocument`, `ISaveMigration`, `ISaveStore` (port) | `CharacterSaved` |
-| **Presentation** (Godot) | Scenes, nodes, input, physics, animation, UI, audio | not domain | none (uses Godot signals locally) |
+| **Combat** | Damage, health, stamina, statuses, cooldowns, effects on triggers | `Combatant`, `Encounter` | `DamageDealt`, `EnemyKilled`, `PlayerDied`, `StatusApplied`, `MaterialGranted`, `SpawnRequested` |
+| **Run** | Map generation, position, rewards, run effects, cheese, haul, the player's combatant | `RunState` (owns `Player`), `RunMap`, `MapGenerator`, `RewardRoller`, `RunEffectPool` | `RunStarted`, `RoomEntered`, `RoomCleared`, `RewardTaken`, `RunEffectGained`, `BossDefeated`, `RunEnded` |
+| **Progression** *(Draft)* | XP, level, skill tree, achievements | `CharacterProgress`, `AchievementLedger` | `LevelGained`, `SkillNodeUnlocked`, `AchievementUnlocked` |
+| **Burrow** *(Draft)* | Materials, items, traders, crafting, upgrades, milestone gates | `Stash`, `Workshop` | `MaterialsBanked`, `UpgradePurchased`, `ItemCrafted` |
+| **Story** *(Draft)* | Flags, beats, conditions | `StoryState` | `StoryFlagSet`, `StoryBeatReached` |
+| **Persistence** *(Draft)* | Save documents, versions, migrations | `SaveDocument`, `ISaveMigration`, `ISaveStore` (port) | `CharacterSaved` |
+| **Presentation** (Godot) | Scenes, nodes, input, physics, animation, UI, audio | not domain | none (Godot signals locally) |
 
 ### Context map
 
@@ -96,8 +108,8 @@ flowchart LR
     subgraph Domain["Game.Domain (no Godot)"]
         SK["Shared kernel<br/>IDs, stats, modifiers, RNG, bus"]
         CT["Content<br/>registry, definitions"]
-        CB["Combat"]
-        RN["Run"]
+        CB["Combat<br/>Combatant, Encounter"]
+        RN["Run<br/>RunState owns Player"]
         PG["Progression<br/>+ achievements"]
         BW["Burrow"]
         ST["Story"]
@@ -111,13 +123,13 @@ flowchart LR
     CT -->|definitions| BW
     CT -->|definitions| ST
 
-    PG -.->|"IModifierSource (port)"| CB
-    BW -.->|"IModifierSource (port)"| CB
-    RN -.->|"IModifierSource (port)"| CB
+    RN -->|"owns player Combatant, raises run triggers"| CB
+    PG -.->|"IBonusSource (port)"| CB
+    BW -.->|"IBonusSource (port)"| CB
 
-    CB ==>|"events: EnemyKilled, PlayerDied"| RN
-    RN ==>|"RunEnded via SettleRun use case"| PG
-    RN ==>|"RunEnded via SettleRun use case"| BW
+    CB ==>|"event: MaterialGranted"| RN
+    RN ==>|"SettleRun use case"| PG
+    RN ==>|"SettleRun use case"| BW
     RN ==>|"events: BossDefeated, RunEnded"| ST
     CB ==>|events| PG
     RN ==>|events| PG
@@ -127,32 +139,45 @@ flowchart LR
     PS -->|snapshots| BW
     PS -->|snapshots| ST
 
-    PR -->|"use cases, Tick()"| Domain
+    PR -->|"use cases: StartRun, ClearRoom, EndRun<br/>Encounter.ResolveHit, Tick"| Domain
     Domain ==>|"events (HUD, audio, spawns)"| PR
+
+    classDef draft stroke-dasharray: 5 5
+    class PG,BW,ST,PS draft
 ```
 
-Arrow styles: solid = depends on / reads; dotted = port implemented by the source and consumed by the
-target; thick = domain events or an orchestrating use case. Every context also depends on the shared kernel
-(not drawn).
+Arrow styles: solid = depends on / calls; dotted = port implemented by the source and consumed by the
+target; thick = domain events or an orchestrating use case. Dashed boxes are Draft. Every context also
+depends on the shared kernel (not drawn).
 
 ### Crossing rules
 
-- **Events** for reactions that may be added or removed freely: achievements, story, HUD, audio, spawns.
-- **Ports** (interface owned by the consumer, implemented by the provider) for data or operations:
-  `IModifierSource` (Combat), `IPayment` (Progression respec, implemented by Burrow's `Stash`),
-  `ISaveStore` (Persistence, implemented in Godot), `IClock`.
-- **Use cases** for multi-context changes that must land together and be saved: `StartRun`,
-  `SettleRun` (bank the haul: XP to Progression, materials and items to Burrow, then save),
-  `PurchaseUpgrade`, `UnlockSkillNode`.
-- A context references another only through its `Contracts` namespace. An architecture test checks it.
+- **Use cases** for the core flow: `RoomScene` calls `ClearRoom` when the encounter reports the last
+  enemy dead, and `EndRun(Death)` when it reports the player dead. Never an event subscription.
+- **Events** for reactions that may be added or removed freely: achievements, story, HUD, audio, spawns,
+  and `MaterialGranted` (Combat → Run's haul).
+- **Ports** (interface owned by the consumer, implemented by the provider): `IBonusSource` (Combat),
+  `ISaveStore`, `IClock`, `ISeedSource`. *(Draft: `IPayment` for respec, owned by Progression,
+  implemented by Burrow's `Stash`.)*
+- **Multi-context use cases** that must land together and be saved: `StartRun`, `SettleRun`,
+  `PurchaseUpgrade`, `UnlockSkillNode`. *(Draft: `SettleRun` gives XP to Progression and materials and
+  items to Burrow; Story reacts to the events.)*
+- A context references another only through its `Contracts` namespace (events, ports, published model
+  such as `Combatant`).
 
-### Who owns the player's numbers
+### The player's combatant
 
-The player's `Combatant` is built at room entry by `CombatantFactory` from: the weapon and skill
-definitions, `GameConfig` base stats, and every registered `IModifierSource` (skill tree, achievements,
-upgrades, items, run effects, cheese buffs). Current HP and cheese live in `RunState` between rooms;
-the room hands them to the combatant on entry and reads them back on exit. Enemies are built from
-`EnemyDefinition` plus map difficulty modifiers.
+- `StartRun` creates the player's `Combatant` from the loadout definitions, `GameConfig` base stats and
+  every registered `IBonusSource` (skill tree, achievements, upgrades, items).
+- `RunState.Player` owns it until `RunEnded`. HP, stamina and cheese live only there. Rooms attach the
+  player node to it; they never rebuild it.
+- Gaining a run effect adds its modifiers and triggered effects to the player immediately. At run end
+  they are removed by source.
+- Run use cases raise run-level triggers on it: `ClearRoom` calls `player.Raise(Trigger.OnRoomCleared)`,
+  so "heal after each room" runs inside `ClearRoom`, before rewards are rolled.
+- `RewardRoller` reads `RunState.Player.Stats` (for example `stat.material_find`).
+- Combat never writes Run state: `GrantMaterial` emits `MaterialGranted`, and Run adds it to the haul.
+- Enemies are per-room combatants, built from `EnemyDefinition` plus map difficulty modifiers.
 
 ## The domain / Godot boundary *(Decided)*
 
@@ -169,11 +194,23 @@ Details and alternatives: [0004](decisions/0004-domain-godot-boundary.md).
 | Spawning scenes, room scenes, UI screens | Story flags and beats, saves and migrations |
 | Translation lookup (`Tr()`) | Translation **keys** only, never display text |
 
-The flow inside a fight: a `Hitbox` overlaps a `Hurtbox` (physics) → the owning `CombatantNode` calls
-`combatant.ReceiveHit(hit)` (domain) → the domain resolves damage, raises `OnHit`/`OnDamaged` triggers,
-runs effects and records events → the use case publishes them → HUD, audio and spawners react.
 Movement speed, dodge length and similar values are read from the combatant's `StatSheet`, so
 modifiers apply to them too.
+
+### One physics frame *(Decided)*
+
+- A room owns one `Encounter` (Combat application layer) holding all combatants: the attached player
+  and the room's enemies.
+- A `Hurtbox` overlap calls `encounter.ResolveHit(attackerId, targetId, hit)`. It returns a `HitResult`
+  (damage, killed, knockback, statuses applied) for same-frame feedback (flash, knockback, death animation).
+- `RoomScene._PhysicsProcess` calls `encounter.Tick(dt)` once per frame: statuses, cooldowns, regen,
+  timed modifiers, and kill credit for damage over time. The result tells `RoomScene` whether the
+  player died or the room is clear, and it calls the use case.
+- At the end of `Tick`, the encounter drains the events recorded by all combatants and publishes them.
+  Events from hits resolved during the physics step are published at the next `Tick`; anything that must
+  react the same frame uses `HitResult`.
+- Presentation handlers that add or remove physics nodes (spawns, despawns) use `CallDeferred`, because
+  Godot forbids changing physics state while it flushes queries.
 
 ### Content mapping
 
@@ -182,39 +219,61 @@ game/content/weapons/needle_sword.tres      (data, edited in Godot)
         │ ResourceLoader
         ▼
 WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
-        │ WeaponMapper
+        │ ToDefinition()
         ├──► WeaponDefinition (record)  ──► ContentRegistry (domain)
         └──► scene, sprite, sounds      ──► PresentationCatalog (Godot), same ContentId
 ```
 
-- `ContentLoader` lists each `res://content/<type>/` folder with `ResourceLoader.ListDirectory`, maps
-  every file, then runs registry validation (duplicate IDs, dangling references, unknown stats,
-  missing translation keys). Debug builds refuse to start on errors; release builds log and skip the item.
-- One table (`game/definitions/ContentTypes.cs`) lists each content type: folder, Resource class, mapper.
+- Mapping is a `ToDefinition()` method on the Resource class; a separate mapper class is optional.
+- `ContentLoader` loads only from `res://content/`, skips folder entries, sorts file names ordinally,
+  and wraps each `ToDefinition()` so one bad file doesn't crash the load.
+- One table (`game/definitions/ContentTypes.cs`) lists each content type: folder, Resource class.
 - Polymorphic content (effects, conditions, generation rules) uses Resource subclasses mapped to
-  polymorphic domain records with a `switch` in the mapper.
+  polymorphic domain records.
+
+### Content validation
+
+- IDs match `^<type>\.[a-z0-9_]+$`, with the prefix matching the folder (`weapons/` → `weapon.`).
+- File and folder names are lowercase snake_case; a case mismatch with the ID is an error (exported
+  `.pck` files are case-sensitive).
+- Duplicate IDs: both are rejected. Dangling references, unknown stats, null `[Export]` references and
+  out-of-range values invalidate the item. Skipping is transitive (repeat until stable).
+- Debug builds refuse to start on errors. Release builds skip invalid items; missing **required content**
+  (config, starting weapon, a map with a boss) shows an error scene instead of a black screen.
+- For POC 1 to 3: `godot --headless --path game -- --validate-content` exits non-zero on errors.
+- *(Draft)* Missing translation keys (known keys passed from `TranslationServer`): a warning now, an
+  error once text work starts.
+- Mods aren't supported; that would need a decision record.
 
 ### Time, randomness, math
 
-- **Time:** domain objects expose `Tick(float deltaSeconds)`, called from `_PhysicsProcess`. No clocks
-  in the domain; timestamps come from `IClock`.
+- **Time:** domain objects expose `Tick(float deltaSeconds)`, driven once per physics frame. No clocks in
+  the domain; `IClock` gives UTC `DateTimeOffset`, stored as ISO 8601.
 - **Randomness:** seeded streams owned by the domain, keyed by purpose and map node
-  ([0008](decisions/0008-seeded-rng-streams.md)). Godot RNG only for cosmetics.
+  ([0008](decisions/0008-seeded-rng-streams.md)). Visual-only randomness through `CosmeticRandom`.
 - **Math:** `System.Numerics.Vector2` in the domain; `ToGodot()`/`ToNumerics()` in `game/adapters/`.
   Map generation uses integer grid coordinates.
 
 ## Modifiers, effects and triggers *(Decided)*
 
-Details: [0005](decisions/0005-modifiers-effects-triggers.md).
+Details and the full rules: [0005](decisions/0005-modifiers-effects-triggers.md).
 
-- `StatSheet` value = `(base + ΣFlat) × (1 + ΣPercentAdd) × Π(1 + PercentMult)`, clamped by the stat definition.
-- Every modifier and triggered effect carries a `ModifierSource`; `RemoveBySource` undoes a source completely.
-- Examples from the design, all pure content:
+- Value = `clamp((base + ΣFlat) × max(0, 1 + ΣPercentAdd) × Π max(0, 1 + m), min, max)`; summed in
+  (kind, id, instance) order. Every stat declares min and max.
+- Percents are fractions; the mapping rejects values outside `GameConfig.ModifierPercentRange` (default [-1, 10]).
+- Integer quantities round `AwayFromZero`; fractional count bonuses round probabilistically from the
+  reward stream.
+- Max HP drop clamps current HP; max HP rise keeps current HP.
+- `ModifierSource(Kind, Id, Instance)`: each grant is unique; `RemoveBySource` removes one grant and its children.
+- Timed modifiers (`SourceKind.Timed`) expire in `Tick`.
+- Status definitions declare stacking: `Refresh`, `StackTo(N)` or `Ignore`.
+- Triggers fire only for `HitOrigin.Direct`, unless the effect sets `CanTrigger`. Depth cap
+  `GameConfig.MaxTriggerDepth`: throws in debug, stops the chain in release.
 
 | Run effect | Built from |
 |---|---|
 | Fire damage on hit | `OnHit → ApplyStatus(status.burning)` |
-| Heal after each cleared room | `OnRoomCleared → Heal(amount)` |
+| Heal after each cleared room | `OnRoomCleared → Heal(amount)`, raised by `ClearRoom` |
 | Faster stamina regen | `Modifier(stat.stamina_regen, PercentAdd, 0.25)` |
 | More crafting materials | `Modifier(stat.material_find, PercentAdd, 0.2)`, read by `RewardRoller` |
 | Shockwave on last combo hit | `OnHit [condition: combo_finisher] → RequestSpawn(effect.shockwave)` |
@@ -227,57 +286,100 @@ driven by tags on the definitions.
 Details: [0006](decisions/0006-event-bus.md).
 
 - Events are past-tense `sealed record`s with IDs and plain values, in each context's `Contracts`.
-- Aggregates **record** events; use cases **publish** them through `IEventBus` after the change.
-- The bus is synchronous, main-thread, FIFO; events raised during handling are queued.
-- Nodes subscribe in `_EnterTree`/`_Ready` and dispose in `_ExitTree` through a `Subscriptions` helper.
+- Aggregates **record** events; use cases (and the `Encounter`, once per `Tick`) **publish** them.
+- Synchronous, main thread (asserted in debug), FIFO, delivery by exact type.
+- Each event goes to a snapshot of subscribers: disposed during delivery → skipped; added during delivery
+  → later events only.
+- Handler exceptions are logged; debug collects them and rethrows an `AggregateException` after the drain.
+- `GameConfig.MaxEventsPerDrain` caps loops (throws in debug).
+- "Debug" = `OS.IsDebugBuild()`, passed to the domain as a flag in `Services`.
+- Nodes subscribe in `_EnterTree` and dispose in `_ExitTree` (`Subscriptions` helper); never in `_Ready`.
+- Debug builds log the subscriber count at every scene change, to spot leaks.
 - Godot signals only inside a scene (child component → owner).
 
 ## Wiring: the composition root *(Decided)*
 
 Details: [0007](decisions/0007-composition-root.md).
 
-- `GameRoot` is the **only autoload**. It builds config, registry, bus, clock, save store, use cases
-  and modifier sources by hand into an immutable `Services` record.
-- Only scene roots (`RoomScene`, `MapScreen`, `BurrowScene`, `HudRoot`, menus) read `GameRoot.Services`.
-  They hand dependencies down with `Bind(...)`. Leaf components never touch `GameRoot`.
-- Audio, music and scene switching are children of `GameRoot`. A new autoload needs a decision record.
+- `GameRoot` is the **only autoload**. It builds config, registry, bus, clock, seed source, save store,
+  use cases and bonus sources by hand into an immutable `Services` record.
+- Scene roots get `Services` through `Bind(Services)`: `GameRoot` calls it when switching scenes, tests
+  call it with fakes. `GameRoot.Services` is only a fallback for a scene root run on its own.
+- Scene roots bind children in their own `_EnterTree` (top-down), or before `AddChild` for instanced
+  children. An unbound component throws.
+- Leaf components never touch `GameRoot`. Audio, music and scene switching are children of `GameRoot`.
+
+## Enforcement *(Decided)*
+
+| Rule | Enforced by |
+|---|---|
+| Domain has no Godot reference | Project references, plus a build-time MSBuild guard (added in #103) |
+| Banned APIs in the domain | `Microsoft.CodeAnalysis.BannedApiAnalyzers` with `BannedSymbols.txt`: `System.Random`, `DateTime.Now`/`UtcNow`, `DateTimeOffset.Now`, `Environment.TickCount*`, `Stopwatch`, `Guid.NewGuid`, `string.GetHashCode`, `HashCode`, `Task.Run`, `Parallel.*` |
+| No Godot RNG in gameplay | Banned `GD.Randf`/`GD.Randi` in the Godot project too; `CosmeticRandom` is the one allowed wrapper, for visuals |
+| Culture-proof code | CA1304, CA1305, CA1307, CA1309, CA1310, CA1311 as errors |
+| Contexts cross only through `Contracts` | NetArchTest in `Game.Domain.Tests` |
+| One autoload | A test that parses `[autoload]` in `game/project.godot` |
+| Deterministic content order | Golden-seed test with a shuffled registry insertion order |
+| Everything else (thin nodes, no design numbers, translation keys) | Convention and the review checklist |
+
+Culture rules (the owner may run a Swedish locale: comma decimals, U+2212 minus):
+
+- Non-display formatting and parsing use `CultureInfo.InvariantCulture`.
+- ID comparisons and sorts use `StringComparer.Ordinal`.
+- Display text and numbers go through the translation layer.
 
 ## Nodes and components *(Draft)*
 
-- Entities are a thin scene root plus components: `CombatantNode` (owns the domain `Combatant`),
-  `Hitbox`, `Hurtbox`, `Mover`, `StateMachine`, `AiBrain` with pluggable behaviours, `LaserLure`
-  (makes a cat react to the dot).
+- Entities are a thin scene root plus components: `CombatantNode` (attached to a domain `Combatant` in
+  the room's `Encounter`), `Hitbox`, `Hurtbox`, `Mover`, `StateMachine`, `AiBrain` with pluggable
+  behaviours, `LaserLure` (makes a cat react to the dot).
 - **State** pattern for player and enemy states: plain C# state classes owned by a `StateMachine`
   node (idle, move, attack, dodge, stagger, eat cheese). States read stats from the combatant.
 - **Strategy** for AI behaviours (chase, keep distance, circle, follow laser dot): `[GlobalClass]`
   Resources referenced by the enemy definition, so new enemies mix existing behaviours as data.
 - No inheritance deeper than `Node2D → OurComponent`. Shared behaviour goes into a component, not a base class.
 
-## Saves *(Decided)*
+## Saves *(Draft until POC 4, #101)*
 
-Details: [0009](decisions/0009-save-format-and-migrations.md).
+Details and the full rules: [0009](decisions/0009-save-format-and-migrations.md).
 
-- One JSON file per slot in `user://saves/`, `schemaVersion` at the top, one section per context.
-- Contexts map aggregates to DTO snapshots; Persistence assembles the document.
-- Migrations transform raw `JsonObject`, one step per version. Fixtures per version, never edited.
-- Unknown content IDs are skipped and logged. ID renames are migrations.
-- Save points: after `SettleRun`, after each Burrow transaction, on quit.
+- One JSON file per slot in `user://saves/`; slot IDs generated by the game, `^[a-z0-9_]{1,32}$`.
+- `System.Text.Json` with a source-generated context only; no type names from files; size cap before parsing.
+- Load: main → `.bak` → else the slot is **unloadable** (copied to `saves/corrupt/`, never auto-saved,
+  the player sees an error). Newer `schemaVersion` → **read-only**.
+- Write: `.tmp` → flush to disk → `File.Replace` (or `File.Move`) → 3 retries → else keep old files and
+  report. Only a file that loaded and validated this session becomes `.bak`.
+- Migrations on a deep clone of the raw `JsonObject`; `<slot>.v<old>.bak` kept once; contiguous chain
+  tested; fixtures per version, never edited.
+- Unknown IDs go to `orphans` and are restored if the content returns. ID renames are migrations.
+- Per-slot lock file; a second game instance gets the slot read-only.
+- Never `ResourceLoader.Load`/`GD.Load` a path from user data.
+- A save runs after the bus queue drains. Save points: after `SettleRun`, after each Burrow
+  transaction, on quit.
+- Settings are a separate versioned JSON file (no `ConfigFile`, no `str_to_var`).
 
 ## Text and localization *(Draft)*
 
 - Domain and content hold translation **keys**, never display text. Default keys derive from the ID:
   `weapon.needle_sword.name`, `weapon.needle_sword.desc`. A Resource may override the key.
 - Translations in `game/localization/*.csv` (Godot's CSV translation import). English first.
-- Content validation fails on keys missing from the default language.
 
 ## Solution layout *(Decided)*
 
-Details: [0003](decisions/0003-solution-layout.md). Folder contents are filled in by #15 and later features.
+Details: [0003](decisions/0003-solution-layout.md). Folders are added with the feature that introduces
+them; the tree shows where things go, not what exists today.
+
+- `game/project.godot` sets `dotnet/project/assembly_name="Game"` and
+  `dotnet/project/solution_directory="res://.."` (editor and IDE integration only).
+- Play and export build `game/Game.csproj`, which builds `Game.Domain` through its project reference.
+- One solution file, `Game.sln` (never also a `.slnx`). `game/.godot/` is git-ignored.
+- File and folder names are lowercase snake_case, except C# files (class name = file name).
 
 ```
 knight-platformer/
 ├── Game.sln
 ├── Directory.Build.props        # nullable, analyzers, warnings as errors, LangVersion
+├── BannedSymbols.txt            # banned APIs (see Enforcement)
 ├── .editorconfig                # dotnet format rules
 ├── global.json                  # pins the .NET SDK
 ├── docs/
@@ -289,7 +391,7 @@ knight-platformer/
 │   └── Game.Domain/
 │       ├── Shared/              # ContentId, StatId, Modifier, StatSheet, Random/, Events/, Config/
 │       ├── Content/             # definitions, ContentRegistry, validation
-│       ├── Combat/              # Contracts/, Application/, Effects/, Statuses/
+│       ├── Combat/              # Contracts/, Application/ (Encounter), Effects/, Statuses/
 │       ├── Run/                 # Contracts/, Application/, Map/, Rewards/, RunEffects/
 │       ├── Progression/         # Contracts/, Application/, Leveling/, SkillTree/, Achievements/
 │       ├── Burrow/              # Contracts/, Application/, Stash/, Workshop/, Crafting/
@@ -298,15 +400,15 @@ knight-platformer/
 ├── tests/
 │   └── Game.Domain.Tests/       # mirrors src/Game.Domain; Builders/ for test definitions
 │       └── Persistence/Fixtures/v1/ ...
-└── game/                        # Godot project root
+└── game/                        # Godot project root (res://)
     ├── project.godot
     ├── Game.csproj              # assembly "Game"; references src/Game.Domain
     ├── app/                     # GameRoot, Services, SceneRouter
     ├── adapters/                # ContentLoader, FileSaveStore, GodotClock, vector conversions
-    ├── definitions/             # [GlobalClass] Resource classes + mappers, one folder per type
+    ├── definitions/             # [GlobalClass] Resource classes, one folder per content type
     │   ├── ContentTypes.cs
-    │   ├── weapons/  skills/  enemies/  rooms/  maps/  run_effects/  effects/
-    │   └── statuses/  upgrades/  materials/  items/  achievements/  story/  config/
+    │   ├── weapons/  skills/  enemies/  rooms/  maps/  run_effects/  effects/  stats/
+    │   └── statuses/  upgrades/  materials/  items/  achievements/  skill_tree/  story/  config/
     ├── content/                 # .tres data only, same folders as definitions/
     │   └── config/game_config.tres
     ├── features/
@@ -321,7 +423,7 @@ knight-platformer/
     │   └── menus/
     ├── assets/                  # shared art, audio, fonts
     ├── localization/
-    └── tests/                   # GdUnit4 scene and content tests
+    └── tests/                   # GdUnit4 tests (Draft; see open questions)
 ```
 
 ## Testing strategy *(Draft)*
@@ -329,11 +431,13 @@ knight-platformer/
 | Layer | Tool | What |
 |---|---|---|
 | Domain unit tests | xUnit, `dotnet test` | Stat math, damage, statuses, effects on triggers, rewards, crafting, upgrade gates, XP curve, achievements, story conditions. Bulk of the tests. |
-| Determinism | xUnit | Fixed seed → golden map and rewards (snapshot). Invariants over many seeds: branches rejoin, a pantry before the boss, no back-to-back elites, every node reachable. |
-| Save migrations | xUnit + JSON fixtures | Every fixture version loads and migrates to the current schema; round-trip of current saves. |
-| Architecture | xUnit (reflection or NetArchTest) | Contexts reference each other only through `Contracts`; no `System.Random`, no `DateTime.Now` in the domain. |
-| Content validation | GdUnit4 (in Godot) | Load all real content through `ContentLoader`; zero validation errors; every translation key exists. |
-| Scene tests | GdUnit4 | A thin layer: components wire up, `Bind` is enforced, subscriptions are disposed on free, a room can be entered and cleared with a fake combatant. |
+| Modifier and effect edge cases | xUnit | Two copies of one source; timed child expiring while the parent stays; mutual thorns terminating; factor flooring; max HP drop and rise. |
+| Determinism | xUnit | Fixed seed → golden map and rewards, also with a shuffled registry insertion order. Invariants over many seeds: branches rejoin, a pantry before the boss, no back-to-back elites, every node reachable. |
+| Event bus | xUnit | Snapshot delivery, dispose during delivery, queueing, exception aggregation, drain cap. |
+| Save migrations | xUnit + JSON fixtures | Every fixture version migrates to current; contiguous chain; corrupt and newer files; orphans round-trip. |
+| Architecture | xUnit + NetArchTest | Contracts-only crossings; one autoload in `project.godot`. Banned APIs are caught by the analyzer at build time. |
+| Content validation | `godot --headless --path game -- --validate-content` | All real content loads with zero errors; exits non-zero otherwise. POC 1 to 3. |
+| Scene tests | GdUnit4 *(Draft)* | A thin layer once POCs need it: binding is enforced, a room can be entered and cleared. |
 | Playtests | POC builds | Feel, which tests can't measure. |
 
 - Domain tests use builders (`AWeapon().WithDamage(5).Build()`), never `.tres` files.
@@ -352,7 +456,7 @@ Used on purpose:
 | **Observer** | The domain event bus. |
 | **Composition** | Node components; effects built from small parts. |
 | **Specification** | Conditions for triggered effects, story beats, achievements and map rules, as composable data. |
-| **Repository / port** | `ISaveStore`, `IModifierSource`, `IPayment`, `IClock`. |
+| **Repository / port** | `ISaveStore`, `IBonusSource`, `IClock`, `ISeedSource`. |
 | **Memento** | Save DTO snapshots of aggregates. |
 
 Avoid:
@@ -360,33 +464,36 @@ Avoid:
 - **God autoloads** (`GameManager`, `GameState`). One `GameRoot` that wires, never one that holds rules.
 - **Deep node inheritance** (`Enemy → Cat → EliteCat`). Use components and data.
 - **Stringly-typed lookups outside the registry.** Only `ContentRegistry` resolves IDs; code passes
-  typed `ContentId`s, and stat IDs the code reads are named constants.
+  typed `ContentId<T>`s, and stat IDs the code reads are named constants.
 - **Design numbers in code**, including "temporary" ones. Put them in config or content.
 - **Rules in nodes.** If a node computes damage, rewards or costs, move it to the domain.
+- **Core flow through events.** Death and room clear are use-case calls.
 - **Cross-feature Godot signals or `GetNode("../../..")` paths.** Use events or `Bind`.
 - **Display text in code or content.** Use translation keys.
 
 ## Recipe template *(Decided)*
 
 Every content type gets `docs/recipes/how-to-add-<type>.md`, written by the feature that introduces
-the type, in this shape:
+the type. `<type>` is the singular ID prefix, `<folder>` the plural folder name. Worked example for
+run effects: type `run_effect`, folder `run_effects/`, class `RunEffectResource`, ID
+`run_effect.ember_edge`, file `game/content/run_effects/ember_edge.tres`.
 
 ```markdown
 # How to add a <type>
 
 ## Add one (content only)
-1. Duplicate an existing file in `game/content/<type>/` (or create a new `<Type>Resource` in the editor).
-2. Set `Id` to `<type>.<snake_name>`; keep the file name equal to the last part of the ID.
+1. Duplicate an existing file in `game/content/<folder>/` (or create a new `<Type>Resource` in the editor).
+2. Set `Id` to `<type>.<snake_name>`; name the file `<snake_name>.tres` (lowercase).
 3. Fill in the fields (table below). Reference other content by ID only.
 4. Add translation keys `<id>.name` and `<id>.desc` to `game/localization/en.csv`.
 5. If it needs to appear somewhere (a pool, a trader, a map), add its ID there: <where>.
-6. Run the content validation test. Playtest.
+6. Run `godot --headless --path game -- --validate-content`. Playtest.
 
 ## Fields
 | Field | Meaning | Example |
 
 ## Remove one
-Delete the file and its translation keys. Saves that reference it skip it on load.
+Delete the file and its translation keys. Saves keep references to it as orphans.
 Remove references from <pools/maps/traders>; validation lists any you missed.
 
 ## Rename an ID
@@ -394,25 +501,27 @@ Add an ID-rename step to the next save migration, with a fixture.
 
 ## Change the type itself (code)
 - Domain record: `src/Game.Domain/Content/<Type>Definition.cs`
-- Resource and mapper: `game/definitions/<type>/`
+- Resource class with `ToDefinition()`: `game/definitions/<folder>/`
 - Registration: `game/definitions/ContentTypes.cs`
+- Move or rename Resource classes in the Godot editor, or `git mv` the `.cs` and `.cs.uid` together.
+  The class name equals the file name.
 - Tests to update: <list>
 - If saved: DTO change + migration + fixture.
 ```
 
-Adding a **new content type** (not a new item) needs: the domain record, the Resource class and
-mapper, a `ContentTypes.cs` entry, validation rules, domain tests, a recipe from this template, and a
-line in `CLAUDE.md`. The same applies to a new effect kind or trigger (handler, Resource subclass,
-mapper case, tests).
+Adding a **new content type** (not a new item) needs: the domain record, the Resource class with
+`ToDefinition()`, a `ContentTypes.cs` entry, validation rules, domain tests, a recipe from this template,
+and a line in `CLAUDE.md`. The same applies to a new effect kind or trigger (handler, Resource subclass,
+mapping case, tests).
 
 ## Open questions *(Open)*
 
-- **Mid-run saves:** can the player quit mid-run and resume? If yes, `RunState` and RNG stream state
-  get a save section (possible, not designed yet).
-- **Architecture test tooling:** NetArchTest (or a maintained fork) vs. a small reflection helper. Decide in #15.
-- **GdUnit4 placement:** tests inside `game/` vs. a separate test project referencing the Godot project. Decide in #15.
+- **Mid-run saves:** can the player quit mid-run and resume? If yes, `RunState` (including the player's
+  combatant) and RNG stream state get a save section.
+- **GdUnit4 placement:** tests inside `game/` vs. a separate test project referencing the Godot project.
+  Inside `game/` they would ship in exports unless excluded by the export preset. Decide in #15.
 - **Content hot reload** during playtests (reload `content/` without restarting): nice for tuning, not
   required for POC 1.
-- **Removed content in saves:** we drop unknown IDs on load. If that loses progress during development,
-  consider keeping unknown entries in an `orphans` section.
+- **Lazy loading:** room and enemy scenes are referenced from content and loaded with it; as content
+  grows, load scenes on demand instead.
 - **Combat event volume:** per-hit events are fine on paper; confirm in POC 1 with profiling.
