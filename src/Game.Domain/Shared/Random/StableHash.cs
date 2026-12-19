@@ -12,6 +12,7 @@ namespace Game.Domain.Shared.Random;
 /// Algorithm: the UTF-8 bytes of the string are read as little-endian 64-bit words (the last one
 /// zero-padded) and folded in with the SplitMix64 finaliser, starting from the byte length so that
 /// trailing zero bytes still change the hash. Not cryptographic.
+/// Uses wrapping (modulo 2^64) arithmetic, always <c>unchecked</c>.
 /// Changing it changes every seed: bump <see cref="SeedFormatVersion.Current"/>.
 /// </remarks>
 public static class StableHash
@@ -33,7 +34,7 @@ public static class StableHash
             word.Clear();
             var chunk = bytes[offset..Math.Min(offset + sizeof(ulong), bytes.Length)];
             chunk.CopyTo(word);
-            hash = SplitMix64.Mix((hash ^ BinaryPrimitives.ReadUInt64LittleEndian(word)) + SplitMix64.Gamma);
+            hash = SplitMix64.Mix(unchecked((hash ^ BinaryPrimitives.ReadUInt64LittleEndian(word)) + SplitMix64.Gamma));
         }
 
         return hash;

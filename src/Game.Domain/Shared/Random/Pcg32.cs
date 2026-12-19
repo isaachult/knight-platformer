@@ -9,7 +9,7 @@ namespace Game.Domain.Shared.Random;
 /// implementation and test vector (pcg32-demo, seed 42, sequence 54) that our tests check against;
 /// the state is two 64-bit numbers, so it is trivial to serialise later; and its stream selector
 /// (the odd increment) gives each derived stream its own sequence, not just its own starting point.
-/// It is small, fast and passes TestU01 BigCrush. Not cryptographic.
+/// It is small, fast and passes TestU01 BigCrush. Not cryptographic. Arithmetic is <c>unchecked</c> (wrapping).
 /// Changing it changes every seed: bump <see cref="SeedFormatVersion.Current"/>.
 /// </remarks>
 public sealed class Pcg32
@@ -27,17 +27,21 @@ public sealed class Pcg32
         _state = 0;
         _increment = (initSequence << 1) | 1UL;
         _ = NextUInt();
-        _state += initState;
+        _state = unchecked(_state + initState);
         _ = NextUInt();
     }
 
     /// <summary>The next 32 uniformly distributed bits.</summary>
     public uint NextUInt()
     {
-        var old = _state;
-        _state = unchecked((old * Multiplier) + _increment);
-        var xorShifted = (uint)(((old >> 18) ^ old) >> 27);
-        var rotation = (int)(old >> 59);
-        return (xorShifted >> rotation) | (xorShifted << (-rotation & 31));
+        // Wrapping arithmetic and truncating casts are part of the algorithm.
+        unchecked
+        {
+            var old = _state;
+            _state = (old * Multiplier) + _increment;
+            var xorShifted = (uint)(((old >> 18) ^ old) >> 27);
+            var rotation = (int)(old >> 59);
+            return (xorShifted >> rotation) | (xorShifted << (-rotation & 31));
+        }
     }
 }

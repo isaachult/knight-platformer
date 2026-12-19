@@ -39,7 +39,7 @@ public sealed class Rng
     {
         var keyed = DeriveKeyed(runSeed, key);
         var tagged = unchecked((ulong)(long)discriminator) ^ DiscriminatorTag;
-        return new(SplitMix64.Mix((keyed ^ SplitMix64.Mix(tagged)) + SplitMix64.Gamma));
+        return new(SplitMix64.Mix(unchecked((keyed ^ SplitMix64.Mix(tagged)) + SplitMix64.Gamma)));
     }
 
     /// <inheritdoc cref="For(ulong, string)"/>
@@ -169,26 +169,29 @@ public sealed class Rng
     private static ulong DeriveKeyed(ulong runSeed, string key)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
-        var seeded = SplitMix64.Mix(runSeed + SplitMix64.Gamma);
-        return SplitMix64.Mix((seeded ^ StableHash.Of(key)) + SplitMix64.Gamma);
+        var seeded = SplitMix64.Mix(unchecked(runSeed + SplitMix64.Gamma));
+        return SplitMix64.Mix(unchecked((seeded ^ StableHash.Of(key)) + SplitMix64.Gamma));
     }
 
     // Lemire, "Fast Random Integer Generation in an Interval" (ACM TOMACS, 2019): multiply-shift with
     // rejection of the small biased zone. Usually one draw; a second draw happens with probability < bound / 2^32.
     private uint NextBelow(uint bound)
     {
-        var product = (ulong)_generator.NextUInt() * bound;
-        var low = (uint)product;
-        if (low < bound)
+        unchecked
         {
-            var threshold = (0u - bound) % bound;
-            while (low < threshold)
+            var product = (ulong)_generator.NextUInt() * bound;
+            var low = (uint)product;
+            if (low < bound)
             {
-                product = (ulong)_generator.NextUInt() * bound;
-                low = (uint)product;
+                var threshold = (0u - bound) % bound;
+                while (low < threshold)
+                {
+                    product = (ulong)_generator.NextUInt() * bound;
+                    low = (uint)product;
+                }
             }
-        }
 
-        return (uint)(product >> 32);
+            return (uint)(product >> 32);
+        }
     }
 }
