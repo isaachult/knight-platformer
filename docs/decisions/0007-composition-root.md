@@ -16,9 +16,12 @@ globals, dependencies that are visible, and nodes that are easy to test.
   `ISeedSource`, `ISaveStore`, the use cases and the `IBonusSource` registrations. It holds them in an
   immutable `Services` record. If content loading fails, it shows an error scene.
 - **Scene roots receive `Services` through `Bind(Services)`**: `RoomScene`, `MapScreen`, `BurrowScene`,
-  `HudRoot`, menus. `GameRoot` calls it when it switches scenes; tests call it with fakes.
+  `HudRoot`, menus. `GameRoot`'s `SceneRouter` calls it when it switches scenes; tests call it with fakes.
   Reading `GameRoot.Services` directly is only a fallback for a scene root started on its own in the editor.
-- **Binding order:**
+- **Scene switching:** `SceneRouter` instantiates the `PackedScene`, calls `Bind(services)`, then
+  `AddChild`, then frees the old scene. Never `ChangeSceneToFile` or `ChangeSceneToPacked` (they would
+  add the scene before it is bound).
+- **Binding order:** binding cascades; each bound node binds its children in its own `_EnterTree`.
   - A scene root binds its children in its own `_EnterTree`, top-down, before the children's `_EnterTree` runs.
   - For children instanced at runtime, call `Bind(...)` before `AddChild`.
   - Children subscribe to events in `_EnterTree` and dispose in `_ExitTree` ([0006](0006-event-bus.md)),
