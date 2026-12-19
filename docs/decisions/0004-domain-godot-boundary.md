@@ -20,6 +20,10 @@ and for time, randomness and math types.
   optional, for types where mapping is large. Mapping also registers presentation assets (scene,
   sprite, sounds) under the same ID in a Godot-side `PresentationCatalog`.
 - Domain records hold only plain data and other content IDs, never Godot types.
+- Every ID read from content, saves or settings goes through `ContentId<T>.TryParse` (or
+  `ContentKey.TryParse` for mixed-type references). Failure makes the content item invalid (or the save
+  entry an orphan, see [0009](0009-save-format-and-migrations.md)); it never throws.
+  `default(ContentId<T>)` is invalid and rejected by the registry and by DTO mapping.
 - Each Resource has an explicit `[Export] string Id` (for example `weapon.needle_sword`). The ID is
   not derived from the file name, so renaming a file never breaks a save.
 
@@ -34,8 +38,8 @@ and for time, randomness and math types.
 **Validation** (domain `ContentRegistry`, after loading):
 
 - IDs match `^<type>\.[a-z0-9_]+$`, and the prefix matches the folder (`weapons/` → `weapon.`).
-- File names are lowercase snake_case and equal the ID's last segment; a case mismatch is an error
-  (exported `.pck` files are case-sensitive).
+- File names are lowercase snake_case. A file name that differs from the ID's last segment is a
+  **warning**; a difference only in letter case is an **error** (exported `.pck` files are case-sensitive).
 - Duplicate IDs: both items are rejected.
 - Dangling references, unknown stats and out-of-range values (see [0005](0005-modifiers-effects-triggers.md))
   invalidate the item. Skipping is **transitive**: validation repeats until stable, dropping items
