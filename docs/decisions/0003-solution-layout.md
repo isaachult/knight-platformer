@@ -13,7 +13,7 @@ one place. Moving folders later breaks scene and resource paths, so this is cost
 ## Decision
 
 - The repo root holds the solution, shared build settings and docs.
-- The **Godot project lives in `game/`** (`game/project.godot`, `game/KnightPlatformer.csproj`).
+- The **Godot project lives in `game/`** (`game/project.godot`, `game/Game.csproj`, assembly `Game`; not `Game.Godot`, which would hide the `Godot` namespace).
   Godot never sees `src/`, `tests/` or `docs/`.
 - `src/Game.Domain/` is plain C#; folders follow the bounded contexts ([0002](0002-bounded-contexts.md)).
 - `tests/Game.Domain.Tests/` mirrors the domain folders.

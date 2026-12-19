@@ -273,7 +273,7 @@ Details: [0003](decisions/0003-solution-layout.md). Folder contents are filled i
 
 ```
 knight-platformer/
-├── KnightPlatformer.sln
+├── Game.sln
 ├── Directory.Build.props        # nullable, analyzers, warnings as errors, LangVersion
 ├── .editorconfig                # dotnet format rules
 ├── global.json                  # pins the .NET SDK
@@ -297,7 +297,7 @@ knight-platformer/
 │       └── Persistence/Fixtures/v1/ ...
 └── game/                        # Godot project root
     ├── project.godot
-    ├── KnightPlatformer.csproj  # references src/Game.Domain
+    ├── Game.csproj              # assembly "Game"; references src/Game.Domain
     ├── app/                     # GameRoot, Services, SceneRouter
     ├── adapters/                # ContentLoader, FileSaveStore, GodotClock, vector conversions
     ├── definitions/             # [GlobalClass] Resource classes + mappers, one folder per type
