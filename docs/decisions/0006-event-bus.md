@@ -20,6 +20,11 @@ freed often, so subscriptions that outlive their node cause errors and leaks.
 - **Aggregates record events; they don't publish.** The use case that changed an aggregate calls
   `DequeueEvents()` and publishes after the change is complete. In combat, the room's `Encounter`
   drains all combatants once per physics frame ([architecture.md](../architecture.md#one-physics-frame-decided)).
+- `DequeueEvents()` empties the list, so nothing is published twice.
+- Use cases that change `RunState.Player` outside an encounter `Tick` (`StartRun`, `ClearRoom`,
+  `TakeReward`, gaining a run effect, the pantry heal) drain the player's events and publish them themselves.
+- Before a room calls `EndRun` or `ClearRoom`, or is freed, it drains the encounter's events once more;
+  the use case publishes those before its own events.
 - Events are for **reactions**. The core flow (death ends the run, the last enemy clears the room) and
   changes that must be saved together go through explicit use cases ([0002](0002-bounded-contexts.md)).
 
@@ -36,7 +41,8 @@ One in-process bus in the shared kernel: `IEventBus`, implemented by `EventBus` 
 - The dispatching flag is reset in `finally`, so one exception never leaves the bus stuck.
 - A handler that throws is logged and doesn't stop other handlers. Debug builds collect the
   exceptions and rethrow them as an `AggregateException` after the queue drains.
-- A cap on events per drain (`GameConfig.MaxEventsPerDrain`) catches event loops; debug builds throw.
+- A cap on events per drain (`GameConfig.MaxEventsPerDrain`) catches event loops. Debug builds throw.
+  Release builds log once, discard the rest of that drain's queue and continue; a pending save still runs.
 - "Debug build" means `OS.IsDebugBuild()`, passed into the domain as a flag in `Services` and config.
   The domain never asks the engine.
 
