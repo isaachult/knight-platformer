@@ -140,7 +140,7 @@ public sealed class EventBus : IEventBus
             }
             catch (Exception exception)
             {
-                _log.Error($"Handler for {domainEvent.GetType().Name} threw.", exception);
+                _log.Error(string.Create(CultureInfo.InvariantCulture, $"Handler for {domainEvent.GetType().Name} threw."), exception);
                 if (_options.IsDebug)
                 {
                     (handlerErrors ??= []).Add(exception);
