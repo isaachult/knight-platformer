@@ -25,8 +25,10 @@ Choices this record makes:
   context (`CharacterProgress`, `AchievementLedger`, `Stash`, `Workshop`, `StoryState`). Persistence
   assembles them into one save document.
 - **The player's `Combatant` belongs to the run.** `StartRun` creates it, `RunState.Player` owns it until
-  `RunEnded`, and rooms attach to it instead of rebuilding it. Run therefore depends on Combat's
-  published model (`Combatant`, `Trigger`); Combat never depends on Run.
+  `RunEnded`, and rooms attach to it instead of rebuilding it. Run holds it as
+  `Combat.Contracts.ICombatant` (`Raise`, `Stats`, `AddGrant`, `RemoveBySource`, `DequeueEvents`). The
+  `Combatant` class stays in Combat's model; only Combat constructs it, through a `CombatantFactory`
+  exposed in `Contracts`. `Trigger` lives in `Combat.Contracts`. Combat never depends on Run.
 - **Crossings:**
   - **Domain events** for reactions that can be added or removed freely (achievements, story, HUD,
     audio). See [0006](0006-event-bus.md).
@@ -37,7 +39,8 @@ Choices this record makes:
     the resulting events), `PurchaseUpgrade`. Death ending the run and the last enemy clearing the room
     are use-case calls from `RoomScene`, not event subscriptions.
 - One assembly. A context references another only through its `Contracts` namespace (events, ports,
-  published model); NetArchTest enforces it.
+  interfaces such as `ICombatant`, factories); NetArchTest enforces it, so Run referencing the
+  `Combatant` class fails the test.
 
 ## Consequences
 
