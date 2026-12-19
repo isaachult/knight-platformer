@@ -1,0 +1,54 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/Main.cs" id="1_main"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Arena" type="Node2D" parent="."]
+
+[node name="Floor" type="ColorRect" parent="Arena"]
+offset_right = 480.0
+offset_bottom = 270.0
+color = Color(0.25, 0.22, 0.2, 1)
+
+[node name="WallTop" type="ColorRect" parent="Arena"]
+offset_right = 480.0
+offset_bottom = 16.0
+color = Color(0.12, 0.1, 0.1, 1)
+
+[node name="WallBottom" type="ColorRect" parent="Arena"]
+offset_top = 254.0
+offset_right = 480.0
+offset_bottom = 270.0
+color = Color(0.12, 0.1, 0.1, 1)
+
+[node name="WallLeft" type="ColorRect" parent="Arena"]
+offset_right = 16.0
+offset_bottom = 270.0
+color = Color(0.12, 0.1, 0.1, 1)
+
+[node name="WallRight" type="ColorRect" parent="Arena"]
+offset_left = 464.0
+offset_right = 480.0
+offset_bottom = 270.0
+color = Color(0.12, 0.1, 0.1, 1)
+
+[node name="Knight" type="Node2D" parent="."]
+position = Vector2(240, 135)
+
+[node name="EarLeft" type="Polygon2D" parent="Knight"]
+color = Color(0.85, 0.6, 0.65, 1)
+polygon = PackedVector2Array(-7, -9, -4, -12, -1, -9, -4, -6)
+
+[node name="EarRight" type="Polygon2D" parent="Knight"]
+color = Color(0.85, 0.6, 0.65, 1)
+polygon = PackedVector2Array(1, -9, 4, -12, 7, -9, 4, -6)
+
+[node name="Body" type="Polygon2D" parent="Knight"]
+color = Color(0.6, 0.6, 0.65, 1)
+polygon = PackedVector2Array(-5, -8, 5, -8, 6, 0, 4, 8, -4, 8, -6, 0)
+
+[node name="Helmet" type="Polygon2D" parent="Knight"]
+color = Color(0.75, 0.78, 0.85, 1)
+polygon = PackedVector2Array(-5, -8, 5, -8, 5, -4, -5, -4)
