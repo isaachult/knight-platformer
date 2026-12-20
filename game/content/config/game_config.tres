@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GameConfigResource" format=3 uid="uid://dafgs6f7w55rs"]
+
+[ext_resource type="Script" uid="uid://ct5fl66h53rdc" path="res://definitions/config/GameConfigResource.cs" id="1_kfoci"]
+
+[resource]
+script = ExtResource("1_kfoci")
+SkillSlotCount = 2
+HealChargeCount = 3
+MaxEventsPerDrain = 1000
+MaxTriggerDepth = 8
+ModifierPercentMin = -1.0
+ModifierPercentMax = 10.0
+MaxSaveBytes = 4194304
