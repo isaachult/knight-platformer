@@ -18,7 +18,7 @@ public enum SourceKind
     /// <summary>An achievement reward.</summary>
     Achievement = 3,
 
-    /// <summary>A Burrow upgrade.</summary>
+    /// <summary>A hub upgrade.</summary>
     Upgrade = 4,
 
     /// <summary>An item.</summary>
@@ -27,8 +27,8 @@ public enum SourceKind
     /// <summary>A run effect earned during a run.</summary>
     RunEffect = 6,
 
-    /// <summary>A cheese buff.</summary>
-    Cheese = 7,
+    /// <summary>A buff from a consumable (such as a heal charge).</summary>
+    Consumable = 7,
 
     /// <summary>A status effect.</summary>
     Status = 8,
