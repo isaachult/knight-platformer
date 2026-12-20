@@ -41,7 +41,9 @@ src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
 docs/                     design, architecture, decision records
 ```
-- Layout decided in `docs/decisions/0003-solution-layout.md`; architecture in `docs/architecture.md` (#14).
+- Layout decided in `docs/decisions/0003-solution-layout.md`. The full target layout (`game/content/` data,
+  `game/definitions/` Resource classes, `game/features/` scenes and nodes) is in
+  [docs/architecture.md](docs/architecture.md#solution-layout-decided); details come with #15.
 - Godot builds `game/Game.csproj` directly (not the solution), and `Game.Domain` inherits its
   configuration. `Directory.Build.props` therefore gives `ExportRelease` optimisation and
   `ExportDebug` the `DEBUG` symbol in every project. `game/project.godot` sets
@@ -51,6 +53,9 @@ docs/                     design, architecture, decision records
 - Commit the `*.uid` files Godot creates and save scenes with the editor, so they keep Godot's format.
 
 ## Conventions
+Follow [docs/architecture.md](docs/architecture.md) and the decision records in `docs/decisions/`.
+Key rules: content is data with stable IDs, no design numbers in code, rules in `Game.Domain`,
+one autoload (`GameRoot`). A new content type needs a recipe in `docs/recipes/` and tests.
 Full conventions come with #15. Until then:
 - Nullable reference types are on everywhere and warnings are errors. Fields that Godot fills in
   (`[Export]` properties, node references assigned in `_Ready`) are declared `= null!;`. Don't
