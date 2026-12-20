@@ -27,7 +27,11 @@ Run `dotnet` from the repo root and Godot against `game/`.
   Headless smoke run: `godot --headless --path game --quit-after 60`.
   Build from Godot: `godot --headless --path game --build-solutions --quit`.
 - Test: `dotnet test` (xunit.v3 on Microsoft.Testing.Platform, opted in via `global.json`).
-- Lint/format: TBD (#16)
+- Lint: `dotnet build` (analyzers and code style run in the build). Any warning or error fails the
+  build; suggestions only show in the IDE. IDE0005 reports a whole block of unused usings at (1,1).
+  Builds from the Godot editor (Play) or Visual Studio keep IDE style findings as warnings so they
+  don't block running the game; CLI `dotnet build` and CI stay strict.
+- Format check: `dotnet format --verify-no-changes`. Fix: `dotnet format`.
 
 ## Structure
 ```
@@ -61,6 +65,45 @@ Full conventions come with #15. Until then:
 - Build warnings fail the build, including known-vulnerable packages (NU1901-NU1904). Only NU1900
   (vulnerability data couldn't be fetched, e.g. offline) stays a warning.
 - Text files are LF (`.gitattributes`); binary assets are marked binary.
+- Style lives in `.editorconfig`: file-scoped namespaces, braces always, `_camelCase` private
+  fields, PascalCase types/members/constants, `I`/`T` prefixes.
+
+## Analyzers
+- .NET analyzers at `AnalysisLevel` latest with code style enforced in the build. `AnalysisMode`:
+  `All` for `Game.Domain`, `Recommended` for the tests and the Godot project. Every rule that is
+  turned off has its reason next to it in `.editorconfig` (the only one in the repo).
+- Culture rules CA1304/CA1305/CA1307/CA1309/CA1310/CA1311 are errors everywhere, including editor
+  builds: the game must behave the same on any locale (e.g. Swedish: comma decimals, U+2212 minus).
+  Pass `CultureInfo.InvariantCulture` or a `StringComparison`/`StringComparer.Ordinal` explicitly.
+- **Interpolated strings aren't checked by CA1305** (on sv-SE, `$"{-3}:{1.5}"` gives `−3:1,5`).
+  Non-display strings (logs, IDs, keys, save data) use
+  `string.Create(CultureInfo.InvariantCulture, $"...")` or `FormattableString.Invariant($"...")`.
+  `Game.Domain.Tests` runs under sv-SE (module initializer), so a leak fails tests.
+- Banned APIs (`BannedSymbols.txt` per project, error RS0030 everywhere; each entry's message names
+  the replacement). A project whose list is missing fails to build (DOMAIN002/GAME002).
+  - Domain: `System.Random`, crypto `RandomNumberGenerator`, `Enumerable.Shuffle`; `DateTime`/
+    `DateTimeOffset` `Now`/`UtcNow`/`Today`, `TimeProvider.System`, `Environment.TickCount*`,
+    `Stopwatch`, timers, `Task.Delay`; `Guid.NewGuid`/`CreateVersion7`; `string.GetHashCode`;
+    `Task.Run`, `Task.Factory`, `Parallel`, `Thread`, `ThreadPool`; `Console`, `File`, `Directory`,
+    `FileStream`, `Process`. The domain must be deterministic and I/O-free: use seeded `Rng`
+    streams, `IClock`, `ISeedSource`, a stable hash, ordinal comparers, `IGameLog`, ports.
+  - Godot project: `GD.Rand*`, `GD.Randomize`, `GD.Seed`, `GD.RandFromSeed`,
+    `RandomNumberGenerator` (Godot's and crypto), `System.Random`, `Array.PickRandom`/`Shuffle`
+    (both Godot arrays), `Enumerable.Shuffle`. Gameplay randomness comes from the domain's seeded
+    streams; the only planned exception is a `CosmeticRandom` wrapper for visual-only randomness.
+- Hash codes: `System.HashCode` is allowed for `GetHashCode` overrides. **Never use a hash code as
+  a seed, stream key or ordering.** `StringComparer.Ordinal.GetHashCode`,
+  `EqualityComparer<string>.Default.GetHashCode` and `object.GetHashCode` can't be banned; the
+  shuffled-registry golden-seed tests cover them.
+- Suppress only at the narrowest scope and always with a reason: `[SuppressMessage(..., Justification
+  = "...")]` on the one member, or `#pragma warning disable <id> // reason` ... `restore`.
+  RS0030 may only be suppressed in allowlisted files (`tests/Game.Domain.Tests/RepoRules`; empty
+  now, `CosmeticRandom.cs` later). Don't add project-wide `NoWarn` (the only one is CS1591,
+  missing XML docs: the doc file is generated only so IDE0005 can run).
+- Repo-rule tests (`tests/Game.Domain.Tests/RepoRules`) fail if another `.editorconfig` or a
+  `.globalconfig` appears, if a ban or culture rule is set below error, or if a build file
+  mentions those rule IDs (`NoWarn`/`WarningsNotAsErrors`).
 
 ## Done means
-Tests pass and lint is clean. TBD: anything project-specific.
+`dotnet build` has 0 warnings, `dotnet format --verify-no-changes` passes, `dotnet test` passes,
+and the headless Godot run starts the main scene without errors.
