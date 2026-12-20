@@ -3,10 +3,10 @@
 name: CI
 
 on:
+  # Default types (opened, synchronize, reopened). Not `edited`: a title or body edit would start a
+  # skipped run that replaces the PR's real result and cancels a run in progress. A stacked PR that is
+  # retargeted to main gets one push (merge main into it) to be re-tested.
   pull_request:
-    # edited: a stacked PR retargeted to main after its base merges must be re-tested against main.
-    # Jobs skip other edits (title, body) via their `if`.
-    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_dispatch:
@@ -35,7 +35,6 @@ env:
 jobs:
   dotnet:
     name: Build, format, analyzers, tests
-    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -68,7 +67,6 @@ jobs:
 
   godot:
     name: Godot headless smoke run
-    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:

@@ -107,8 +107,7 @@ Full conventions come with #15. Until then:
   mentions those rule IDs (`NoWarn`/`WarningsNotAsErrors`).
 
 ## CI
-`.github/workflows/ci.yml` runs on every PR (and when a PR is retargeted to another base), on every
-push to `main`, and by hand. Two jobs:
+`.github/workflows/ci.yml` runs on every PR push, on every push to `main`, and by hand. Two jobs:
 - **dotnet:** `dotnet restore --locked-mode`, `dotnet build`, `dotnet format --verify-no-changes`,
   `dotnet test`.
 - **godot:** downloads Godot 4.8 .NET (the zip's SHA512 is checked on every run, cache hit or not),
@@ -118,7 +117,9 @@ push to `main`, and by hand. Two jobs:
   exit (crashes; the workflow's shell has `pipefail`), and if `main scene ready` (printed by
   `Main.cs`) is missing. Change that check if the main scene's start message changes. Warnings
   don't fail the job.
-- A PR's result is for its merge with `main` at the time it ran; it doesn't re-run when `main` moves.
+- A PR's result is for its merge with `main` at the time it ran; it doesn't re-run when `main` moves
+  or when the PR is retargeted. After a stacked PR's parent merges, merge `main` into it once and
+  push, so it is tested against `main`.
 - Actions are pinned to commit SHAs (tag in a comment). Upgrading Godot: update `GODOT_VERSION`,
   `GODOT_ZIP` and `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) together with
   `Godot.NET.Sdk`, and check the binary name pattern (`Godot_v*_mono_linux.x86_64`) still matches.
