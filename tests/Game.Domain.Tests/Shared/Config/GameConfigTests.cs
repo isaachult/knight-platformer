@@ -13,11 +13,11 @@ public class GameConfigTests
     {
         { nameof(GameConfig.SkillSlotCount), Valid with { SkillSlotCount = 0 } },
         { nameof(GameConfig.SkillSlotCount), Valid with { SkillSlotCount = GameConfig.MaxSkillSlots + 1 } },
-        { nameof(GameConfig.CheeseSlotCount), Valid with { CheeseSlotCount = -1 } },
+        { nameof(GameConfig.HealChargeCount), Valid with { HealChargeCount = -1 } },
         { nameof(GameConfig.MaxEventsPerDrain), Valid with { MaxEventsPerDrain = 0 } },
         { nameof(GameConfig.MaxTriggerDepth), Valid with { MaxTriggerDepth = 0 } },
         { nameof(GameConfig.MaxSaveBytes), Valid with { MaxSaveBytes = GameConfig.MinSaveBytes - 1 } },
-        { nameof(GameConfig.CheeseSlotCount), Valid with { CheeseSlotCount = GameConfig.MaxCheeseSlots + 1 } },
+        { nameof(GameConfig.HealChargeCount), Valid with { HealChargeCount = GameConfig.MaxHealCharges + 1 } },
         { nameof(GameConfig.MaxEventsPerDrain), Valid with { MaxEventsPerDrain = GameConfig.MaxEventsPerDrainLimit + 1 } },
         { nameof(GameConfig.MaxTriggerDepth), Valid with { MaxTriggerDepth = GameConfig.MaxTriggerDepthLimit + 1 } },
         { nameof(GameConfig.MaxSaveBytes), Valid with { MaxSaveBytes = GameConfig.MaxSaveBytesLimit + 1 } },
@@ -44,7 +44,7 @@ public class GameConfigTests
         var config = Valid with
         {
             SkillSlotCount = GameConfig.MaxSkillSlots,
-            CheeseSlotCount = 0,
+            HealChargeCount = 0,
             MaxEventsPerDrain = 1,
             MaxTriggerDepth = 1,
             MaxSaveBytes = GameConfig.MinSaveBytes,
@@ -59,7 +59,7 @@ public class GameConfigTests
     {
         var config = Valid with
         {
-            CheeseSlotCount = GameConfig.MaxCheeseSlots,
+            HealChargeCount = GameConfig.MaxHealCharges,
             MaxEventsPerDrain = GameConfig.MaxEventsPerDrainLimit,
             MaxTriggerDepth = GameConfig.MaxTriggerDepthLimit,
             MaxSaveBytes = GameConfig.MaxSaveBytesLimit,

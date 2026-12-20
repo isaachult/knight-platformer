@@ -72,7 +72,7 @@ public class GameConfigResourceFileTests
         return new GameConfig
         {
             SkillSlotCount = GetInt(nameof(GameConfig.SkillSlotCount)),
-            CheeseSlotCount = GetInt(nameof(GameConfig.CheeseSlotCount)),
+            HealChargeCount = GetInt(nameof(GameConfig.HealChargeCount)),
             MaxEventsPerDrain = GetInt(nameof(GameConfig.MaxEventsPerDrain)),
             MaxTriggerDepth = GetInt(nameof(GameConfig.MaxTriggerDepth)),
             ModifierPercentRange = new PercentRange((float)Get("ModifierPercentMin"), (float)Get("ModifierPercentMax")),

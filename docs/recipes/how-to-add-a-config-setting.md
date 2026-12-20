@@ -38,7 +38,7 @@ There is no ID or folder of many files here: config is a single required item.
 | Field | Meaning | Shipped |
 |---|---|---|
 | `SkillSlotCount` | Skills/spells equipped in the loadout. 1 to 8. | 2 |
-| `CheeseSlotCount` | Cheese wedges carried into a run before upgrades. 0 to 99. | 3 |
+| `HealChargeCount` | Heal charges carried into a run before upgrades. 0 to 99. | 3 |
 | `MaxEventsPerDrain` | Event-loop guard for the bus ([0006](../decisions/0006-event-bus.md)). 1 to 1,000,000. | 1000 |
 | `MaxTriggerDepth` | Effect chain depth cap ([0005](../decisions/0005-modifiers-effects-triggers.md)). 1 to 64. | 8 |
 | `ModifierPercentMin` / `ModifierPercentMax` | Allowed percent modifier values, as fractions (`GameConfig.ModifierPercentRange`). Min in [-1, 0], max 0 or more. | -1 / 10 |

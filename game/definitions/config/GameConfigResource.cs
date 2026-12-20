@@ -21,7 +21,7 @@ public partial class GameConfigResource : Resource
     public int SkillSlotCount { get; set; }
 
     [Export(PropertyHint.Range, "0,99,1")]
-    public int CheeseSlotCount { get; set; }
+    public int HealChargeCount { get; set; }
 
     [Export(PropertyHint.Range, "1,1000000,1")]
     public int MaxEventsPerDrain { get; set; }
@@ -49,7 +49,7 @@ public partial class GameConfigResource : Resource
         var candidate = new GameConfig
         {
             SkillSlotCount = SkillSlotCount,
-            CheeseSlotCount = CheeseSlotCount,
+            HealChargeCount = HealChargeCount,
             MaxEventsPerDrain = MaxEventsPerDrain,
             MaxTriggerDepth = MaxTriggerDepth,
             ModifierPercentRange = new PercentRange(ModifierPercentMin, ModifierPercentMax),

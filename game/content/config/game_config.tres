@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_kfoci")
 SkillSlotCount = 2
-CheeseSlotCount = 3
+HealChargeCount = 3
 MaxEventsPerDrain = 1000
 MaxTriggerDepth = 8
 ModifierPercentMin = -1.0

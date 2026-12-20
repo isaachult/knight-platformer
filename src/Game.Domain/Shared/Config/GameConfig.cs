@@ -21,9 +21,9 @@ public sealed record GameConfig
     public const int MaxSkillSlots = 8;
 
     /// <summary>
-    /// Upper limit of <see cref="CheeseSlotCount"/>. A limit (what the HUD and a sane save can hold), not tuning.
+    /// Upper limit of <see cref="HealChargeCount"/>. A limit (what the HUD and a sane save can hold), not tuning.
     /// </summary>
-    public const int MaxCheeseSlots = 99;
+    public const int MaxHealCharges = 99;
 
     /// <summary>Upper limit of <see cref="MaxTriggerDepth"/>. A limit (stack and runaway-chain safety), not tuning.</summary>
     public const int MaxTriggerDepthLimit = 64;
@@ -41,7 +41,7 @@ public sealed record GameConfig
     public static GameConfig ForTests { get; } = new()
     {
         SkillSlotCount = 2,
-        CheeseSlotCount = 3,
+        HealChargeCount = 3,
         MaxEventsPerDrain = 1000,
         MaxTriggerDepth = 8,
         ModifierPercentRange = new PercentRange(-1, 10),
@@ -51,8 +51,8 @@ public sealed record GameConfig
     /// <summary>Skills/spells the player equips in the loadout before a run (design: two). 1 to <see cref="MaxSkillSlots"/>.</summary>
     public required int SkillSlotCount { get; init; }
 
-    /// <summary>Cheese wedges the player carries into a run, before cheesemonger upgrades. 0 to <see cref="MaxCheeseSlots"/> (0 = a no-heal run).</summary>
-    public required int CheeseSlotCount { get; init; }
+    /// <summary>Heal charges the player carries into a run, before hub upgrades. 0 to <see cref="MaxHealCharges"/> (0 = a no-heal run).</summary>
+    public required int HealChargeCount { get; init; }
 
     /// <summary>
     /// Events the bus delivers in one drain before it assumes an event loop (decision 0006): debug builds
@@ -84,7 +84,7 @@ public sealed record GameConfig
         var errors = new List<ConfigError>();
 
         RequireInRange(errors, nameof(SkillSlotCount), SkillSlotCount, 1, MaxSkillSlots);
-        RequireInRange(errors, nameof(CheeseSlotCount), CheeseSlotCount, 0, MaxCheeseSlots);
+        RequireInRange(errors, nameof(HealChargeCount), HealChargeCount, 0, MaxHealCharges);
         RequireInRange(errors, nameof(MaxEventsPerDrain), MaxEventsPerDrain, 1, MaxEventsPerDrainLimit);
         RequireInRange(errors, nameof(MaxTriggerDepth), MaxTriggerDepth, 1, MaxTriggerDepthLimit);
         RequireInRange(errors, nameof(MaxSaveBytes), MaxSaveBytes, MinSaveBytes, MaxSaveBytesLimit);
