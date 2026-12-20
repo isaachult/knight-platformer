@@ -4,6 +4,9 @@ name: CI
 
 on:
   pull_request:
+    # edited: a stacked PR retargeted to main after its base merges must be re-tested against main.
+    # Jobs skip other edits (title, body) via their `if`.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_dispatch:
@@ -13,7 +16,14 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded PR runs are cancelled; every commit on main keeps its own result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # Explicit bash adds -o pipefail (GitHub's implicit default is `bash -e` without it),
+    # so `godot ... | tee` fails when Godot does.
+    shell: bash
 
 env:
   DOTNET_NOLOGO: "true"
@@ -25,6 +35,7 @@ env:
 jobs:
   dotnet:
     name: Build, format, analyzers, tests
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -57,6 +68,7 @@ jobs:
 
   godot:
     name: Godot headless smoke run
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -79,26 +91,29 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json', 'global.json') }}
 
-      - name: Cache Godot
+      # The zip is cached (not the unpacked editor) so its checksum is checked on every run.
+      - name: Cache Godot download
         id: godot-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/godot
-          key: godot-${{ env.GODOT_VERSION }}-mono-linux-${{ env.GODOT_SHA512 }}
+          path: ${{ runner.temp }}/godot-zip
+          key: godot-zip-${{ env.GODOT_VERSION }}-mono-linux-${{ env.GODOT_SHA512 }}
 
-      - name: Download Godot (checksum verified)
+      - name: Download Godot
         if: steps.godot-cache.outputs.cache-hit != 'true'
         run: |
-          mkdir -p "$RUNNER_TEMP/godot"
-          cd "$RUNNER_TEMP/godot"
-          curl -sSfL -o "$GODOT_ZIP" "https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION/$GODOT_ZIP"
-          echo "$GODOT_SHA512  $GODOT_ZIP" | sha512sum --check --strict
-          unzip -q "$GODOT_ZIP"
-          rm "$GODOT_ZIP"
+          mkdir -p "$RUNNER_TEMP/godot-zip"
+          curl -sSfL -o "$RUNNER_TEMP/godot-zip/$GODOT_ZIP" \
+            "https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION/$GODOT_ZIP"
 
-      - name: Put Godot on PATH
+      - name: Verify and unpack Godot, put it on PATH
         run: |
+          cd "$RUNNER_TEMP/godot-zip"
+          echo "$GODOT_SHA512  $GODOT_ZIP" | sha512sum --check --strict
+          mkdir -p "$RUNNER_TEMP/godot"
+          unzip -q "$GODOT_ZIP" -d "$RUNNER_TEMP/godot"
           bin=$(find "$RUNNER_TEMP/godot" -maxdepth 2 -type f -name 'Godot_v*_mono_linux.x86_64')
+          test -n "$bin"
           chmod +x "$bin"
           mkdir -p "$RUNNER_TEMP/bin"
           ln -sf "$bin" "$RUNNER_TEMP/bin/godot"
@@ -110,12 +125,14 @@ jobs:
           dotnet build game/Game.csproj --no-restore
 
       # A fresh checkout has no .godot/ import cache; import first, then start the main scene.
-      # Godot exits 0 even on script errors, so the log is checked for error lines too.
+      # Godot exits 0 even on script errors and unhandled exceptions, so the log is checked too.
+      # A crash (signal, FailFast) gives a non-zero exit, which pipefail turns into a failure.
+      # Warnings don't fail the job (Done means: "without errors").
       - name: Import and start the main scene
         run: |
           godot --headless --path game --import 2>&1 | tee import.log
           godot --headless --path game --quit-after 60 2>&1 | tee run.log
-          if grep -nE '^(ERROR|SCRIPT ERROR|USER ERROR)|Unhandled exception' import.log run.log; then
+          if grep -nE '^(ERROR|SCRIPT ERROR|USER ERROR)|Unhandled exception|handle_crash|Process terminated' import.log run.log; then
             echo "::error::Godot reported errors"
             exit 1
           fi
