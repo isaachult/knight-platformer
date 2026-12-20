@@ -9,6 +9,11 @@
     <RootNamespace>Game</RootNamespace>
   </PropertyGroup>
 
+  <!-- Fail closed: without BannedSymbols.txt the ban analyzer silently isn't added. -->
+  <Target Name="RequireBannedSymbols" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')" Code="GAME002" Text="game/BannedSymbols.txt is missing: the Godot project's banned-API list must exist." />
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="../src/Game.Domain/Game.Domain.csproj" />
   </ItemGroup>

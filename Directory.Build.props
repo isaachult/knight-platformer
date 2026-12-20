@@ -14,6 +14,37 @@
   </PropertyGroup>
 
   <!--
+    Analyzers (#16). Rule severities and the reason for every exclusion live in .editorconfig.
+    Projects pick their own AnalysisMode: Game.Domain = All, tests = Recommended, Godot = Recommended.
+  -->
+  <PropertyGroup>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode Condition="'$(AnalysisMode)' == ''">Recommended</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Required for IDE0005 (unnecessary usings) to run in the build. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: missing XML docs. The doc file is only generated for IDE0005; docs aren't mandatory. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    Style findings must not block Play in the Godot editor (or a build inside Visual Studio).
+    The Godot editor passes -p:GodotTargetPlatform=<platform>; that global property also flows to
+    Game.Domain through the project reference. This file is evaluated before Godot.NET.Sdk fills in
+    its own default GodotTargetPlatform, so a CLI `dotnet build` (and CI) doesn't match and stays strict.
+    Only IDE style rules are relaxed: culture rules and banned-API findings stay errors.
+  -->
+  <PropertyGroup Condition="'$(GodotTargetPlatform)' != '' or '$(BuildingInsideVisualStudio)' == 'true'">
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IDE0005;IDE0011;IDE0040;IDE0044;IDE0049;IDE0065;IDE0161;IDE1006</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!-- Bans per project: each project that has a BannedSymbols.txt gets the analyzer. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="[5.0.0]" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/BannedSymbols.txt" />
+  </ItemGroup>
+
+  <!--
     Godot builds and exports game/Game.csproj directly with Debug, ExportDebug or ExportRelease,
     and project references inherit that configuration (the solution mapping doesn't apply).
     Plain SDK projects only know Debug/Release, so give the Export* configurations the same meaning.
