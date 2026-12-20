@@ -106,6 +106,18 @@ Full conventions come with #15. Until then:
   `.globalconfig` appears, if a ban or culture rule is set below error, or if a build file
   mentions those rule IDs (`NoWarn`/`WarningsNotAsErrors`).
 
+## CI
+`.github/workflows/ci.yml` runs on every PR and every push to `main`, in two jobs:
+- **dotnet:** `dotnet restore --locked-mode`, `dotnet build`, `dotnet format --verify-no-changes`,
+  `dotnet test`.
+- **godot:** downloads Godot 4.8 .NET (checksum checked), builds `game/Game.csproj`, imports the
+  project and runs the main scene headless. Godot exits 0 even on script errors and unhandled
+  exceptions, so the job fails on `ERROR` lines in the log, and if `main scene ready` (printed by
+  `Main.cs`) is missing. Change that check if the main scene's start message changes.
+- Actions are pinned to commit SHAs (tag in a comment). When upgrading Godot, update
+  `GODOT_VERSION`, `GODOT_ZIP` and `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) together
+  with `Godot.NET.Sdk`.
+
 ## Done means
 `dotnet build` has 0 warnings, `dotnet format --verify-no-changes` passes, `dotnet test` passes,
 and the headless Godot run starts the main scene without errors.
