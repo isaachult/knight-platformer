@@ -50,7 +50,7 @@ you kept → spend it on crafting, the skill tree and upgrades → next run.
 - **Half-deterministic rewards:** each room on the map shows its *reward type*. The exact reward
   (which material, which 3 run effects) is rolled when you arrive. You plan a route without knowing
   everything.
-- Maps are generated from the run seed (same seed = same run) following rules: branches rejoin,
+- Maps are generated from a hidden run seed (used for tests and bug reports, never shown to players) following rules: branches rejoin,
   at least one pantry before the boss, no back-to-back elites... Rooms are hand-made templates
   placed into the map.
 - **Reward types:** XP, HP (heal or cheese refill), crafting materials, run effects, and rarely a
