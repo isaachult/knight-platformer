@@ -19,7 +19,8 @@ env:
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
-  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+  # NuGet packages stay in the default ~/.nuget/packages, outside the checkout: the repo-rule tests
+  # scan the whole repository tree and would trip over the packages' own .editorconfig files.
 
 jobs:
   dotnet:
@@ -38,7 +39,7 @@ jobs:
       - name: Cache NuGet packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ env.NUGET_PACKAGES }}
+          path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json', 'global.json') }}
 
       - name: Restore (locked)
@@ -75,7 +76,7 @@ jobs:
       - name: Cache NuGet packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ env.NUGET_PACKAGES }}
+          path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json', 'global.json') }}
 
       - name: Cache Godot
