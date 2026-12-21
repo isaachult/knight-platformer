@@ -22,7 +22,7 @@ freed often, so subscriptions that outlive their node cause errors and leaks.
   drains all combatants once per physics frame ([architecture.md](../architecture.md#one-physics-frame-decided)).
 - `DequeueEvents()` empties the list, so nothing is published twice.
 - Use cases that change `RunState.Player` outside an encounter `Tick` (`StartRun`, `ClearRoom`,
-  `TakeReward`, gaining a run effect, the pantry heal) drain the player's events and publish them themselves.
+  `TakeReward`, gaining a run effect, the rest-room heal) drain the player's events and publish them themselves.
 - Before a room calls `EndRun` or `ClearRoom`, or is freed, it drains the encounter's events once more;
   the use case publishes those before its own events.
 - Events are for **reactions**. The core flow (death ends the run, the last enemy clears the room) and

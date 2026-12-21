@@ -32,7 +32,7 @@ one place. Moving folders later breaks scene and resource paths, so this is cost
   - All file and folder names are lowercase snake_case (exported `.pck` files are case-sensitive),
     except C# files, where the class name equals the file name.
   - `features/<area>/` holds scenes, node scripts and area-specific assets (combat, player,
-    enemies, rooms, map_screen, burrow, hud, menus...).
+    enemies, rooms, map_screen, hub, hud, menus...).
   - `app/` holds the composition root; `adapters/` holds boundary code (content loader, save store,
     vector conversions).
 - Build settings (nullable, analyzers, warnings as errors) live in one `Directory.Build.props`.

@@ -34,21 +34,21 @@ offset_right = 480.0
 offset_bottom = 270.0
 color = Color(0.12, 0.1, 0.1, 1)
 
-[node name="Knight" type="Node2D" parent="." unique_id=750937588]
+[node name="Player" type="Node2D" parent="." unique_id=750937588]
 position = Vector2(240, 135)
 
-[node name="EarLeft" type="Polygon2D" parent="Knight" unique_id=761038573]
+[node name="EarLeft" type="Polygon2D" parent="Player" unique_id=761038573]
 color = Color(0.85, 0.6, 0.65, 1)
 polygon = PackedVector2Array(-7, -9, -4, -12, -1, -9, -4, -6)
 
-[node name="EarRight" type="Polygon2D" parent="Knight" unique_id=1968223336]
+[node name="EarRight" type="Polygon2D" parent="Player" unique_id=1968223336]
 color = Color(0.85, 0.6, 0.65, 1)
 polygon = PackedVector2Array(1, -9, 4, -12, 7, -9, 4, -6)
 
-[node name="Body" type="Polygon2D" parent="Knight" unique_id=1067219321]
+[node name="Body" type="Polygon2D" parent="Player" unique_id=1067219321]
 color = Color(0.6, 0.6, 0.65, 1)
 polygon = PackedVector2Array(-5, -8, 5, -8, 6, 0, 4, 8, -4, 8, -6, 0)
 
-[node name="Helmet" type="Polygon2D" parent="Knight" unique_id=91201339]
+[node name="Helmet" type="Polygon2D" parent="Player" unique_id=91201339]
 color = Color(0.75, 0.78, 0.85, 1)
 polygon = PackedVector2Array(-5, -8, 5, -8, 5, -4, -5, -4)

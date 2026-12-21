@@ -13,11 +13,11 @@ The owner knows DDD well and wants concrete boundaries, not a lecture.
 ## Decision
 
 `Game.Domain` is split into contexts, one top-level namespace and folder each: Shared kernel,
-Content, Combat, Run, Progression (with achievements), Burrow, Story and Persistence. Presentation
+Content, Combat, Run, Progression (with achievements), Hub, Story and Persistence. Presentation
 (the Godot project) sits outside the domain and depends on all of it. The single source for what
 each context owns, its aggregates and its events is the table in
 [architecture.md](../architecture.md#bounded-contexts-decided). Combat, Run, Content and the shared
-kernel are decided; Progression, Burrow, Story and Persistence are **Draft** until their POCs.
+kernel are decided; Progression, Hub, Story and Persistence are **Draft** until their POCs.
 
 Choices this record makes:
 
@@ -33,7 +33,7 @@ Choices this record makes:
   - **Domain events** for reactions that can be added or removed freely (achievements, story, HUD,
     audio). See [0006](0006-event-bus.md).
   - **Small ports** owned by the consuming context: Combat owns `IBonusSource`, which Progression and
-    Burrow implement so the player's combatant collects every permanent bonus.
+    Hub implement so the player's combatant collects every permanent bonus.
   - **Explicit use cases** for the core flow and for changes that must land together and be saved:
     `StartRun`, `ClearRoom`, `EndRun`, `SettleRun` (give XP, bank materials and items; Story reacts to
     the resulting events), `PurchaseUpgrade`. Death ending the run and the last enemy clearing the room
@@ -53,7 +53,7 @@ Choices this record makes:
 ## Rejected
 
 - **One `CharacterProfile` aggregate for everything persistent:** a god object that every feature edits.
-- **Rebuilding the player's combatant per room:** HP, stamina, cheese and timed effects would need
+- **Rebuilding the player's combatant per room:** HP, stamina, heal charges and timed effects would need
   copying in and out on every room change, and run effects would apply late.
 - **Core flow through events** (Run subscribing to `PlayerDied`): the most important sequence in the
   game would be invisible in the code.
