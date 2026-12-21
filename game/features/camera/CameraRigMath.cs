@@ -42,7 +42,7 @@ public static class CameraRigMath
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"Camera pitch {pitchDegrees} must be between {MinPitchDegrees} and {MaxPitchDegrees} degrees."));
         }
 
-        if (!(distance > 0f))
+        if (!(float.IsFinite(distance) && distance > 0f))
         {
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"Camera distance {distance} must be greater than 0."));
         }
@@ -53,7 +53,7 @@ public static class CameraRigMath
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"Camera field of view {fieldOfViewDegrees} must be above 0 and at most {MaxFieldOfViewDegrees} degrees."));
         }
 
-        if (projection == Camera3D.ProjectionType.Orthogonal && !(orthographicSize > 0f))
+        if (projection == Camera3D.ProjectionType.Orthogonal && !(float.IsFinite(orthographicSize) && orthographicSize > 0f))
         {
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"Camera orthographic size {orthographicSize} must be greater than 0."));
         }

@@ -5,7 +5,7 @@ namespace Game.Tests;
 
 /// <summary>
 /// Runs every test under sv-SE (comma decimals, U+2212 minus), the locale the owner may play on,
-/// so any culture-dependent formatting or parsing in the domain shows up as a test failure.
+/// so any culture-dependent formatting or parsing in the linked Godot-side code shows up as a test failure.
 /// </summary>
 internal static class SwedishCulture
 {

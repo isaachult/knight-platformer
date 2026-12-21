@@ -64,4 +64,14 @@ public class ProjectSettingsTests
         // The default (1, enabled) is normally absent; 0 would be disabled.
         Assert.NotEqual(0d, ProjectGodotFile.Number(display, "window/vsync/vsync_mode") ?? 1d);
     }
+
+    [Fact]
+    public void Renderer_is_forward_plus_when_set()
+    {
+        var renderer = ProjectGodotFile.Section("rendering");
+
+        // Forward+ is the default, so the line is normally absent.
+        var method = ProjectGodotFile.Unquoted(renderer, "renderer/rendering_method");
+        Assert.True(method is null or "forward_plus", $"rendering_method is {method}");
+    }
 }

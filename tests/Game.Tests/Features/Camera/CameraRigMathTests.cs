@@ -38,7 +38,7 @@ public class CameraRigMathTests
     }
 
     [Fact]
-    public void Validate_accepts_shipped_style_values()
+    public void Validate_accepts_typical_values()
     {
         var problems = new List<string>();
 
@@ -66,6 +66,8 @@ public class CameraRigMathTests
     [InlineData(55f, 18f, 0f, 14f)]
     [InlineData(55f, 18f, 180f, 14f)]
     [InlineData(float.NaN, 18f, 30f, 14f)]
+    [InlineData(55f, float.PositiveInfinity, 30f, 14f)]
+    [InlineData(55f, float.NaN, 30f, 14f)]
     public void Validate_rejects_out_of_range_perspective_values(float pitch, float distance, float fov, float size)
     {
         var problems = new List<string>();
@@ -75,12 +77,15 @@ public class CameraRigMathTests
         Assert.NotEmpty(problems);
     }
 
-    [Fact]
-    public void Validate_rejects_non_positive_orthographic_size()
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void Validate_rejects_unusable_orthographic_size(float size)
     {
         var problems = new List<string>();
 
-        CameraRigMath.Validate(Camera3D.ProjectionType.Orthogonal, 55f, 18f, 30f, 0f, problems);
+        CameraRigMath.Validate(Camera3D.ProjectionType.Orthogonal, 55f, 18f, 30f, size, problems);
 
         Assert.Single(problems);
     }
