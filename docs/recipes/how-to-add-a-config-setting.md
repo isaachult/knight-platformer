@@ -17,7 +17,7 @@ Presentation-only tunables the domain never reads (the camera) are Godot-side re
 1. Open `game/content/config/game_config.tres` in the Godot editor and edit the field in the inspector.
    No code changes: `GameConfig.ForTests` is just test data and needn't match the file.
 2. Run `dotnet test` (`Shipped_config_file_is_complete_and_valid` checks the file) and play the game.
-   (Once #19 lands, also run `godot --headless --path game -- --validate-content`.)
+   Also run `godot --headless --path game -- --validate-content` (exit code 1 on errors).
 3. Godot leaves out zero values, so a missing line means 0. A hand-edited integer that overflows
    `int` fails to load; edit through the inspector.
 
@@ -60,8 +60,9 @@ migration is needed.
 ## Change the type itself (code)
 - Move or rename `GameConfigResource` in the Godot editor, or `git mv` the `.cs` and `.cs.uid` together.
   The class name equals the file name.
-- The content loader (#19) loads `res://content/config/game_config.tres`, calls `TryToDefinition(out config, out errors)`
+- `ContentLoader` (`game/adapters/`) loads `res://content/config/game_config.tres`, calls `TryToDefinition(out config, out errors)`
   (which maps and validates; `config` is null when there are errors, and the game only gets a valid
-  config); the config is required content, so a missing or invalid file stops a debug build and
-  shows the error scene in release.
+  config) and passes it to `ContentRegistryBuilder.SetConfig`. The config is required content: a missing
+  or invalid file leaves `ContentLoadResult.Content` null and `GameRoot` quits (an error scene comes
+  with #135).
 - Config isn't saved, so it needs no DTO or migration.

@@ -249,10 +249,17 @@ WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
         └──► scene, model, sounds       ──► PresentationCatalog (Godot), same ContentId
 ```
 
-- Mapping is a `ToDefinition()` method on the Resource class; a separate mapper class is optional.
-- `ContentLoader` loads only from `res://content/`, skips folder entries, sorts file names ordinally,
-  and wraps each `ToDefinition()` so one bad file doesn't crash the load.
-- One table (`game/definitions/ContentTypes.cs`) lists each content type: folder, Resource class.
+- Mapping is `TryToDefinition(out definition, out problems)` on the Resource class, which implements
+  `IContentResource`; a separate mapper class is optional. Definitions implement
+  `IContentDefinition<TSelf>` (`Key`, `TypePrefix`, `CollectReferences`).
+- `ContentLoader` (`game/adapters/`) loads the config and each folder from `res://content/`, skips folder
+  entries, sorts file names ordinally, and wraps each mapping so one bad file doesn't crash the load.
+  It feeds a domain `ContentRegistryBuilder` (`AddFolder`, `Add`, `AddFailure`, `SetConfig`, `Require`),
+  whose `Build()` does all the validation and returns a `ContentLoadResult` (content or null, plus sorted
+  `ContentIssue`s with kinds such as `DuplicateId`, `DanglingReference`, `DependsOnInvalid`, `RequiredMissing`).
+- One table (`game/definitions/ContentTypes.cs`) lists each content type with
+  `ContentType.Of<TResource, TDefinition>("folder")`: folder, ID prefix (from `TDefinition.TypePrefix`),
+  Resource class. Single-item resources (`content/config`, `content/camera`) are not in it.
 - Polymorphic content (effects, conditions, generation rules) uses Resource subclasses mapped to
   polymorphic domain records.
 
@@ -264,6 +271,7 @@ WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
 - IDs are read with `ContentId<T>.TryParse`; failure invalidates the item, never throws.
 - Duplicate IDs: both are rejected. Dangling references, unknown stats, null `[Export]` references and
   out-of-range values invalidate the item. Skipping is transitive (repeat until stable).
+- The registry builder does these checks; the result doesn't depend on load order.
 - Debug builds refuse to start on errors. Release builds skip invalid items; missing **required content**
   (config, starting weapon, a map with a boss) shows an error scene instead of a black screen.
 - For POC 1 to 3: `godot --headless --path game -- --validate-content` exits non-zero on errors.
