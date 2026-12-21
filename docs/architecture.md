@@ -567,6 +567,9 @@ Avoid:
 
 - **God autoloads** (`GameManager`, `GameState`). One `GameRoot` that wires, never one that holds rules.
 - **Deep node inheritance** (`Enemy → Melee → EliteMelee`). Use components and data.
+- **Godot strings written inline.** Input actions, scene paths and group names are each written once, in one
+  constants class per kind (`InputActions`, `Scenes`, `Groups`), and referenced from there (#114). Per-frame
+  code uses the cached `StringName` twin (`InputActionNames`).
 - **Stringly-typed lookups outside the registry.** Only `ContentRegistry` resolves IDs; code passes
   typed `ContentId<T>`s, and stat IDs the code reads are named constants.
 - **Design numbers in code**, including "temporary" ones. Put them in config or content.
