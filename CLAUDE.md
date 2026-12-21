@@ -45,6 +45,7 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/, scripts/
 game/app/                 GameRoot (the one autoload, composition root), Services
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
+game/content/             Data (.tres): config, camera, stats/
 game/features/            Scenes and nodes per feature (camera/ so far)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
@@ -69,6 +70,9 @@ one autoload (`GameRoot`). A new content type needs a recipe in `docs/recipes/` 
 Content IDs are typed: `ContentId<T>.TryParse` (never throws), looked up in the `ContentRegistry`;
 each content type is listed once in `game/definitions/ContentTypes.cs`. `GameRoot` loads and
 validates content at startup (debug builds refuse to start on errors) and is the only autoload.
+Stats are content: `game/content/stats/<name>.tres` (`StatResource`), `StatId` is a global alias for
+`ContentId<StatDefinition>`, and every stat the code reads is in `CoreStats.All` (required at load);
+see `docs/recipes/how-to-add-a-stat.md`.
 Full conventions come with #15. Until then:
 - Nullable reference types are on everywhere and warnings are errors. Fields that Godot fills in
   (`[Export]` properties, node references assigned in `_Ready`) are declared `= null!;`. Don't
