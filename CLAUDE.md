@@ -150,7 +150,7 @@ Full conventions come with #15. Until then:
 - The Windows exe has no custom icon or version info (`application/modify_resources=false`: that needs `rcedit`,
   which Linux lacks).
 - Export configurations (anything but `Debug`) use `game/packages.export.lock.json`, because Godot.NET.Sdk adds
-  `GodotSharpEditor` only in `Debug`. After changing packages, run `dotnet restore` and an export, and commit
+  `GodotSharpEditor` only in `Debug`. After changing packages, run `dotnet restore game/Game.csproj -p:Configuration=ExportRelease`, then `dotnet restore`, and commit
   both lock files. `RuntimeIdentifiers` in `game/Game.csproj` and `Game.Domain.csproj` list the export platforms.
 - CI: `.github/workflows/build.yml` ("Builds") runs on pushes to `main`, by hand, and on PRs that touch the export
   setup. It runs `tools/build.py --archive --smoke` and uploads `knight-platformer-windows-<sha>` and

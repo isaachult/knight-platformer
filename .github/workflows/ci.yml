@@ -53,6 +53,11 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json', 'global.json') }}
 
+      # The export configurations have their own lock file; restoring them first leaves
+      # obj/project.assets.json in the Debug state for `build --no-restore`.
+      - name: Restore export configurations (locked)
+        run: dotnet restore game/Game.csproj --locked-mode -p:Configuration=ExportRelease
+
       - name: Restore (locked)
         run: dotnet restore --locked-mode
 

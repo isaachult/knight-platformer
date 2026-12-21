@@ -10,6 +10,12 @@ on:
       - game/project.godot
       - game/Game.csproj
       - game/packages.export.lock.json
+      - game/packages.lock.json
+      - src/Game.Domain/Game.Domain.csproj
+      - src/Game.Domain/packages.lock.json
+      - Directory.Build.props
+      - global.json
+      - nuget.config
       - tools/**
       - .github/workflows/build.yml
   push:
