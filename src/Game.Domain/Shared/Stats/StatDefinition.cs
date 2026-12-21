@@ -16,9 +16,18 @@ public sealed record StatDefinition : IContentDefinition<StatDefinition>
         var problems = Check(id, defaultValue, min, max);
         if (problems.Count > 0)
         {
-            throw new ArgumentException(string.Join(" ", problems));
+            throw new ArgumentException(string.Join(" ", problems), nameof(id));
         }
 
+        Id = id;
+        DefaultValue = defaultValue;
+        Min = min;
+        Max = max;
+    }
+
+    // For TryCreate, which has already checked the values.
+    private StatDefinition(StatId id, float defaultValue, float min, float max, bool _)
+    {
         Id = id;
         DefaultValue = defaultValue;
         Min = min;
@@ -56,7 +65,7 @@ public sealed record StatDefinition : IContentDefinition<StatDefinition>
         out IReadOnlyList<string> problems)
     {
         problems = Check(id, defaultValue, min, max);
-        definition = problems.Count == 0 ? new StatDefinition(id, defaultValue, min, max) : null;
+        definition = problems.Count == 0 ? new StatDefinition(id, defaultValue, min, max, true) : null;
         return definition is not null;
     }
 

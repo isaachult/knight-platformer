@@ -512,7 +512,9 @@ knight-platformer/
     │   ├── weapons/  skills/  enemies/  rooms/  maps/  run_effects/  effects/  stats/
     │   └── statuses/  upgrades/  materials/  items/  achievements/  skill_tree/  story/  config/
     ├── content/                 # .tres data only, same folders as definitions/
-    │   └── config/game_config.tres
+    │   ├── config/game_config.tres
+    │   ├── camera/camera_settings.tres
+    │   └── stats/*.tres
     ├── features/
     │   ├── camera/              # CameraRig, CameraRigMath
     │   ├── combat/              # CombatantNode, Hitbox, Hurtbox, StateMachine

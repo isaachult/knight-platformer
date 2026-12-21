@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Game.Domain.Shared;
 using Game.Domain.Shared.Stats;
 using Godot;
@@ -38,7 +39,7 @@ public partial class StatResource : Resource, IContentResource
         if (!StatId.TryParse(Id, out var id))
         {
             definition = null;
-            problems = ["The ID must be a stat ID (stat.<name>, lowercase snake_case)."];
+            problems = [string.Create(CultureInfo.InvariantCulture, $"The ID '{Id}' must be a stat ID (stat.<name>, lowercase snake_case).")];
             return false;
         }
 

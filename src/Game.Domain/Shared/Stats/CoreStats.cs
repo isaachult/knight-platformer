@@ -10,6 +10,9 @@ public static class CoreStats
     /// <summary>Maximum health. Combatants clamp current HP when it drops and keep it when it rises (decision 0005).</summary>
     public static readonly StatId MaxHealth = StatId.Parse("stat.max_health");
 
-    /// <summary>Every stat the code reads. Add new ones here too.</summary>
+    /// <summary>
+    /// Every stat the code reads. Add new ones here too. Keep this last: static fields initialise in
+    /// order, so the fields above must come first or <c>All</c> would hold default IDs.
+    /// </summary>
     public static IReadOnlyList<StatId> All { get; } = [MaxHealth];
 }
