@@ -15,7 +15,7 @@ globals, dependencies that are visible, and nodes that are easy to test.
   in one readable method: config, `ContentRegistry` (through `ContentLoader`), `EventBus`, `IClock`,
   `ISeedSource`, `ISaveStore`, the use cases and the `IBonusSource` registrations. It holds them in an
   immutable `Services` record. If content loading fails, it shows an error scene.
-- **Scene roots receive `Services` through `Bind(Services)`**: `RoomScene`, `MapScreen`, `BurrowScene`,
+- **Scene roots receive `Services` through `Bind(Services)`**: `RoomScene`, `MapScreen`, `HubScene`,
   `HudRoot`, menus. `GameRoot`'s `SceneRouter` calls it when it switches scenes; tests call it with fakes.
   Reading `GameRoot.Services` directly is only a fallback for a scene root started on its own in the editor.
 - **Scene switching:** `SceneRouter` instantiates the `PackedScene`, calls `Bind(services)`, then

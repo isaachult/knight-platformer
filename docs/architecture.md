@@ -4,8 +4,8 @@
 > like [design.md](design.md). Decided means "decided for now": changing it needs a decision record
 > in [decisions/](decisions/) that replaces the old one.
 >
-> **Review status:** everything here, including the Decided sections and records 0002 to 0009, is
-> proposed by the architecture lead in PR #104. The owner hasn't accepted it yet.
+> **Review status:** records 0002 to 0009 and the sections built on them were proposed in PR #104 and
+> merged by the owner. Record 0010 (neutral code names) is proposed for #111.
 
 The goal is one thing above all: **adding, changing or removing content is cheap.** Weapons, skills,
 enemies, rooms, maps, run effects, upgrades, achievements and story beats are data. Design numbers
@@ -39,6 +39,10 @@ Throughout this document, `res://` means the `game/` folder.
     one config resource (`content/config/game_config.tres`).
 15. **Deterministic and culture-proof domain:** seeded streams, ordinal sorting, invariant formatting
     ([enforcement](#enforcement-decided)).
+16. **Neutral code names.** Code, contexts, events, enums and config keys use role names (`Hub`,
+    `HealCharge`, `Lure`), never story-setting words. The setting lives only in content, translations,
+    assets and the design and story docs, so it can be replaced without touching code
+    ([0010](decisions/0010-neutral-code-names.md), [setting words](#setting-words-and-code-names-decided)).
 
 ## Glossary (ubiquitous language) *(Draft)*
 
@@ -66,11 +70,11 @@ Use these words in code, docs and issues. Code names in `monospace`.
 | **Triggered effect** | An effect attached to a trigger, with optional condition, chance and `CanTrigger`. |
 | **Status effect** | A timed state on a combatant (burning, bleeding, slowed), with a stacking policy. Content. |
 | **Loadout** | The weapon and two skills chosen before a run. Fixed during the run. |
-| **Run** | One attempt from the Burrow to death or victory. `RunState`, which owns the player's combatant. |
+| **Run** | One attempt from the hub to death or victory. `RunState`, which owns the player's combatant. |
 | **Run seed** | The 64-bit seed a run's map and rewards derive from. Internal: hidden from players, logged as hex for tests and bug reports. |
 | **Map** | Content: setting, room pool, generation rules, difficulty, boss. A **run map** (`RunMap`) is one generated instance. |
 | **Map node** | One room slot on a run map, with a room kind and a reward type. `MapNode`, never "node" alone. |
-| **Room kind** | Combat, elite, pantry, trader, boss. |
+| **Room kind** | Combat, elite, rest, trader, boss. |
 | **Room template** | A hand-made room scene plus metadata, placed into map nodes. |
 | **Reward type / reward** | What a map node shows (XP, HP, materials, run effect, item) / what is rolled on arrival. |
 | **Run effect** | A temporary bonus earned in a run: modifiers and/or triggered effects. Lost when the run ends. |
@@ -78,9 +82,12 @@ Use these words in code, docs and issues. Code names in `monospace`.
 | **Character** | One save slot: the per-context aggregates, keyed by slot ID. |
 | **Character progress** | Level, XP, skill points, skill tree allocations. `CharacterProgress`. |
 | **Stash** | Materials and items owned by the character. |
-| **Workshop** | Upgrade levels for weapons, armor and cheese, with milestone gates. |
+| **Workshop** | Upgrade levels for weapons, armor and heal charges, with milestone gates. |
 | **Milestone gate** | An upgrade tier that needs a boss-specific material. |
-| **Trader** | A Burrow NPC that offers upgrades, crafting or services (blacksmith, tailor, cheesemonger, scholar). |
+| **Hub** | The safe place between runs: traders, stash, upgrades, the start-run door. |
+| **Heal charge** | A limited healing consumable carried into a run; using one takes a moment and can be interrupted. Refilled at rest rooms. |
+| **Lure** | A tool every player has that enemies with a lure behaviour are drawn to and chase. |
+| **Trader** | A hub NPC that offers upgrades, crafting or services. Which traders exist is content. |
 | **Story flag / beat** | A named fact in the save (`flag.met_scholar`) / content that sets flags and unlocks dialogue when its condition holds. |
 | **Orphans** | Save entries whose content ID no longer exists; kept aside and restored if the content returns. |
 | **Config** | `GameConfig`: global tunables (stamina costs, i-frame length, map size ranges, caps). |
@@ -95,9 +102,9 @@ in their POCs (POC 4, #101, for progression and saves).
 | **Shared kernel** | IDs, stats, modifiers, RNG, event bus, config, `IClock`, `ISeedSource`, `IGameLog` | `ContentId<T>`, `StatId`, `Modifier`, `StatSheet`, `Rng`, `IEventBus` | none |
 | **Content** | Definitions, registry, validation | `ContentRegistry`, `*Definition` | none |
 | **Combat** | Damage, health, stamina, statuses, cooldowns, effects on triggers | `Combatant` (seen outside as `ICombatant`), `CombatantFactory`, `Encounter` | `DamageDealt`, `EnemyKilled`, `PlayerDied`, `StatusApplied`, `MaterialGranted`, `SpawnRequested` |
-| **Run** | Map generation, position, rewards, run effects, cheese, haul, the player's combatant | `RunState` (owns `Player : ICombatant`), `RunMap`, `MapGenerator`, `RewardRoller`, `RunEffectPool` | `RunStarted`, `RoomEntered`, `RoomCleared`, `RewardTaken`, `RunEffectGained`, `BossDefeated`, `RunEnded` |
+| **Run** | Map generation, position, rewards, run effects, heal charges, haul, the player's combatant | `RunState` (owns `Player : ICombatant`), `RunMap`, `MapGenerator`, `RewardRoller`, `RunEffectPool` | `RunStarted`, `RoomEntered`, `RoomCleared`, `RewardTaken`, `RunEffectGained`, `BossDefeated`, `RunEnded` |
 | **Progression** *(Draft)* | XP, level, skill tree, achievements | `CharacterProgress`, `AchievementLedger` | `LevelGained`, `SkillNodeUnlocked`, `AchievementUnlocked` |
-| **Burrow** *(Draft)* | Materials, items, traders, crafting, upgrades, milestone gates | `Stash`, `Workshop` | `MaterialsBanked`, `UpgradePurchased`, `ItemCrafted` |
+| **Hub** *(Draft)* | Materials, items, traders, crafting, upgrades, milestone gates | `Stash`, `Workshop` | `MaterialsBanked`, `UpgradePurchased`, `ItemCrafted` |
 | **Story** *(Draft)* | Flags, beats, conditions | `StoryState` | `StoryFlagSet`, `StoryBeatReached` |
 | **Persistence** *(Draft)* | Save documents, versions, migrations | `SaveDocument`, `ISaveMigration`, `ISaveStore` (port) | `CharacterSaved` |
 | **Presentation** (Godot) | Scenes, nodes, input, physics, animation, UI, audio | not domain | none (Godot signals locally) |
@@ -112,7 +119,7 @@ flowchart LR
         CB["Combat<br/>Combatant, Encounter"]
         RN["Run<br/>RunState owns Player"]
         PG["Progression<br/>+ achievements"]
-        BW["Burrow"]
+        HB["Hub"]
         ST["Story"]
         PS["Persistence"]
     end
@@ -121,30 +128,30 @@ flowchart LR
     CT -->|definitions| CB
     CT -->|definitions| RN
     CT -->|definitions| PG
-    CT -->|definitions| BW
+    CT -->|definitions| HB
     CT -->|definitions| ST
 
     RN -->|"holds player as ICombatant, raises run triggers"| CB
     PG -.->|"IBonusSource (port)"| CB
-    BW -.->|"IBonusSource (port)"| CB
+    HB -.->|"IBonusSource (port)"| CB
 
     CB ==>|"event: MaterialGranted"| RN
     RN ==>|"SettleRun use case"| PG
-    RN ==>|"SettleRun use case"| BW
+    RN ==>|"SettleRun use case"| HB
     RN ==>|"events: BossDefeated, RunEnded"| ST
     CB ==>|events| PG
     RN ==>|events| PG
-    PG -.->|"IPayment (port, respec)"| BW
+    PG -.->|"IPayment (port, respec)"| HB
 
     PS -->|snapshots| PG
-    PS -->|snapshots| BW
+    PS -->|snapshots| HB
     PS -->|snapshots| ST
 
     PR -->|"use cases: StartRun, ClearRoom, EndRun<br/>Encounter.ResolveHit, Tick"| Domain
     Domain ==>|"events (HUD, audio, spawns)"| PR
 
     classDef draft stroke-dasharray: 5 5
-    class PG,BW,ST,PS draft
+    class PG,HB,ST,PS draft
 ```
 
 Arrow styles: solid = depends on / calls; dotted = port implemented by the source and consumed by the
@@ -159,10 +166,10 @@ depends on the shared kernel (not drawn).
   and `MaterialGranted` (Combat → Run's haul).
 - **Ports** (interface owned by the consumer, implemented by the provider): `IBonusSource` (Combat),
   `ISaveStore`, `IClock`, `ISeedSource`. *(Draft: `IPayment` for respec, owned by Progression,
-  implemented by Burrow's `Stash`.)*
+  implemented by Hub's `Stash`.)*
 - **Multi-context use cases** that must land together and be saved: `StartRun`, `SettleRun`,
   `PurchaseUpgrade`, `UnlockSkillNode`. *(Draft: `SettleRun` gives XP to Progression and materials and
-  items to Burrow; Story reacts to the events.)*
+  items to Hub; Story reacts to the events.)*
 - A context references another only through its `Contracts` namespace (events, ports, interfaces such
   as `ICombatant`, factories such as `CombatantFactory`). NetArchTest fails if Run touches the
   `Combatant` class.
@@ -174,7 +181,7 @@ depends on the shared kernel (not drawn).
   upgrades, items).
 - Run holds it as `ICombatant` (`Raise`, `Stats`, `AddGrant`, `RemoveBySource`, `DequeueEvents`).
   `Trigger` lives in `Combat.Contracts`.
-- `RunState.Player` owns it until `RunEnded`. HP, stamina and cheese live only there. Rooms attach the
+- `RunState.Player` owns it until `RunEnded`. HP, stamina and heal charges live only there. Rooms attach the
   player node to it; they never rebuild it.
 - Gaining a run effect adds its modifiers and triggered effects to the player immediately. At run end
   they are removed by source.
@@ -183,7 +190,7 @@ depends on the shared kernel (not drawn).
 - `RewardRoller` reads `RunState.Player.Stats` (for example `stat.material_find`).
 - Combat never writes Run state: `GrantMaterial` emits `MaterialGranted`, and Run adds it to the haul.
 - Use cases that change the player outside an encounter `Tick` (`StartRun`, `ClearRoom`, `TakeReward`,
-  gaining a run effect, the pantry heal) drain the player's events and publish them themselves.
+  gaining a run effect, the rest-room heal) drain the player's events and publish them themselves.
 - Enemies are per-room combatants, built from `EnemyDefinition` plus map difficulty modifiers.
 
 ## The domain / Godot boundary *(Decided)*
@@ -196,8 +203,8 @@ Details and alternatives: [0004](decisions/0004-domain-godot-boundary.md).
 |---|---|
 | Movement, physics, collision, hit detection (Area2D) | Damage resolution, health, stamina, statuses |
 | Animation, VFX, camera, audio | Stats, modifiers, effects, triggers, cooldowns |
-| Input (keyboard+mouse, controller), aim assist | Map generation, rewards, run effects, cheese |
-| AI steering and perception, laser dot chasing | XP, skill tree, achievements, upgrades, crafting |
+| Input (keyboard+mouse, controller), aim assist | Map generation, rewards, run effects, heal charges |
+| AI steering and perception, chasing the lure | XP, skill tree, achievements, upgrades, crafting |
 | Spawning scenes, room scenes, UI screens | Story flags and beats, saves and migrations |
 | Translation lookup (`Tr()`) | Translation **keys** only, never display text |
 
@@ -355,10 +362,10 @@ Culture rules (the owner may run a Swedish locale: comma decimals, U+2212 minus)
 
 - Entities are a thin scene root plus components: `CombatantNode` (attached to a domain `Combatant` in
   the room's `Encounter`), `Hitbox`, `Hurtbox`, `Mover`, `StateMachine`, `AiBrain` with pluggable
-  behaviours, `LaserLure` (makes a cat react to the dot).
+  behaviours, `LureTarget` (makes an enemy react to the lure).
 - **State** pattern for player and enemy states: plain C# state classes owned by a `StateMachine`
-  node (idle, move, attack, dodge, stagger, eat cheese). States read stats from the combatant.
-- **Strategy** for AI behaviours (chase, keep distance, circle, follow laser dot): `[GlobalClass]`
+  node (idle, move, attack, dodge, stagger, use heal charge). States read stats from the combatant.
+- **Strategy** for AI behaviours (chase, keep distance, circle, follow the lure): `[GlobalClass]`
   Resources referenced by the enemy definition, so new enemies mix existing behaviours as data.
 - No inheritance deeper than `Node2D → OurComponent`. Shared behaviour goes into a component, not a base class.
 
@@ -372,7 +379,7 @@ Details and the full rules: [0009](decisions/0009-save-format-and-migrations.md)
   nothing); retry briefly (antivirus). Locked elsewhere → read-only.
 - Load: main → `.bak` → else the slot is **unloadable**: copied to `saves/corrupt/` once per file content,
   never auto-saved, and the UI offers only "show files" and an explicit "delete slot" (moves files to `corrupt/`).
-- Newer `schemaVersion` or locked → **read-only**: viewable, but no run or Burrow transaction; the UI says why.
+- Newer `schemaVersion` or locked → **read-only**: viewable, but no run or hub transaction; the UI says why.
 - Write: size check (over `MaxSaveBytes` → refuse, keep old files, report) → `.tmp` → flush to disk →
   `File.Replace` (or `File.Move`) → 3 retries → else keep old files and report. Only a file that loaded
   and validated this session becomes `.bak`. A slot's stray `.tmp` is deleted only under its lock.
@@ -382,7 +389,7 @@ Details and the full rules: [0009](decisions/0009-save-format-and-migrations.md)
   same validate-and-clamp; ID-rename migrations apply to orphans too; each section defines a merge rule
   for a restored ID with a live entry (counts add, flags OR, levels max).
 - Never `ResourceLoader.Load`/`GD.Load` a path from user data.
-- A save runs after the bus queue drains. Save points: after `SettleRun`, after each Burrow
+- A save runs after the bus queue drains. Save points: after `SettleRun`, after each hub
   transaction, on quit.
 - Settings are a separate versioned JSON file (no `ConfigFile`, no `str_to_var`).
 
@@ -391,6 +398,27 @@ Details and the full rules: [0009](decisions/0009-save-format-and-migrations.md)
 - Domain and content hold translation **keys**, never display text. Default keys derive from the ID:
   `weapon.needle_sword.name`, `weapon.needle_sword.desc`. A Resource may override the key.
 - Translations in `game/localization/*.csv` (Godot's CSV translation import). English first.
+- **Display names:** every content item's name is the key `<id>.name` (`enemy.alley_cat.name`), so
+  the line to change is found from the ID alone. Renaming something is one line in `en.csv`; the ID,
+  saves and code stay the same. Places and things with no content ID (the hub itself, the heal charge)
+  get fixed keys like `hub.name` and `heal_charge.name`. Enforced by tests (#113).
+
+## Setting words and code names *(Decided)*
+
+Details: [0010](decisions/0010-neutral-code-names.md). The design and story docs use the setting's
+words; code uses the role name. Content IDs, translations and assets may use the setting's words.
+
+| Setting word (design, story, content) | Code name |
+|---|---|
+| The Burrow | `Hub` (context, `HubScene`, `features/hub/`) |
+| Cheese, cheese wedge | `HealCharge` (`HealChargeCount`, `Trigger.OnHealChargeUsed`) |
+| Cheese buff | `SourceKind.Consumable` |
+| Cheese pantry | rest room (`RoomKind.Rest`) |
+| Laser pointer, laser dot | `Lure` (`features/lure/`, `LureTarget`, follow-the-lure behaviour) |
+| Mouse knight | player |
+| Cats | enemies; individual cats are content (`enemy.alley_cat`) |
+| Cheesemonger, blacksmith, tailor, scholar | traders; which ones exist is content |
+| Cat claws, cat fur | materials (content) |
 
 ## Solution layout *(Decided)*
 
@@ -423,7 +451,7 @@ knight-platformer/
 │       ├── Combat/              # Contracts/, Application/ (Encounter), Effects/, Statuses/
 │       ├── Run/                 # Contracts/, Application/, Map/, Rewards/, RunEffects/
 │       ├── Progression/         # Contracts/, Application/, Leveling/, SkillTree/, Achievements/
-│       ├── Burrow/              # Contracts/, Application/, Stash/, Workshop/, Crafting/
+│       ├── Hub/                 # Contracts/, Application/, Stash/, Workshop/, Crafting/
 │       ├── Story/               # Contracts/, Application/
 │       └── Persistence/         # SaveDocument, Migrations/
 ├── tests/
@@ -444,10 +472,10 @@ knight-platformer/
     │   ├── combat/              # CombatantNode, Hitbox, Hurtbox, StateMachine
     │   ├── player/
     │   ├── enemies/             # AiBrain, behaviours, enemy scenes
-    │   ├── laser_pointer/
+    │   ├── lure/
     │   ├── rooms/               # RoomScene, room template scenes
     │   ├── map_screen/
-    │   ├── burrow/
+    │   ├── hub/
     │   ├── hud/
     │   └── menus/
     ├── assets/                  # shared art, audio, fonts
@@ -461,7 +489,7 @@ knight-platformer/
 |---|---|---|
 | Domain unit tests | xUnit, `dotnet test` | Stat math, damage, statuses, effects on triggers, rewards, crafting, upgrade gates, XP curve, achievements, story conditions. Bulk of the tests. |
 | Modifier and effect edge cases | xUnit | Two copies of one source; timed child expiring while the parent stays; mutual thorns terminating; factor flooring; max HP drop and rise; a burn kill raising `OnKill` with correct credit. |
-| Determinism | xUnit | Fixed seed → golden map and rewards, also with a shuffled registry insertion order. Invariants over many seeds: branches rejoin, a pantry before the boss, no back-to-back elites, every node reachable. |
+| Determinism | xUnit | Fixed seed → golden map and rewards, also with a shuffled registry insertion order. Invariants over many seeds: branches rejoin, a rest room before the boss, no back-to-back elites, every node reachable. |
 | Event bus | xUnit | Snapshot delivery, dispose during delivery, queueing, exception aggregation, drain cap. |
 | Save migrations | xUnit + JSON fixtures | Every fixture version migrates to current; contiguous chain; corrupt and newer files; orphans round-trip, restore and merge; oversized documents refused. |
 | Architecture | xUnit + NetArchTest | Contracts-only crossings; one autoload in `project.godot`. Banned APIs are caught by the analyzer at build time. |
@@ -491,7 +519,7 @@ Used on purpose:
 Avoid:
 
 - **God autoloads** (`GameManager`, `GameState`). One `GameRoot` that wires, never one that holds rules.
-- **Deep node inheritance** (`Enemy → Cat → EliteCat`). Use components and data.
+- **Deep node inheritance** (`Enemy → Melee → EliteMelee`). Use components and data.
 - **Stringly-typed lookups outside the registry.** Only `ContentRegistry` resolves IDs; code passes
   typed `ContentId<T>`s, and stat IDs the code reads are named constants.
 - **Design numbers in code**, including "temporary" ones. Put them in config or content.
@@ -499,6 +527,7 @@ Avoid:
 - **Core flow through events.** Death and room clear are use-case calls.
 - **Cross-feature Godot signals or `GetNode("../../..")` paths.** Use events or `Bind`.
 - **Display text in code or content.** Use translation keys.
+- **Story-setting words in code.** Use the role name from [the table](#setting-words-and-code-names-decided).
 
 ## Recipe template *(Decided)*
 

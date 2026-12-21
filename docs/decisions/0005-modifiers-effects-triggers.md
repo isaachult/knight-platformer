@@ -5,8 +5,8 @@
 
 ## Context
 
-Bonuses come from many places: skill tree nodes, achievements, Burrow upgrades, items, run effects
-and cheese. Run effects also add behaviour ("fire damage on hit", "heal after each room"). If each
+Bonuses come from many places: skill tree nodes, achievements, hub upgrades, items, run effects
+and heal charges. Run effects also add behaviour ("fire damage on hit", "heal after each room"). If each
 source has its own code path, adding or removing a source means editing combat code, and stacking
 rules drift apart.
 
@@ -43,9 +43,9 @@ rules drift apart.
 ### Bonus sources
 
 - Combat owns `IBonusSource { IEnumerable<Modifier> Modifiers(); IEnumerable<TriggeredEffect> TriggeredEffects(); }`.
-- Progression (levels, skill tree, achievements) and Burrow (upgrades, items) implement it.
+- Progression (levels, skill tree, achievements) and Hub (upgrades, items) implement it.
   `StartRun` adds all of them to the new player combatant; no source is special-cased.
-- Run effects and cheese buffs are added to `RunState.Player` the moment they are gained, and
+- Run effects and consumable buffs are added to `RunState.Player` the moment they are gained, and
   removed by source at run end.
 - Run holds the player as `Combat.Contracts.ICombatant` (`Raise`, `Stats`, `AddGrant`, `RemoveBySource`,
   `DequeueEvents`). The `Combatant` class stays in Combat's model, and only Combat constructs it,
@@ -54,7 +54,7 @@ rules drift apart.
 ### Effects and triggers (Combat)
 
 - A `Trigger` names a moment: `OnHit`, `OnKill`, `OnDamaged`, `OnDodge`, `OnSkillUsed`,
-  `OnRoomEntered`, `OnRoomCleared`, `OnCheeseEaten`. Triggers are an enum, because each one needs code
+  `OnRoomEntered`, `OnRoomCleared`, `OnHealChargeUsed`. Triggers are an enum, because each one needs code
   that raises it. Combat raises combat triggers; Run use cases raise run-level ones on the player
   (`ClearRoom` → `player.Raise(Trigger.OnRoomCleared)`).
 - An effect is a small rule with data: `ApplyStatus`, `DealDamage`, `Heal`, `AddModifier`,

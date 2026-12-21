@@ -52,7 +52,7 @@ and for time, randomness and math types.
 - Mods are not supported; supporting them needs a decision record.
 
 **What stays in Godot:** movement, physics, collision and hit detection (Area2D hitboxes and hurtboxes),
-animation, input, camera, AI steering and perception (including cats chasing the laser dot),
+animation, input, camera, AI steering and perception (including enemies chasing the lure),
 spawning, audio, UI. **What is domain:** stats and modifiers, damage resolution, health, stamina,
 status effects, cooldowns, effects and triggers, map generation, rewards, run effects, crafting,
 upgrades, XP, achievements, story flags, saves. Real-time code asks the domain for decisions and
