@@ -169,8 +169,8 @@ Full conventions come with #15. Until then:
 - Export configurations (anything but `Debug`) use `game/packages.export.lock.json`, because Godot.NET.Sdk adds
   `GodotSharpEditor` only in `Debug`. After changing packages, run `dotnet restore game/Game.csproj -p:Configuration=ExportRelease`, then `dotnet restore`, and commit
   both lock files. `RuntimeIdentifiers` in `game/Game.csproj` and `Game.Domain.csproj` list the export platforms.
-- CI: `.github/workflows/build.yml` ("Builds") runs on pushes to `main`, by hand, and on PRs that touch the export
-  setup. It runs `tools/build.py --archive --smoke` and uploads `knight-platformer-windows-<sha>` and
+- CI: `.github/workflows/build.yml` ("Builds") runs only by hand (Actions > Builds > Run workflow, or
+  `gh workflow run build.yml --ref <branch>`), for example for a POC build. It runs `tools/build.py --archive --smoke` and uploads `knight-platformer-windows-<sha>` and
   `knight-platformer-linux-<sha>` (kept 14 days). The Windows build is exported but not run in CI.
 
 ## Done means

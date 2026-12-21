@@ -1,25 +1,10 @@
 # Exports the game for Windows and Linux (tools/build.py) and uploads the builds as artifacts.
-# Separate from ci.yml: it needs the ~1 GB export templates, so it runs on main, by hand, and on PRs
-# that touch the export setup. Actions are pinned to full commit SHAs (tag in the comment).
+# Run by hand only (Actions > Builds > Run workflow, or `gh workflow run build.yml --ref <branch>`),
+# e.g. for a POC build. Separate from ci.yml because it needs the ~1 GB export templates.
+# Actions are pinned to full commit SHAs (tag in the comment).
 name: Builds
 
 on:
-  pull_request:
-    paths:
-      - game/export_presets.cfg
-      - game/project.godot
-      - game/Game.csproj
-      - game/packages.export.lock.json
-      - game/packages.lock.json
-      - src/Game.Domain/Game.Domain.csproj
-      - src/Game.Domain/packages.lock.json
-      - Directory.Build.props
-      - global.json
-      - nuget.config
-      - tools/**
-      - .github/workflows/build.yml
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,7 +12,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 defaults:
   run:
