@@ -8,4 +8,7 @@ public static class Scenes
 
     /// <summary>The placeholder arena.</summary>
     public const string Sandbox = "res://features/sandbox/sandbox.tscn";
+
+    /// <summary>Shown instead of the game when it cannot start.</summary>
+    public const string ErrorScreen = "res://features/errors/error_screen.tscn";
 }
