@@ -12,7 +12,9 @@ public static class AimMath
 
     /// <summary>
     /// Intersects a ray with the ground plane (y = 0). False when the ray is parallel to it, points
-    /// away from it, or an input is zero or not finite. The hit's y is exactly 0.
+    /// away from it, or an input is zero or not finite. The hit's y is exactly 0. A unit direction is
+    /// expected (a camera's <c>ProjectRayNormal</c> gives one); other lengths work too, as the
+    /// parallel check uses the direction's angle, not its length.
     /// </summary>
     public static bool TryGroundPoint(Vector3 rayOrigin, Vector3 rayDirection, out Vector3 point)
     {
@@ -22,7 +24,7 @@ public static class AimMath
             return false;
         }
 
-        if (MathF.Abs(rayDirection.Y) < ParallelEpsilon)
+        if (MathF.Abs(rayDirection.Y) < ParallelEpsilon * rayDirection.Length())
         {
             return false;
         }
@@ -33,7 +35,14 @@ public static class AimMath
             return false;
         }
 
-        point = new Vector3(rayOrigin.X + (rayDirection.X * t), 0f, rayOrigin.Z + (rayDirection.Z * t));
+        var x = rayOrigin.X + (rayDirection.X * t);
+        var z = rayOrigin.Z + (rayDirection.Z * t);
+        if (!float.IsFinite(x) || !float.IsFinite(z))
+        {
+            return false;
+        }
+
+        point = new Vector3(x, 0f, z);
         return true;
     }
 

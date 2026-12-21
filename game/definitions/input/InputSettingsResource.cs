@@ -9,7 +9,7 @@ namespace Game.Definitions.Input;
 [GlobalClass]
 public partial class InputSettingsResource : Resource
 {
-    /// <summary>Mouse movement per event (pixels) below which it doesn't count as the player switching to mouse.</summary>
+    /// <summary>Mouse movement per event (screen pixels, independent of window stretch) below which it doesn't count as the player switching to mouse.</summary>
     [Export(PropertyHint.Range, "0,50,0.5,suffix:px")]
     public float MouseMotionThreshold { get; set; }
 }

@@ -56,6 +56,19 @@ public class AimMathTests
     }
 
     [Fact]
+    public void Tiny_non_normalised_45_degree_ray_hits()
+    {
+        Assert.True(AimMath.TryGroundPoint(new Vector3(0f, 2f, 0f), new Vector3(1e-8f, -1e-8f, 0f), out var point));
+        Assert.Equal(2f, point.X, 1e-4f);
+    }
+
+    [Fact]
+    public void Huge_near_parallel_ray_misses_instead_of_overflowing()
+    {
+        Assert.False(AimMath.TryGroundPoint(new Vector3(0f, 1e30f, 0f), new Vector3(1e30f, -1e20f, 0f), out _));
+    }
+
+    [Fact]
     public void Stick_inside_the_deadzone_has_no_direction()
     {
         Assert.False(AimMath.TryStickDirection(new Vector2(0.1f, 0.1f), 0.2f, out _));

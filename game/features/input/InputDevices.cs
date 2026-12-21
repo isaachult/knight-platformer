@@ -7,6 +7,12 @@ public partial class InputDevices : Node
 {
     private InputDeviceTracker? _tracker;
 
+    public InputDevices()
+    {
+        // Pausable nodes get no _Input while the tree is paused; the device must still switch in a pause menu.
+        ProcessMode = ProcessModeEnum.Always;
+    }
+
     /// <summary>Set before the node enters the tree.</summary>
     public InputDeviceTracker Tracker
     {
@@ -28,7 +34,7 @@ public partial class InputDevices : Node
                 _tracker.ObservePress(InputDevice.KeyboardMouse);
                 break;
             case InputEventMouseMotion motion:
-                _tracker.Observe(InputDevice.KeyboardMouse, motion.Relative.Length());
+                _tracker.Observe(InputDevice.KeyboardMouse, motion.ScreenRelative.Length());
                 break;
             case InputEventJoypadButton { Pressed: true }:
                 _tracker.ObservePress(InputDevice.Controller);
