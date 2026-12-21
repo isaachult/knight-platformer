@@ -16,20 +16,18 @@ config/features=PackedStringArray("4.8", "C#")
 
 [display]
 
-window/size/viewport_width=480
-window/size/viewport_height=270
-window/size/window_width_override=1440
-window/size/window_height_override=810
-window/stretch/mode="viewport"
-window/stretch/scale_mode="integer"
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [dotnet]
 
 project/assembly_name="Game"
 project/solution_directory="res://.."
 
-[rendering]
+[physics]
 
-textures/canvas_textures/default_texture_filter=0
-2d/snap/snap_2d_transforms_to_pixel=true
-2d/snap/snap_2d_vertices_to_pixel=true
+3d/physics_engine="Jolt Physics"
+common/physics_jitter_fix=0.0
+common/physics_interpolation=true
