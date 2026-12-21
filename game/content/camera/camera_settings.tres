@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CameraSettingsResource" format=3]
+
+[ext_resource type="Script" path="res://definitions/camera/CameraSettingsResource.cs" id="1_cam"]
+
+[resource]
+script = ExtResource("1_cam")
+PitchDegrees = 55.0
+Distance = 18.0
+FieldOfViewDegrees = 30.0
+OrthographicSize = 14.0
