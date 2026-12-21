@@ -18,6 +18,8 @@ public partial class GameRoot : Node
     /// <summary>
     /// The services, once content loaded. A fallback for code that can't be handed them (for
     /// example a scene's <c>_Ready</c>); prefer passing <see cref="App.Services"/> explicitly.
+    /// Null when startup was refused (invalid content): <c>Quit</c> only takes effect at the end of
+    /// the frame, so the main scene still loads. Scenes must check for null before using it.
     /// </summary>
     public static Services? Services { get; private set; }
 
@@ -54,7 +56,8 @@ public partial class GameRoot : Node
 
         if (result.Content is null || (OS.IsDebugBuild() && result.HasErrors))
         {
-            // TODO(#135): show an error scene instead of quitting.
+            // TODO(#135): show an error scene instead of quitting. Until then Services stays null and the
+            // main scene still loads for the rest of this frame, so it must check Services before use.
             log.Error("Content is invalid; refusing to start. Fix the errors above.");
             GetTree().Quit(1);
             return;

@@ -41,8 +41,17 @@ public static class ContentLoader
             return;
         }
 
-        config.TryToDefinition(out var definition, out var errors);
-        builder.SetConfig(source, definition, errors);
+        try
+        {
+            config.TryToDefinition(out var definition, out var errors);
+            builder.SetConfig(source, definition, errors);
+        }
+#pragma warning disable CA1031 // A throwing config mapper must not crash the load: report it as an issue (decision 0004).
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            builder.AddFailure(source, ContentIssueKind.MappingFailed, string.Create(CultureInfo.InvariantCulture, $"Mapping threw {exception.GetType().Name}: {exception.Message}"));
+        }
     }
 
     private static void LoadFolder(ContentRegistryBuilder builder, ContentType type)
@@ -88,6 +97,12 @@ public static class ContentLoader
         {
             if (content.TryToDefinition(out var definition, out var problems))
             {
+                if (!type.DefinitionType.IsInstanceOfType(definition))
+                {
+                    builder.AddFailure(source, ContentIssueKind.MappingFailed, string.Create(CultureInfo.InvariantCulture, $"Expected a {type.DefinitionType.Name} definition, got {definition.GetType().Name}."));
+                    return;
+                }
+
                 builder.Add(type.Folder, source.FileName, definition);
             }
             else

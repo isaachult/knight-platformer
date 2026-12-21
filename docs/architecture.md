@@ -273,7 +273,7 @@ WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
   out-of-range values invalidate the item. Skipping is transitive (repeat until stable).
 - The registry builder does these checks; the result doesn't depend on load order.
 - Debug builds refuse to start on errors. Release builds skip invalid items; missing **required content**
-  (config, starting weapon, a map with a boss) shows an error scene instead of a black screen.
+  (config, starting weapon, a map with a boss) shows an error scene instead of a black screen (#135; quits until then).
 - For POC 1 to 3: `godot --headless --path game -- --validate-content` exits non-zero on errors.
 - *(Draft)* Missing translation keys (known keys passed from `TranslationServer`): a warning now, an
   error once text work starts.
