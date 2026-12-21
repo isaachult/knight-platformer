@@ -1,54 +1,118 @@
 [gd_scene format=3 uid="uid://bdqbrldcfaegi"]
 
-[ext_resource type="Script" uid="uid://dammghdqt7ool" path="res://scripts/Main.cs" id="1_main"]
+[ext_resource type="Script" path="res://scripts/Main.cs" id="1_main"]
+[ext_resource type="Script" path="res://features/camera/CameraRig.cs" id="2_rig"]
+[ext_resource type="Resource" path="res://content/camera/camera_settings.tres" id="3_cam"]
 
-[node name="Main" type="Node2D" unique_id=1417553434]
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.1, 0.1, 0.13, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.62, 0.7, 1)
+ambient_light_energy = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Material_floor"]
+albedo_color = Color(0.35, 0.3, 0.27, 1)
+
+[sub_resource type="PlaneMesh" id="Mesh_floor"]
+material = SubResource("Material_floor")
+size = Vector2(24, 14)
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(24, 0.2, 14)
+
+[sub_resource type="StandardMaterial3D" id="Material_wall"]
+albedo_color = Color(0.18, 0.15, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_wall_long"]
+material = SubResource("Material_wall")
+size = Vector3(26, 1.5, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_wall_long"]
+size = Vector3(26, 1.5, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_wall_short"]
+material = SubResource("Material_wall")
+size = Vector3(1, 1.5, 14)
+
+[sub_resource type="BoxShape3D" id="Shape_wall_short"]
+size = Vector3(1, 1.5, 14)
+
+[sub_resource type="StandardMaterial3D" id="Material_player"]
+albedo_color = Color(0.6, 0.65, 0.75, 1)
+
+[sub_resource type="CapsuleMesh" id="Mesh_player"]
+material = SubResource("Material_player")
+radius = 0.3
+height = 1.0
+
+[node name="Main" type="Node3D"]
 script = ExtResource("1_main")
 
-[node name="Arena" type="Node2D" parent="." unique_id=2008591245]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
 
-[node name="Floor" type="ColorRect" parent="Arena" unique_id=750950002]
-offset_right = 480.0
-offset_bottom = 270.0
-color = Color(0.25, 0.22, 0.2, 1)
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 10, 0)
+shadow_enabled = true
 
-[node name="WallTop" type="ColorRect" parent="Arena" unique_id=702238625]
-offset_right = 480.0
-offset_bottom = 16.0
-color = Color(0.12, 0.1, 0.1, 1)
+[node name="Arena" type="Node3D" parent="."]
 
-[node name="WallBottom" type="ColorRect" parent="Arena" unique_id=1097019492]
-offset_top = 254.0
-offset_right = 480.0
-offset_bottom = 270.0
-color = Color(0.12, 0.1, 0.1, 1)
+[node name="Floor" type="StaticBody3D" parent="Arena"]
 
-[node name="WallLeft" type="ColorRect" parent="Arena" unique_id=1409590862]
-offset_right = 16.0
-offset_bottom = 270.0
-color = Color(0.12, 0.1, 0.1, 1)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Floor"]
+mesh = SubResource("Mesh_floor")
 
-[node name="WallRight" type="ColorRect" parent="Arena" unique_id=218284923]
-offset_left = 464.0
-offset_right = 480.0
-offset_bottom = 270.0
-color = Color(0.12, 0.1, 0.1, 1)
+[node name="Shape" type="CollisionShape3D" parent="Arena/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("Shape_floor")
 
-[node name="Player" type="Node2D" parent="." unique_id=750937588]
-position = Vector2(240, 135)
+[node name="WallNorth" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -7.5)
 
-[node name="EarLeft" type="Polygon2D" parent="Player" unique_id=761038573]
-color = Color(0.85, 0.6, 0.65, 1)
-polygon = PackedVector2Array(-7, -9, -4, -12, -1, -9, -4, -6)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallNorth"]
+mesh = SubResource("Mesh_wall_long")
 
-[node name="EarRight" type="Polygon2D" parent="Player" unique_id=1968223336]
-color = Color(0.85, 0.6, 0.65, 1)
-polygon = PackedVector2Array(1, -9, 4, -12, 7, -9, 4, -6)
+[node name="Shape" type="CollisionShape3D" parent="Arena/WallNorth"]
+shape = SubResource("Shape_wall_long")
 
-[node name="Body" type="Polygon2D" parent="Player" unique_id=1067219321]
-color = Color(0.6, 0.6, 0.65, 1)
-polygon = PackedVector2Array(-5, -8, 5, -8, 6, 0, 4, 8, -4, 8, -6, 0)
+[node name="WallSouth" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 7.5)
 
-[node name="Helmet" type="Polygon2D" parent="Player" unique_id=91201339]
-color = Color(0.75, 0.78, 0.85, 1)
-polygon = PackedVector2Array(-5, -8, 5, -8, 5, -4, -5, -4)
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallSouth"]
+mesh = SubResource("Mesh_wall_long")
+
+[node name="Shape" type="CollisionShape3D" parent="Arena/WallSouth"]
+shape = SubResource("Shape_wall_long")
+
+[node name="WallWest" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.75, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallWest"]
+mesh = SubResource("Mesh_wall_short")
+
+[node name="Shape" type="CollisionShape3D" parent="Arena/WallWest"]
+shape = SubResource("Shape_wall_short")
+
+[node name="WallEast" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0.75, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallEast"]
+mesh = SubResource("Mesh_wall_short")
+
+[node name="Shape" type="CollisionShape3D" parent="Arena/WallEast"]
+shape = SubResource("Shape_wall_short")
+
+[node name="Player" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("Mesh_player")
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("Target")]
+script = ExtResource("2_rig")
+Settings = ExtResource("3_cam")
+Target = NodePath("../Player")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+current = true
