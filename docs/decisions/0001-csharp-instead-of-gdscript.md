@@ -32,3 +32,5 @@ Write the game in **C#** using the Godot 4.8 **.NET build** on **.NET 10**. Spli
 - **GDScript:** an unfamiliar language for the owner, and weaker typing for the domain model.
 - **Rust or C++ through GDExtension:** more power than we need, and harder to work with.
 - **Switching engines (Unity):** Godot is lighter for 2D pixel art, and the plan is built around it.
+  *Since [0012](0012-3d-on-a-ground-plane.md) the game is 3D, so the pixel-art reason no longer applies;
+  Godot's 3D is enough for a top-down game with a fixed camera, and the plan is still built around it.*
