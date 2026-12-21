@@ -103,9 +103,13 @@ def run_logged(command: list[str], log: Path, cwd: Path) -> tuple[int, bool]:
     """Runs a command, streams its output, saves it to `log`. Returns (exit code, error lines seen)."""
     log.parent.mkdir(parents=True, exist_ok=True)
     errors = False
+    env = dict(os.environ)
+    if os.environ.get("CI") == "true":
+        # The export's `dotnet publish` restores too: on CI it must match the committed lock files.
+        env["RestoreLockedMode"] = "true"
     with log.open("w", encoding="utf-8") as stream:
         process = subprocess.Popen(
-            command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace"
+            command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace"
         )
         assert process.stdout is not None
         for line in process.stdout:
