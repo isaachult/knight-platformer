@@ -102,9 +102,15 @@ public partial class GameRoot : Node
     private void StartFirstScene()
     {
         // Only from the boot scene: running another scene directly (F6) must not be replaced.
-        if (GetTree().CurrentScene?.SceneFilePath == Scenes.Boot)
+        var current = GetTree().CurrentScene;
+        if (current?.SceneFilePath == Scenes.Boot)
         {
             _router!.GoTo(Scenes.Sandbox);
+        }
+        else if (current is not null)
+        {
+            // A scene run directly (F6): let the router know it, so Reload works.
+            _router!.Adopt(current);
         }
     }
 }
