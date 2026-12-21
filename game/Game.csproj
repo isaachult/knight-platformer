@@ -7,6 +7,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Game</RootNamespace>
+    <!-- The export publishes for these; listing them keeps packages.lock.json stable across exports. -->
+    <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
+    <!--
+      Godot.NET.Sdk adds GodotSharpEditor only in the Debug configuration, so an export's restore
+      resolves different packages. Give the export configurations their own lock file, or every
+      export would rewrite packages.lock.json.
+    -->
+    <NuGetLockFilePath Condition="'$(Configuration)' != 'Debug'">$(MSBuildProjectDirectory)/packages.export.lock.json</NuGetLockFilePath>
   </PropertyGroup>
 
   <!-- Fail closed: without BannedSymbols.txt the ban analyzer silently isn't added. -->

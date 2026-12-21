@@ -17,14 +17,12 @@ public partial class RepoRulesTests
         // "game/.../CosmeticRandom.cs" once it exists.
     };
 
-    private static readonly string[] SkippedDirectories = [".git", "bin", "obj", ".godot", "TestResults"];
-
     [Fact]
     public void The_root_editorconfig_is_the_only_one()
     {
         var root = RepoRoot.Find();
 
-        var editorConfigs = SourceFiles(root, ".editorconfig").Select(path => RelativePath(root, path)).ToList();
+        var editorConfigs = RepoFiles.Matching(root, ".editorconfig").Select(path => RelativePath(root, path)).ToList();
 
         Assert.Equal([".editorconfig"], editorConfigs);
     }
@@ -34,7 +32,7 @@ public partial class RepoRulesTests
     {
         var root = RepoRoot.Find();
 
-        var globalConfigs = SourceFiles(root, "*.globalconfig").Select(path => RelativePath(root, path)).ToList();
+        var globalConfigs = RepoFiles.Matching(root, "*.globalconfig").Select(path => RelativePath(root, path)).ToList();
 
         Assert.Empty(globalConfigs);
     }
@@ -63,9 +61,9 @@ public partial class RepoRulesTests
     {
         // A NoWarn or WarningsNotAsErrors entry would weaken them.
         var root = RepoRoot.Find();
-        var buildFiles = SourceFiles(root, "*.csproj")
-            .Concat(SourceFiles(root, "*.props"))
-            .Concat(SourceFiles(root, "*.targets"));
+        var buildFiles = RepoFiles.Matching(root, "*.csproj")
+            .Concat(RepoFiles.Matching(root, "*.props"))
+            .Concat(RepoFiles.Matching(root, "*.targets"));
 
         var offenders = buildFiles
             .Where(path => AlwaysErrorRules.Any(rule => File.ReadAllText(path).Contains(rule, StringComparison.Ordinal)))
@@ -80,7 +78,7 @@ public partial class RepoRulesTests
     {
         var root = RepoRoot.Find();
 
-        var offenders = SourceFiles(root, "*.cs")
+        var offenders = RepoFiles.Matching(root, "*.cs")
             .Where(path => Rs0030Suppression().IsMatch(File.ReadAllText(path)))
             .Select(path => RelativePath(root, path))
             .Where(path => !Rs0030SuppressionAllowlist.Contains(path))
@@ -98,27 +96,6 @@ public partial class RepoRulesTests
         Assert.Matches(Rs0030Suppression(), "[SuppressMessage(\"ApiDesign\", \"" + rule + ":Do not use banned APIs\", Justification = \"x\")]");
         Assert.Matches(Rs0030Suppression(), "[assembly: SuppressMessage(\"ApiDesign\", \"" + rule + "\")]");
         Assert.DoesNotMatch(Rs0030Suppression(), "#pragma warning disable CA1031");
-    }
-
-    private static IEnumerable<string> SourceFiles(string root, string pattern)
-    {
-        var pending = new Stack<string>([root]);
-        while (pending.Count > 0)
-        {
-            var directory = pending.Pop();
-            foreach (var file in Directory.EnumerateFiles(directory, pattern))
-            {
-                yield return file;
-            }
-
-            foreach (var child in Directory.EnumerateDirectories(directory))
-            {
-                if (!SkippedDirectories.Contains(Path.GetFileName(child), StringComparer.Ordinal))
-                {
-                    pending.Push(child);
-                }
-            }
-        }
     }
 
     private static string RelativePath(string root, string path) =>

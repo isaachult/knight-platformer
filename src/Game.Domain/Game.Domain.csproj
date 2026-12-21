@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Game.Domain</RootNamespace>
+    <!-- Same list as game/Game.csproj: the game's export publishes this project for these. -->
+    <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
     <!-- Strictest analyzer set for the game rules; exclusions are justified in .editorconfig. -->
     <AnalysisMode>All</AnalysisMode>
   </PropertyGroup>

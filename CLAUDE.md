@@ -126,6 +126,9 @@ Full conventions come with #15. Until then:
 - Repo-rule tests (`tests/Game.Domain.Tests/RepoRules`) fail if another `.editorconfig` or a
   `.globalconfig` appears, if a ban or culture rule is set below error, or if a build file
   mentions those rule IDs (`NoWarn`/`WarningsNotAsErrors`).
+  They scan the files git would commit (tracked plus untracked-not-ignored, via `git ls-files`), so
+  ignored folders (a local NuGet cache, an SDK install) don't count. Without git they walk the tree
+  instead; on CI a git failure is an error, not a fallback.
 
 ## CI
 `.github/workflows/ci.yml` runs on every PR push, on every push to `main`, and by hand. Two jobs:
@@ -141,10 +144,34 @@ Full conventions come with #15. Until then:
 - A PR's result is for its merge with `main` at the time it ran; it doesn't re-run when `main` moves
   or when the PR is retargeted. After a stacked PR's parent merges, merge `main` into it once and
   push, so it is tested against `main`.
-- Actions are pinned to commit SHAs (tag in a comment). Upgrading Godot: update `GODOT_VERSION`,
-  `GODOT_ZIP` and `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) together with
-  `Godot.NET.Sdk` and `GodotSharp` in `tests/Game.Tests`, and check the binary name pattern
-  (`Godot_v*_mono_linux.x86_64`) still matches. The runner is pinned to `ubuntu-24.04`.
+- Actions are pinned to commit SHAs (tag in a comment). Both workflows get Godot from the shared
+  `.github/actions/setup-godot` action. Upgrading Godot: update `GODOT_VERSION`, `GODOT_ZIP` and
+  `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) in that action, together with
+  `Godot.NET.Sdk` and `GodotSharp` in `tests/Game.Tests`, and the template constants
+  (`GODOT_VERSION`, `TEMPLATES_DIR_NAME`, `TPZ`, `TPZ_SHA512`) in `tools/install_export_templates.py`.
+  Check the binary name pattern (`Godot_v*_mono_linux.x86_64`) still matches.
+  The runner is pinned to `ubuntu-24.04`.
+
+## Builds
+- One-time setup: install the Godot 4.8 **.NET export templates**: `python3 tools/install_export_templates.py`
+  (about 1 GB, checksum verified, cached in `~/.cache/knight-platformer/godot`; on Windows use `py`),
+  or the editor's Editor > Manage Export Templates. They go to `~/.local/share/godot/export_templates/4.8.stable.mono/`
+  (Windows: `%APPDATA%\Godot\export_templates\4.8.stable.mono\`).
+- Build: `python3 tools/build.py` (Windows: `py tools\build.py`). It runs `dotnet build`, imports the project and
+  exports both presets from `game/export_presets.cfg` into `build/windows/` and `build/linux/` (gitignored),
+  logs in `build/logs/`. Flags: `--preset windows|linux|all`, `--debug`, `--skip-build`, `--archive`
+  (`build/knight-platformer-windows.zip`, `build/knight-platformer-linux.tar.gz`), `--smoke` (runs the Linux
+  export headless for 60 frames and requires `main scene ready`), `--check` (prerequisites only; exit 2 when
+  Godot or templates are missing), `--godot PATH` (else `$GODOT`, else `godot` on PATH).
+- A Linux build copied through a Windows zip loses its executable bit: `chmod +x knight-platformer.x86_64`.
+- The Windows exe has no custom icon or version info (`application/modify_resources=false`: that needs `rcedit`,
+  which Linux lacks).
+- Export configurations (anything but `Debug`) use `game/packages.export.lock.json`, because Godot.NET.Sdk adds
+  `GodotSharpEditor` only in `Debug`. After changing packages, run `dotnet restore game/Game.csproj -p:Configuration=ExportRelease`, then `dotnet restore`, and commit
+  both lock files. `RuntimeIdentifiers` in `game/Game.csproj` and `Game.Domain.csproj` list the export platforms.
+- CI: `.github/workflows/build.yml` ("Builds") runs only by hand (Actions > Builds > Run workflow, or
+  `gh workflow run build.yml --ref <branch>`), for example for a POC build. It runs `tools/build.py --archive --smoke` and uploads `knight-platformer-windows-<sha>` and
+  `knight-platformer-linux-<sha>` (kept 14 days). The Windows build is exported but not run in CI.
 
 ## Done means
 `dotnet build` has 0 warnings, `dotnet format --verify-no-changes` passes, `dotnet test` passes,

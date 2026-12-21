@@ -1,0 +1,89 @@
+# Exports the game for Windows and Linux (tools/build.py) and uploads the builds as artifacts.
+# Run by hand only (Actions > Builds > Run workflow, or `gh workflow run build.yml --ref <branch>`),
+# e.g. for a POC build. Separate from ci.yml because it needs the ~1 GB export templates.
+# Actions are pinned to full commit SHAs (tag in the comment).
+name: Builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+
+jobs:
+  build:
+    name: Export Windows and Linux builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json', '**/packages.export.lock.json', 'global.json') }}
+
+      - name: Set up Godot
+        uses: ./.github/actions/setup-godot
+
+      # The .tpz (about 1 GB) is cached; the installer checks its SHA512 on every run.
+      - name: Cache export templates download
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/godot-templates
+          key: godot-templates-${{ hashFiles('tools/install_export_templates.py') }}
+
+      - name: Install export templates
+        run: python3 tools/install_export_templates.py --download-dir "$RUNNER_TEMP/godot-templates"
+
+      - name: Restore (locked)
+        run: dotnet restore --locked-mode
+
+      # Builds, imports, exports both platforms, runs the Linux export headless, archives the builds.
+      - name: Build
+        run: python3 tools/build.py --archive --smoke
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-logs-${{ github.sha }}
+          path: build/logs
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: knight-platformer-windows-${{ github.sha }}
+          path: build/knight-platformer-windows.zip
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload Linux build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: knight-platformer-linux-${{ github.sha }}
+          path: build/knight-platformer-linux.tar.gz
+          retention-days: 14
+          if-no-files-found: error
