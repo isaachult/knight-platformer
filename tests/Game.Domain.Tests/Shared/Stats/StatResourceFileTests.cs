@@ -19,26 +19,94 @@ public class StatResourceFileTests
         Assert.NotEmpty(files);
         foreach (var file in files)
         {
-            var name = Path.GetFileName(file);
-            var properties = ReadResource(file, out var scriptClass);
-
-            Assert.True(scriptClass == "StatResource", $"{name}: script_class must be StatResource, found '{scriptClass}'.");
-            Assert.True(StatId.TryParse(properties.GetValueOrDefault("Id"), out var id), $"{name}: Id must be a stat ID.");
-            Assert.Equal(Path.GetFileNameWithoutExtension(file), id.Key.Name);
-            var unknown = properties.Keys.Except(["Id", "DefaultValue", "Min", "Max"], StringComparer.Ordinal).ToList();
-            Assert.True(unknown.Count == 0, $"{name}: unknown keys {string.Join(", ", unknown)}.");
-
-            // Godot leaves out zero values, so a missing line means 0.
-            var created = StatDefinition.TryCreate(id, Number(properties, "DefaultValue"), Number(properties, "Min"), Number(properties, "Max"), out _, out var problems);
-            Assert.True(created, $"{name}: {string.Join(" ", problems)}");
+            var problem = Check(Path.GetFileName(file), File.ReadLines(file));
+            Assert.True(problem is null, problem);
         }
+    }
+
+    [Fact]
+    public void Editor_written_bookkeeping_keys_are_accepted()
+    {
+        string[] lines =
+        [
+            "[gd_resource type=\"Resource\" script_class=\"StatResource\" format=3]",
+            "[ext_resource type=\"Script\" path=\"res://definitions/stats/StatResource.cs\" id=\"1_x\"]",
+            "[resource]",
+            "resource_local_to_scene = false",
+            "resource_name = \"x\"",
+            "script = ExtResource(\"1_x\")",
+            "Id = \"stat.x\"",
+            "Max = 5.0",
+            "metadata/_custom_type_script = \"uid://abc\"",
+        ];
+
+        Assert.Null(Check("x.tres", lines));
+    }
+
+    [Theory]
+    [InlineData("Max = inf")]
+    [InlineData("Max = nan")]
+    public void Non_finite_numbers_fail_with_the_file_name(string line)
+    {
+        string[] lines = ["[gd_resource type=\"Resource\" script_class=\"StatResource\" format=3]", "[resource]", "Id = \"stat.x\"", line];
+
+        var problem = Check("x.tres", lines);
+
+        Assert.NotNull(problem);
+        Assert.StartsWith("x.tres:", problem, StringComparison.Ordinal);
+    }
+
+    // Null when the file is a valid stat; else a message starting with the file name.
+    private static string? Check(string name, IEnumerable<string> lines)
+    {
+        var properties = ReadResource(lines, out var scriptClass);
+        if (scriptClass != "StatResource")
+        {
+            return $"{name}: script_class must be StatResource, found '{scriptClass}'.";
+        }
+
+        if (!StatId.TryParse(properties.GetValueOrDefault("Id"), out var id))
+        {
+            return $"{name}: Id must be a stat ID.";
+        }
+
+        if (!string.Equals(Path.GetFileNameWithoutExtension(name), id.Key.Name, StringComparison.Ordinal))
+        {
+            return $"{name}: the file name must match the ID's name '{id.Key.Name}'.";
+        }
+
+        // The editor adds bookkeeping keys (metadata/..., resource_name, ...); they aren't stat data.
+        var unknown = properties.Keys
+            .Where(key => !key.StartsWith("metadata/", StringComparison.Ordinal) && !key.StartsWith("resource_", StringComparison.Ordinal))
+            .Except(["Id", "DefaultValue", "Min", "Max"], StringComparer.Ordinal)
+            .ToList();
+        if (unknown.Count > 0)
+        {
+            return $"{name}: unknown keys {string.Join(", ", unknown)}.";
+        }
+
+        // Godot leaves out zero values, so a missing line means 0.
+        var numbers = new float[3];
+        string[] keys = ["DefaultValue", "Min", "Max"];
+        for (var index = 0; index < keys.Length; index++)
+        {
+            if (properties.TryGetValue(keys[index], out var text)
+                && !(float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[index]) && float.IsFinite(numbers[index])))
+            {
+                return $"{name}: {keys[index]} = {text} is not a finite number.";
+            }
+        }
+
+        return StatDefinition.TryCreate(id, numbers[0], numbers[1], numbers[2], out _, out var problems)
+            ? null
+            : $"{name}: {string.Join(" ", problems)}";
     }
 
     [Fact]
     public void Every_core_stat_has_a_file()
     {
         var ids = Directory.GetFiles(StatsFolder, "*.tres")
-            .Select(file => ReadResource(file, out _).GetValueOrDefault("Id"))
+            .Select(file => ReadResource(File.ReadLines(file), out _).GetValueOrDefault("Id"))
             .ToHashSet(StringComparer.Ordinal);
 
         foreach (var stat in CoreStats.All)
@@ -47,18 +115,13 @@ public class StatResourceFileTests
         }
     }
 
-    private static float Number(Dictionary<string, string> properties, string key) =>
-        properties.TryGetValue(key, out var text)
-            ? float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture)
-            : 0f;
-
     // "Name = value" lines of the [resource] section (strings unquoted); script_class from the header.
-    private static Dictionary<string, string> ReadResource(string path, out string scriptClass)
+    private static Dictionary<string, string> ReadResource(IEnumerable<string> lines, out string scriptClass)
     {
         scriptClass = "";
         var properties = new Dictionary<string, string>(StringComparer.Ordinal);
         var inResource = false;
-        foreach (var line in File.ReadLines(path))
+        foreach (var line in lines)
         {
             if (line.StartsWith("[gd_resource", StringComparison.Ordinal))
             {
