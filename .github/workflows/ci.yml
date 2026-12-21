@@ -29,8 +29,9 @@ env:
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
-  # NuGet packages stay in the default ~/.nuget/packages, outside the checkout: the repo-rule tests
-  # scan the whole repository tree and would trip over the packages' own .editorconfig files.
+  # NuGet packages stay in the default ~/.nuget/packages, outside the checkout. The repo-rule tests
+  # scan only the files git would commit (git ls-files), so ignored folders are skipped, but keeping
+  # the cache outside the tree is still the safe default.
 
 jobs:
   dotnet:

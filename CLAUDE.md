@@ -110,6 +110,9 @@ Full conventions come with #15. Until then:
 - Repo-rule tests (`tests/Game.Domain.Tests/RepoRules`) fail if another `.editorconfig` or a
   `.globalconfig` appears, if a ban or culture rule is set below error, or if a build file
   mentions those rule IDs (`NoWarn`/`WarningsNotAsErrors`).
+  They scan the files git would commit (tracked plus untracked-not-ignored, via `git ls-files`), so
+  ignored folders (a local NuGet cache, an SDK install) don't count. Without git they walk the tree
+  instead; on CI a git failure is an error, not a fallback.
 
 ## CI
 `.github/workflows/ci.yml` runs on every PR push, on every push to `main`, and by hand. Two jobs:
