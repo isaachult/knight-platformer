@@ -108,6 +108,25 @@ Full conventions come with #15. Until then:
   `.globalconfig` appears, if a ban or culture rule is set below error, or if a build file
   mentions those rule IDs (`NoWarn`/`WarningsNotAsErrors`).
 
+## CI
+`.github/workflows/ci.yml` runs on every PR push, on every push to `main`, and by hand. Two jobs:
+- **dotnet:** `dotnet restore --locked-mode`, `dotnet build`, `dotnet format --verify-no-changes`,
+  `dotnet test`.
+- **godot:** downloads Godot 4.8 .NET (the zip's SHA512 is checked on every run, cache hit or not),
+  builds `game/Game.csproj`, imports the project and runs the main scene headless for 60 frames.
+  Godot exits 0 even on script errors and unhandled exceptions, so the job fails on error lines in
+  the log (`ERROR`, `SCRIPT ERROR`, `USER ERROR`, `Unhandled exception`, crash output), on a non-zero
+  exit (crashes; the workflow's shell has `pipefail`), and if `main scene ready` (printed by
+  `Main.cs`) is missing. Change that check if the main scene's start message changes. Warnings
+  don't fail the job.
+- A PR's result is for its merge with `main` at the time it ran; it doesn't re-run when `main` moves
+  or when the PR is retargeted. After a stacked PR's parent merges, merge `main` into it once and
+  push, so it is tested against `main`.
+- Actions are pinned to commit SHAs (tag in a comment). Upgrading Godot: update `GODOT_VERSION`,
+  `GODOT_ZIP` and `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) together with
+  `Godot.NET.Sdk`, and check the binary name pattern (`Godot_v*_mono_linux.x86_64`) still matches.
+  The runner is pinned to `ubuntu-24.04`.
+
 ## Done means
 `dotnet build` has 0 warnings, `dotnet format --verify-no-changes` passes, `dotnet test` passes,
 and the headless Godot run starts the main scene without errors.
