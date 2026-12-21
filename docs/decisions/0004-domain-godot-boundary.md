@@ -20,7 +20,7 @@ and for time, randomness and math types.
   Resource class (`WeaponResource : Resource`, `[GlobalClass]`) in `game/definitions/weapons/`.
 - The mapping is a `ToDefinition()` method on the Resource class. A separate `IContentMapper` class is
   optional, for types where mapping is large. Mapping also registers presentation assets (scene,
-  sprite, sounds) under the same ID in a Godot-side `PresentationCatalog`.
+  model, sounds) under the same ID in a Godot-side `PresentationCatalog`.
 - Domain records hold only plain data and other content IDs, never Godot types.
 - Every ID read from content, saves or settings goes through `ContentId<T>.TryParse` (or
   `ContentKey.TryParse` for mixed-type references). Failure makes the content item invalid (or the save
