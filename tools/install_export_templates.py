@@ -6,7 +6,7 @@ Windows and Linux x86_64 release/debug templates into Godot's export template fo
 Python standard library only. Works on Windows, Linux and macOS.
 
 When upgrading Godot, update the constants below together with GODOT_VERSION in
-.github/workflows/ci.yml and build.yml.
+.github/actions/setup-godot/action.yml.
 """
 
 import argparse

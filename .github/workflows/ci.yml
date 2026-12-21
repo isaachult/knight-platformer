@@ -75,11 +75,6 @@ jobs:
     name: Godot headless smoke run
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      GODOT_VERSION: "4.8-stable"
-      GODOT_ZIP: Godot_v4.8-stable_mono_linux_x86_64.zip
-      # From https://github.com/godotengine/godot-builds/releases/download/4.8-stable/SHA512-SUMS.txt
-      GODOT_SHA512: 1f1c74707951bb597000bdeaabf5b2ce3df30db558abb5c6a8acd626893bd2cce17b53bca544e1f5ef7431e24670195220e77c236cf4c6eb84e07b0dd337ca6c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,33 +90,8 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json', 'global.json') }}
 
-      # The zip is cached (not the unpacked editor) so its checksum is checked on every run.
-      - name: Cache Godot download
-        id: godot-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/godot-zip
-          key: godot-zip-${{ env.GODOT_VERSION }}-mono-linux-${{ env.GODOT_SHA512 }}
-
-      - name: Download Godot
-        if: steps.godot-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p "$RUNNER_TEMP/godot-zip"
-          curl -sSfL -o "$RUNNER_TEMP/godot-zip/$GODOT_ZIP" \
-            "https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION/$GODOT_ZIP"
-
-      - name: Verify and unpack Godot, put it on PATH
-        run: |
-          cd "$RUNNER_TEMP/godot-zip"
-          echo "$GODOT_SHA512  $GODOT_ZIP" | sha512sum --check --strict
-          mkdir -p "$RUNNER_TEMP/godot"
-          unzip -q "$GODOT_ZIP" -d "$RUNNER_TEMP/godot"
-          bin=$(find "$RUNNER_TEMP/godot" -maxdepth 2 -type f -name 'Godot_v*_mono_linux.x86_64')
-          test -n "$bin"
-          chmod +x "$bin"
-          mkdir -p "$RUNNER_TEMP/bin"
-          ln -sf "$bin" "$RUNNER_TEMP/bin/godot"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Set up Godot
+        uses: ./.github/actions/setup-godot
 
       - name: Build the game assembly
         run: |

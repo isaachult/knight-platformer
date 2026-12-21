@@ -144,12 +144,12 @@ Full conventions come with #15. Until then:
 - A PR's result is for its merge with `main` at the time it ran; it doesn't re-run when `main` moves
   or when the PR is retargeted. After a stacked PR's parent merges, merge `main` into it once and
   push, so it is tested against `main`.
-- Actions are pinned to commit SHAs (tag in a comment). Upgrading Godot: update `GODOT_VERSION`,
-  `GODOT_ZIP` and `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) together with
-  `Godot.NET.Sdk` and `GodotSharp` in `tests/Game.Tests`, and check the binary name pattern
-  (`Godot_v*_mono_linux.x86_64`) still matches.
-  The same `GODOT_*` values are in `.github/workflows/build.yml`, and the template constants
+- Actions are pinned to commit SHAs (tag in a comment). Both workflows get Godot from the shared
+  `.github/actions/setup-godot` action. Upgrading Godot: update `GODOT_VERSION`, `GODOT_ZIP` and
+  `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) in that action, together with
+  `Godot.NET.Sdk` and `GodotSharp` in `tests/Game.Tests`, and the template constants
   (`GODOT_VERSION`, `TEMPLATES_DIR_NAME`, `TPZ`, `TPZ_SHA512`) in `tools/install_export_templates.py`.
+  Check the binary name pattern (`Godot_v*_mono_linux.x86_64`) still matches.
   The runner is pinned to `ubuntu-24.04`.
 
 ## Builds
