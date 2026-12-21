@@ -13,8 +13,14 @@ internal static class RepoFiles
 {
     private static readonly string[] SkippedDirectories = [".git", "bin", "obj", ".godot", "TestResults"];
 
+    // One listing per root, so a test run starts `git ls-files` once.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<string>> Cache = new(StringComparer.Ordinal);
+
     /// <summary>Repo-relative paths with '/' separators, sorted ordinally.</summary>
-    public static IReadOnlyList<string> List(string root)
+    public static IReadOnlyList<string> List(string root) =>
+        Cache.GetOrAdd(root, key => List(key, string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.Ordinal)));
+
+    internal static IReadOnlyList<string> List(string root, bool onCi)
     {
         var listed = TryGitLsFiles(root);
         if (listed is not null)
@@ -22,7 +28,7 @@ internal static class RepoFiles
             return listed;
         }
 
-        if (string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.Ordinal))
+        if (onCi)
         {
             throw new InvalidOperationException("git ls-files failed on CI; the repo-rule tests need git there.");
         }
@@ -60,9 +66,9 @@ internal static class RepoFiles
                 return null;
             }
 
-            // Read stderr on a task so a full stderr pipe can't block while stdout is read.
+            // Read both pipes on tasks so neither can fill and block, and so the timeout below applies.
             var errors = process.StandardError.ReadToEndAsync();
-            var output = process.StandardOutput.ReadToEnd();
+            var outputTask = process.StandardOutput.ReadToEndAsync();
             if (!process.WaitForExit(TimeSpan.FromSeconds(30)))
             {
                 process.Kill(entireProcessTree: true);
@@ -70,6 +76,7 @@ internal static class RepoFiles
             }
 
             errors.GetAwaiter().GetResult();
+            var output = outputTask.GetAwaiter().GetResult();
             if (process.ExitCode != 0)
             {
                 return null;

@@ -49,7 +49,7 @@ public class RepoFilesTests
     }
 
     [Fact]
-    public void Walk_is_used_outside_a_git_repository()
+    public void Walk_skips_build_folders()
     {
         var dir = NewTempDirectory();
         try
@@ -59,6 +59,38 @@ public class RepoFilesTests
             Write(dir, "obj/skipped.cs", "x");
 
             Assert.Equal(["a/.editorconfig"], RepoFiles.Walk(dir));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void List_falls_back_to_a_walk_outside_git_when_not_on_ci()
+    {
+        var dir = NewTempDirectory();
+        try
+        {
+            Write(dir, "a/.editorconfig", "x");
+
+            Assert.Equal(["a/.editorconfig"], RepoFiles.List(dir, onCi: false));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void List_throws_outside_git_on_ci()
+    {
+        var dir = NewTempDirectory();
+        try
+        {
+            Write(dir, "a/.editorconfig", "x");
+
+            Assert.Throws<InvalidOperationException>(() => RepoFiles.List(dir, onCi: true));
         }
         finally
         {
@@ -77,6 +109,12 @@ public class RepoFilesTests
         }
         finally
         {
+            // Git for Windows makes .git/objects read-only, which blocks the delete.
+            foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+
             Directory.Delete(dir, recursive: true);
         }
     }
