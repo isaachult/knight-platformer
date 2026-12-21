@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Game.Adapters;
 using Game.Definitions;
@@ -18,13 +19,14 @@ public partial class GameRoot : Node
 
     private SceneRouter? _router;
     private EventBus? _bus;
+    private string[]? _startupErrors;
 
     /// <summary>
     /// The services, once content loaded. The <see cref="SceneRouter"/> hands them to each scene
     /// through <see cref="ISceneRoot.Bind"/>; this is only a fallback for a scene run on its own (F6)
     /// or code that can't be handed them. Prefer passing <see cref="App.Services"/> explicitly.
-    /// Null when startup was refused (invalid content): <c>Quit</c> only takes effect at the end of
-    /// the frame, so the main scene still loads. Scenes must check for null before using it.
+    /// Null when startup was refused (invalid content): the router then opens the error screen instead
+    /// of a game scene. Scenes must check for null before using it.
     /// </summary>
     public static Services? Services { get; private set; }
 
@@ -37,6 +39,7 @@ public partial class GameRoot : Node
         CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 
         var log = new GodotGameLog();
+        var errorLines = new List<string>();
         var result = ContentLoader.Load(ContentTypes.All);
         foreach (var issue in result.Issues)
         {
@@ -44,6 +47,7 @@ public partial class GameRoot : Node
             if (issue.Severity == ContentIssueSeverity.Error)
             {
                 log.Error(text);
+                errorLines.Add(text);
             }
             else
             {
@@ -61,10 +65,8 @@ public partial class GameRoot : Node
 
         if (result.Content is null || (OS.IsDebugBuild() && result.HasErrors))
         {
-            // TODO(#135): show an error scene instead of quitting. Until then Services stays null and the
-            // main scene still loads for the rest of this frame, so it must check Services before use.
             log.Error("Content is invalid; refusing to start. Fix the errors above.");
-            GetTree().Quit(1);
+            _startupErrors = [.. errorLines];
             return;
         }
 
@@ -77,11 +79,21 @@ public partial class GameRoot : Node
     {
         if (Services is null || _bus is null)
         {
+            // Startup was refused (or this is a --validate-content run, which has nothing to open).
+            // The boot scene stays until the router swaps in the error screen.
+            if (_startupErrors is not null)
+            {
+                _router = new SceneRouter();
+                AddChild(_router);
+                _router.ShowError(_startupErrors);
+            }
+
             return;
         }
 
         _router = new SceneRouter();
         AddChild(_router);
+
         _router.Start(Services, _bus);
         // CurrentScene isn't set yet while an autoload's _Ready runs.
         Callable.From(StartFirstScene).CallDeferred();
