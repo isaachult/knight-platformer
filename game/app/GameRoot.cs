@@ -1,0 +1,65 @@
+using System;
+using System.Globalization;
+using Game.Adapters;
+using Game.Definitions;
+using Game.Domain.Content;
+using Godot;
+
+namespace Game.App;
+
+/// <summary>
+/// The game's one autoload and composition root: loads and validates content, then builds the
+/// services. With <c>-- --validate-content</c> it only reports and quits (exit code 1 on errors).
+/// </summary>
+public partial class GameRoot : Node
+{
+    private const string ValidateFlag = "--validate-content";
+
+    /// <summary>
+    /// The services, once content loaded. A fallback for code that can't be handed them (for
+    /// example a scene's <c>_Ready</c>); prefer passing <see cref="App.Services"/> explicitly.
+    /// </summary>
+    public static Services? Services { get; private set; }
+
+    public override void _EnterTree()
+    {
+        // Content and logs must not depend on the player's locale.
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+        CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+
+        var log = new GodotGameLog();
+        var result = ContentLoader.Load(ContentTypes.All);
+        foreach (var issue in result.Issues)
+        {
+            var text = string.Create(CultureInfo.InvariantCulture, $"{issue.Source}: {issue.Message}");
+            if (issue.Severity == ContentIssueSeverity.Error)
+            {
+                log.Error(text);
+            }
+            else
+            {
+                log.Warning(text);
+            }
+        }
+
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), ValidateFlag) >= 0)
+        {
+            var count = result.Content?.Registry.Count ?? 0;
+            GD.Print(string.Create(CultureInfo.InvariantCulture, $"content: {count} items, {result.ErrorCount} errors, {result.WarningCount} warnings"));
+            GetTree().Quit(result.ErrorCount > 0 ? 1 : 0);
+            return;
+        }
+
+        if (result.Content is null || (OS.IsDebugBuild() && result.HasErrors))
+        {
+            // TODO(#135): show an error scene instead of quitting.
+            log.Error("Content is invalid; refusing to start. Fix the errors above.");
+            GetTree().Quit(1);
+            return;
+        }
+
+        Services = new Services(result.Content.Config, result.Content.Registry, log);
+    }
+}

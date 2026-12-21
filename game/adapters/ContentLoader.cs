@@ -51,11 +51,7 @@ public static class ContentLoader
         builder.AddFolder(folder);
 
         var directory = $"{ContentRoot}/{folder.Name}";
-        if (!DirAccess.DirExistsAbsolute(directory))
-        {
-            return;
-        }
-
+        // A missing folder lists as empty (Godot logs nothing).
         var names = new List<string>();
         foreach (var name in ResourceLoader.ListDirectory(directory))
         {
