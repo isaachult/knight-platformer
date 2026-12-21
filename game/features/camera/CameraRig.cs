@@ -12,7 +12,8 @@ namespace Game.Features.Camera;
 /// <remarks>
 /// Not a <c>[Tool]</c> script: in the editor, loading a tool script whose exported resource type is
 /// a C# class logs an InvalidCastException during import, which CI treats as a failure. So the
-/// placement only happens when the game runs.
+/// placement only happens when the game runs. The pose saved on the scene's Camera3D is only an
+/// editor preview of the placeholder settings (rig at the origin); <c>_Ready</c> overwrites it.
 /// </remarks>
 public partial class CameraRig : Node3D
 {

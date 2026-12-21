@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://bdqbrldcfaegi"]
 
-[ext_resource type="Script" path="res://scripts/Main.cs" id="1_main"]
-[ext_resource type="Script" path="res://features/camera/CameraRig.cs" id="2_rig"]
-[ext_resource type="Resource" path="res://content/camera/camera_settings.tres" id="3_cam"]
+[ext_resource type="Script" uid="uid://dammghdqt7ool" path="res://scripts/Main.cs" id="1_main"]
+[ext_resource type="Script" uid="uid://crkqf67f1ynrq" path="res://features/camera/CameraRig.cs" id="2_rig"]
+[ext_resource type="Resource" uid="uid://ceabft72eql27" path="res://content/camera/camera_settings.tres" id="3_cam"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -46,73 +46,76 @@ material = SubResource("Material_player")
 radius = 0.3
 height = 1.0
 
-[node name="Main" type="Node3D"]
+[node name="Main" type="Node3D" unique_id=1128656399]
 script = ExtResource("1_main")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=17669310]
 environment = SubResource("Environment_main")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=595615894]
 transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 10, 0)
 shadow_enabled = true
 
-[node name="Arena" type="Node3D" parent="."]
+[node name="Arena" type="Node3D" parent="." unique_id=555772105]
 
-[node name="Floor" type="StaticBody3D" parent="Arena"]
+[node name="Floor" type="StaticBody3D" parent="Arena" unique_id=2093578425]
 
-[node name="Mesh" type="MeshInstance3D" parent="Arena/Floor"]
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Floor" unique_id=1090870735]
 mesh = SubResource("Mesh_floor")
 
-[node name="Shape" type="CollisionShape3D" parent="Arena/Floor"]
+[node name="Shape" type="CollisionShape3D" parent="Arena/Floor" unique_id=146654311]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 shape = SubResource("Shape_floor")
 
-[node name="WallNorth" type="StaticBody3D" parent="Arena"]
+[node name="WallNorth" type="StaticBody3D" parent="Arena" unique_id=910700051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -7.5)
 
-[node name="Mesh" type="MeshInstance3D" parent="Arena/WallNorth"]
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallNorth" unique_id=1486510975]
 mesh = SubResource("Mesh_wall_long")
 
-[node name="Shape" type="CollisionShape3D" parent="Arena/WallNorth"]
+[node name="Shape" type="CollisionShape3D" parent="Arena/WallNorth" unique_id=1397767395]
 shape = SubResource("Shape_wall_long")
 
-[node name="WallSouth" type="StaticBody3D" parent="Arena"]
+[node name="WallSouth" type="StaticBody3D" parent="Arena" unique_id=884712723]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 7.5)
 
-[node name="Mesh" type="MeshInstance3D" parent="Arena/WallSouth"]
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallSouth" unique_id=1478460638]
 mesh = SubResource("Mesh_wall_long")
 
-[node name="Shape" type="CollisionShape3D" parent="Arena/WallSouth"]
+[node name="Shape" type="CollisionShape3D" parent="Arena/WallSouth" unique_id=938775416]
 shape = SubResource("Shape_wall_long")
 
-[node name="WallWest" type="StaticBody3D" parent="Arena"]
+[node name="WallWest" type="StaticBody3D" parent="Arena" unique_id=759756793]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.75, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Arena/WallWest"]
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallWest" unique_id=582756026]
 mesh = SubResource("Mesh_wall_short")
 
-[node name="Shape" type="CollisionShape3D" parent="Arena/WallWest"]
+[node name="Shape" type="CollisionShape3D" parent="Arena/WallWest" unique_id=1205601781]
 shape = SubResource("Shape_wall_short")
 
-[node name="WallEast" type="StaticBody3D" parent="Arena"]
+[node name="WallEast" type="StaticBody3D" parent="Arena" unique_id=1375465025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0.75, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Arena/WallEast"]
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallEast" unique_id=944601101]
 mesh = SubResource("Mesh_wall_short")
 
-[node name="Shape" type="CollisionShape3D" parent="Arena/WallEast"]
+[node name="Shape" type="CollisionShape3D" parent="Arena/WallEast" unique_id=919460137]
 shape = SubResource("Shape_wall_short")
 
-[node name="Player" type="Node3D" parent="."]
+[node name="Player" type="Node3D" parent="." unique_id=1711209761]
 
-[node name="Body" type="MeshInstance3D" parent="Player"]
+[node name="Body" type="MeshInstance3D" parent="Player" unique_id=924079444]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("Mesh_player")
 
-[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("Target")]
+[node name="CameraRig" type="Node3D" parent="." unique_id=492195411 node_paths=PackedStringArray("Target")]
 script = ExtResource("2_rig")
 Settings = ExtResource("3_cam")
 Target = NodePath("../Player")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=2121788280]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 0.573576, 0.819152, 0, -0.819152, 0.573576, 0, 14.744737, 10.324376)
 current = true
+fov = 30.0

@@ -84,7 +84,8 @@ Full conventions come with #15. Until then:
     `PlaneVectors` (`game/adapters/`); never convert by hand.
   - Jolt for 3D physics, 60 Hz physics, 3D physics interpolation on, vsync left at its default (on).
   - Move bodies in `_PhysicsProcess`. Call `ResetPhysicsInterpolation()` after a teleport. Visual
-    followers (camera, effects) read `GetGlobalTransformInterpolated()`.
+    followers (camera, effects) set physics interpolation mode Off, move in `_Process` and read the
+    target's `GetGlobalTransformInterpolated()`.
   - Camera numbers (projection, pitch, distance, FOV, size) live in
     `game/content/camera/camera_settings.tres`, not in code.
 - Style lives in `.editorconfig`: file-scoped namespaces, braces always, `_camelCase` private
@@ -142,8 +143,8 @@ Full conventions come with #15. Until then:
   push, so it is tested against `main`.
 - Actions are pinned to commit SHAs (tag in a comment). Upgrading Godot: update `GODOT_VERSION`,
   `GODOT_ZIP` and `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) together with
-  `Godot.NET.Sdk` and `GodotSharp` in `tests/Game.Tests`, and check the binary name pattern (`Godot_v*_mono_linux.x86_64`) still matches.
-  The runner is pinned to `ubuntu-24.04`.
+  `Godot.NET.Sdk` and `GodotSharp` in `tests/Game.Tests`, and check the binary name pattern
+  (`Godot_v*_mono_linux.x86_64`) still matches. The runner is pinned to `ubuntu-24.04`.
 
 ## Done means
 `dotnet build` has 0 warnings, `dotnet format --verify-no-changes` passes, `dotnet test` passes,
