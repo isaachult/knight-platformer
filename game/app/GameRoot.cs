@@ -3,6 +3,7 @@ using System.Globalization;
 using Game.Adapters;
 using Game.Definitions;
 using Game.Domain.Content;
+using Game.Domain.Shared.Events;
 using Godot;
 
 namespace Game.App;
@@ -15,9 +16,13 @@ public partial class GameRoot : Node
 {
     private const string ValidateFlag = "--validate-content";
 
+    private SceneRouter? _router;
+    private EventBus? _bus;
+
     /// <summary>
-    /// The services, once content loaded. A fallback for code that can't be handed them (for
-    /// example a scene's <c>_Ready</c>); prefer passing <see cref="App.Services"/> explicitly.
+    /// The services, once content loaded. The <see cref="SceneRouter"/> hands them to each scene
+    /// through <see cref="ISceneRoot.Bind"/>; this is only a fallback for a scene run on its own (F6)
+    /// or code that can't be handed them. Prefer passing <see cref="App.Services"/> explicitly.
     /// Null when startup was refused (invalid content): <c>Quit</c> only takes effect at the end of
     /// the frame, so the main scene still loads. Scenes must check for null before using it.
     /// </summary>
@@ -63,6 +68,31 @@ public partial class GameRoot : Node
             return;
         }
 
-        Services = new Services(result.Content.Config, result.Content.Registry, log);
+        var isDebug = OS.IsDebugBuild();
+        _bus = new EventBus(new EventBusOptions { IsDebug = isDebug, MaxEventsPerDrain = result.Content.Config.MaxEventsPerDrain }, log);
+        Services = new Services(result.Content.Config, result.Content.Registry, log, _bus, isDebug);
+    }
+
+    public override void _Ready()
+    {
+        if (Services is null || _bus is null)
+        {
+            return;
+        }
+
+        _router = new SceneRouter();
+        AddChild(_router);
+        _router.Start(Services, _bus);
+        // CurrentScene isn't set yet while an autoload's _Ready runs.
+        Callable.From(StartFirstScene).CallDeferred();
+    }
+
+    private void StartFirstScene()
+    {
+        // Only from the boot scene: running another scene directly (F6) must not be replaced.
+        if (GetTree().CurrentScene?.SceneFilePath == Scenes.Boot)
+        {
+            _router!.GoTo(Scenes.Sandbox);
+        }
     }
 }

@@ -1,5 +1,6 @@
 using Game.Domain.Content;
 using Game.Domain.Shared.Config;
+using Game.Domain.Shared.Events;
 using Game.Domain.Shared.Logging;
 
 namespace Game.App;
@@ -8,4 +9,6 @@ namespace Game.App;
 /// <param name="Config">The validated global config.</param>
 /// <param name="Content">All valid content.</param>
 /// <param name="Log">The domain log port.</param>
-public sealed record Services(GameConfig Config, ContentRegistry Content, IGameLog Log);
+/// <param name="Events">The event bus.</param>
+/// <param name="IsDebug">Whether this is a debug build (extra checks and logging).</param>
+public sealed record Services(GameConfig Config, ContentRegistry Content, IGameLog Log, IEventBus Events, bool IsDebug);

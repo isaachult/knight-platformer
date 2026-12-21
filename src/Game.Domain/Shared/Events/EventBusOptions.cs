@@ -4,7 +4,7 @@ namespace Game.Domain.Shared.Events;
 public sealed record EventBusOptions
 {
     /// <summary>Default cap on events delivered in one drain.</summary>
-    // TODO(#20): take the default from GameConfig.MaxEventsPerDrain once config exists.
+    // GameRoot passes GameConfig.MaxEventsPerDrain; this default is for tests and other callers.
     public const int DefaultMaxEventsPerDrain = 1000;
 
     /// <summary>
