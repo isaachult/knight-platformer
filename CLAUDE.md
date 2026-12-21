@@ -131,7 +131,30 @@ Full conventions come with #15. Until then:
 - Actions are pinned to commit SHAs (tag in a comment). Upgrading Godot: update `GODOT_VERSION`,
   `GODOT_ZIP` and `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) together with
   `Godot.NET.Sdk`, and check the binary name pattern (`Godot_v*_mono_linux.x86_64`) still matches.
+  The same `GODOT_*` values are in `.github/workflows/build.yml`, and the template constants
+  (`GODOT_VERSION`, `TEMPLATES_DIR_NAME`, `TPZ`, `TPZ_SHA512`) in `tools/install_export_templates.py`.
   The runner is pinned to `ubuntu-24.04`.
+
+## Builds
+- One-time setup: install the Godot 4.8 **.NET export templates**: `python3 tools/install_export_templates.py`
+  (about 1 GB, checksum verified, cached in `~/.cache/knight-platformer/godot`; on Windows use `py`),
+  or the editor's Editor > Manage Export Templates. They go to `~/.local/share/godot/export_templates/4.8.stable.mono/`
+  (Windows: `%APPDATA%\Godot\export_templates\4.8.stable.mono\`).
+- Build: `python3 tools/build.py` (Windows: `py tools\build.py`). It runs `dotnet build`, imports the project and
+  exports both presets from `game/export_presets.cfg` into `build/windows/` and `build/linux/` (gitignored),
+  logs in `build/logs/`. Flags: `--preset windows|linux|all`, `--debug`, `--skip-build`, `--archive`
+  (`build/knight-platformer-windows.zip`, `build/knight-platformer-linux.tar.gz`), `--smoke` (runs the Linux
+  export headless for 60 frames and requires `main scene ready`), `--check` (prerequisites only; exit 2 when
+  Godot or templates are missing), `--godot PATH` (else `$GODOT`, else `godot` on PATH).
+- A Linux build copied through a Windows zip loses its executable bit: `chmod +x knight-platformer.x86_64`.
+- The Windows exe has no custom icon or version info (`application/modify_resources=false`: that needs `rcedit`,
+  which Linux lacks).
+- Export configurations (anything but `Debug`) use `game/packages.export.lock.json`, because Godot.NET.Sdk adds
+  `GodotSharpEditor` only in `Debug`. After changing packages, run `dotnet restore` and an export, and commit
+  both lock files. `RuntimeIdentifiers` in `game/Game.csproj` and `Game.Domain.csproj` list the export platforms.
+- CI: `.github/workflows/build.yml` ("Builds") runs on pushes to `main`, by hand, and on PRs that touch the export
+  setup. It runs `tools/build.py --archive --smoke` and uploads `knight-platformer-windows-<sha>` and
+  `knight-platformer-linux-<sha>` (kept 14 days). The Windows build is exported but not run in CI.
 
 ## Done means
 `dotnet build` has 0 warnings, `dotnet format --verify-no-changes` passes, `dotnet test` passes,
