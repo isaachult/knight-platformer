@@ -26,7 +26,11 @@ Run `dotnet` from the repo root and Godot against `game/`.
 - Run: `godot --path game` (or open `game/` in the Godot editor and press F5).
   Headless smoke run: `godot --headless --path game --quit-after 60`.
   Build from Godot: `godot --headless --path game --build-solutions --quit`.
-- Test: `dotnet test` (xunit.v3 on Microsoft.Testing.Platform, opted in via `global.json`).
+- Test: `dotnet test` runs both test projects (xunit.v3 on Microsoft.Testing.Platform, opted in via
+  `global.json`). `tests/Game.Domain.Tests` tests the domain; `tests/Game.Tests` tests Godot-side plain
+  code by linking files in (`<Compile Include=... Link=...>`, no reference to `game/Game.csproj`).
+  Only engine-object-free files may be linked there: Godot value types (`Vector3`, `Mathf`) work
+  in plain xUnit, nodes and resources don't.
 - Lint: `dotnet build` (analyzers and code style run in the build). Any warning or error fails the
   build; suggestions only show in the IDE. IDE0005 reports a whole block of unused usings at (1,1).
   Builds from the Godot editor (Play) or Visual Studio keep IDE style findings as warnings so they
@@ -37,8 +41,11 @@ Run `dotnet` from the repo root and Godot against `game/`.
 ```
 Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet entry points
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/, scripts/
+game/adapters/            Domain <-> Godot conversions (PlaneVectors)
+game/features/            Scenes and nodes per feature (camera/ so far)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
+tests/Game.Tests/         xUnit tests for engine-object-free Godot-side files, linked in by file
 docs/                     design, architecture, decision records
 ```
 - Layout decided in `docs/decisions/0003-solution-layout.md`. The full target layout (`game/content/` data,
@@ -72,6 +79,14 @@ Full conventions come with #15. Until then:
 - Per-frame code (`Tick`, stat reads, enemy behaviour, projectiles, hit handling) doesn't allocate:
   no LINQ, capturing lambdas or new collections per tick; reuse buffers. Only the GC service calls
   `GC`. See architecture.md ("Performance") and decision 0011.
+- 3D and frame pacing (decision 0012):
+  - Y is up, 1 unit = 1 m, gameplay happens at y = 0. Domain (x, y) maps to Godot (x, 0, z) through
+    `PlaneVectors` (`game/adapters/`); never convert by hand.
+  - Jolt for 3D physics, 60 Hz physics, 3D physics interpolation on, vsync left at its default (on).
+  - Move bodies in `_PhysicsProcess`. Call `ResetPhysicsInterpolation()` after a teleport. Visual
+    followers (camera, effects) read `GetGlobalTransformInterpolated()`.
+  - Camera numbers (projection, pitch, distance, FOV, size) live in
+    `game/content/camera/camera_settings.tres`, not in code.
 - Style lives in `.editorconfig`: file-scoped namespaces, braces always, `_camelCase` private
   fields, PascalCase types/members/constants, `I`/`T` prefixes.
 
@@ -127,7 +142,7 @@ Full conventions come with #15. Until then:
   push, so it is tested against `main`.
 - Actions are pinned to commit SHAs (tag in a comment). Upgrading Godot: update `GODOT_VERSION`,
   `GODOT_ZIP` and `GODOT_SHA512` (from the release's `SHA512-SUMS.txt`) together with
-  `Godot.NET.Sdk`, and check the binary name pattern (`Godot_v*_mono_linux.x86_64`) still matches.
+  `Godot.NET.Sdk` and `GodotSharp` in `tests/Game.Tests`, and check the binary name pattern (`Godot_v*_mono_linux.x86_64`) still matches.
   The runner is pinned to `ubuntu-24.04`.
 
 ## Done means
