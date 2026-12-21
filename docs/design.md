@@ -15,7 +15,8 @@ build up until you can.
   dependency. *(Decided: [decision record 0001](decisions/0001-csharp-instead-of-gdscript.md), #102)*
 - 3D graphics with a fixed top-down camera; gameplay on a flat ground plane for now, height likely
   later. *(Decided: [decision record 0012](decisions/0012-3d-on-a-ground-plane.md), #132)*
-- Higher resolution than pixel art; the art style is *(Open, #130)*.
+- Higher resolution than pixel art. Art style *(Draft, #130)*: stylized, painterly 3D with toon-style
+  shading, in the spirit of Hades and Ship of Fools; readability of characters and attacks first.
 - Placeholder art (simple 3D shapes) until an art source is chosen. *(Decided)*
 
 ## Pillars *(Draft)*
