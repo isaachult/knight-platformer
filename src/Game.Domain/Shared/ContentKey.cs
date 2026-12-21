@@ -6,7 +6,6 @@ namespace Game.Domain.Shared;
 /// <c>_</c>, has no double or trailing underscore and is at most <see cref="MaxSegmentLength"/> characters. Used where a reference can point at any content type
 /// (modifier sources, saves, events). <c>default</c> is invalid. Compares ordinally.
 /// </summary>
-// TODO(#19): ContentId<TDefinition> converts to this; the registry resolves it.
 public readonly record struct ContentKey
 {
     /// <summary>Longest allowed type or name segment.</summary>
@@ -22,6 +21,12 @@ public readonly record struct ContentKey
 
     /// <summary>The part before the dot (<c>stat</c> in <c>stat.max_health</c>).</summary>
     public string Type => Value is null ? string.Empty : Value[..Value.IndexOf('.', StringComparison.Ordinal)];
+
+    /// <summary>
+    /// The part after the dot (<c>max_health</c> in <c>stat.max_health</c>). Allocates a string: use it
+    /// at load time (file name checks, messages), not per frame.
+    /// </summary>
+    public string Name => Value is null ? string.Empty : Value[(Value.IndexOf('.', StringComparison.Ordinal) + 1)..];
 
     /// <summary>Parses an ID; never throws.</summary>
     public static bool TryParse(string? text, out ContentKey key)
@@ -61,9 +66,12 @@ public readonly record struct ContentKey
             && IsSnakeCase(text.AsSpan(dot + 1));
     }
 
+    /// <summary>True if <paramref name="part"/> is a valid type or name segment (also used for content file names).</summary>
+    internal static bool IsValidSegment(ReadOnlySpan<char> part) => IsSnakeCase(part);
+
     private static bool IsSnakeCase(ReadOnlySpan<char> part)
     {
-        if (part.Length > MaxSegmentLength || part[0] is < 'a' or > 'z' || part[^1] == '_')
+        if (part.Length == 0 || part.Length > MaxSegmentLength || part[0] is < 'a' or > 'z' || part[^1] == '_')
         {
             return false;
         }

@@ -25,6 +25,8 @@ Run `dotnet` from the repo root and Godot against `game/`.
   configurations are Godot's `Debug`, `ExportDebug`, `ExportRelease`.
 - Run: `godot --path game` (or open `game/` in the Godot editor and press F5).
   Headless smoke run: `godot --headless --path game --quit-after 60`.
+  Validate content: `godot --headless --path game -- --validate-content` prints
+  `content: N items, E errors, W warnings` and exits 1 on errors.
   Build from Godot: `godot --headless --path game --build-solutions --quit`.
 - Test: `dotnet test` runs both test projects (xunit.v3 on Microsoft.Testing.Platform, opted in via
   `global.json`). `tests/Game.Domain.Tests` tests the domain; `tests/Game.Tests` tests Godot-side plain
@@ -41,7 +43,8 @@ Run `dotnet` from the repo root and Godot against `game/`.
 ```
 Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet entry points
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/, scripts/
-game/adapters/            Domain <-> Godot conversions (PlaneVectors)
+game/app/                 GameRoot (the one autoload, composition root), Services
+game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
 game/features/            Scenes and nodes per feature (camera/ so far)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
@@ -63,6 +66,9 @@ docs/                     design, architecture, decision records
 Follow [docs/architecture.md](docs/architecture.md) and the decision records in `docs/decisions/`.
 Key rules: content is data with stable IDs, no design numbers in code, rules in `Game.Domain`,
 one autoload (`GameRoot`). A new content type needs a recipe in `docs/recipes/` and tests.
+Content IDs are typed: `ContentId<T>.TryParse` (never throws), looked up in the `ContentRegistry`;
+each content type is listed once in `game/definitions/ContentTypes.cs`. `GameRoot` loads and
+validates content at startup (debug builds refuse to start on errors) and is the only autoload.
 Full conventions come with #15. Until then:
 - Nullable reference types are on everywhere and warnings are errors. Fields that Godot fills in
   (`[Export]` properties, node references assigned in `_Ready`) are declared `= null!;`. Don't
@@ -135,7 +141,8 @@ Full conventions come with #15. Until then:
 - **dotnet:** `dotnet restore --locked-mode`, `dotnet build`, `dotnet format --verify-no-changes`,
   `dotnet test`.
 - **godot:** downloads Godot 4.8 .NET (the zip's SHA512 is checked on every run, cache hit or not),
-  builds `game/Game.csproj`, imports the project and runs the main scene headless for 60 frames.
+  builds `game/Game.csproj`, imports the project, runs the main scene headless for 60 frames and
+  then runs `-- --validate-content` (same error-line checks).
   Godot exits 0 even on script errors and unhandled exceptions, so the job fails on error lines in
   the log (`ERROR`, `SCRIPT ERROR`, `USER ERROR`, `Unhandled exception`, crash output), on a non-zero
   exit (crashes; the workflow's shell has `pipefail`), and if `main scene ready` (printed by

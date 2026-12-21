@@ -111,3 +111,13 @@ jobs:
             exit 1
           fi
           grep -q "main scene ready" run.log || { echo "::error::Main scene did not start"; exit 1; }
+
+      # Loads and validates all content through GameRoot; exits non-zero on content errors.
+      - name: Validate content
+        run: |
+          godot --headless --path game -- --validate-content 2>&1 | tee validate.log
+          if grep -nE '^(ERROR|SCRIPT ERROR|USER ERROR)|Unhandled exception|handle_crash|Process terminated' validate.log; then
+            echo "::error::Content validation reported errors"
+            exit 1
+          fi
+          grep -q "^content: " validate.log || { echo "::error::Content validation did not run"; exit 1; }
