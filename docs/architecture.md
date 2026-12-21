@@ -43,6 +43,9 @@ Throughout this document, `res://` means the `game/` folder.
     `HealCharge`, `Lure`), never story-setting words. The setting lives only in content, translations,
     assets and the design and story docs, so it can be replaced without touching code
     ([0010](decisions/0010-neutral-code-names.md), [setting words](#setting-words-and-code-names-decided)).
+17. **Smooth under load, without a hard frame target.** Per-frame code doesn't allocate, garbage is
+    collected at quiet moments, and mass projectiles skip nodes ([Performance](#performance-draft),
+    [0011](decisions/0011-performance-guidelines.md)).
 
 ## Glossary (ubiquitous language) *(Draft)*
 
@@ -201,7 +204,7 @@ Details and alternatives: [0004](decisions/0004-domain-godot-boundary.md).
 
 | Godot (presentation) | Domain |
 |---|---|
-| Movement, physics, collision, hit detection (Area2D) | Damage resolution, health, stamina, statuses |
+| Movement, physics, collision, hit detection (Area2D; mass projectiles use a grid, [0011](decisions/0011-performance-guidelines.md)) | Damage resolution, health, stamina, statuses |
 | Animation, VFX, camera, audio | Stats, modifiers, effects, triggers, cooldowns |
 | Input (keyboard+mouse, controller), aim assist | Map generation, rewards, run effects, heal charges |
 | AI steering and perception, chasing the lure | XP, skill tree, achievements, upgrades, crafting |
@@ -217,6 +220,8 @@ modifiers apply to them too.
   and the room's enemies.
 - A `Hurtbox` overlap calls `encounter.ResolveHit(attackerId, targetId, hit)`. It returns a `HitResult`
   (damage, killed, knockback, statuses applied) for same-frame feedback (flash, knockback, death animation).
+  Mass projectiles have no `Area2D`: the projectile system finds overlaps in its own spatial grid and
+  calls the same `ResolveHit` ([Performance](#performance-draft)).
 - `RoomScene._PhysicsProcess` calls `encounter.Tick(dt)` once per frame: statuses, cooldowns, regen,
   timed modifiers, and kill credit for damage over time. The result tells `RoomScene` whether the
   player died or the room is clear, and it calls the use case.
@@ -393,6 +398,30 @@ Details and the full rules: [0009](decisions/0009-save-format-and-migrations.md)
   transaction, on quit.
 - Settings are a separate versioned JSON file (no `ConfigFile`, no `str_to_var`).
 
+## Performance *(Draft)*
+
+Details: [0011](decisions/0011-performance-guidelines.md). There is **no hard frame target**; these are
+guidelines, evaluated in POC 5 (#128).
+
+- **Guidelines:** no full garbage collections during a fight; close to zero bytes allocated per frame in
+  steady state; a stress room (starting load 150 enemies and 1,000 projectiles, kept in data) stays
+  smooth on a mid-range PC.
+- **Per-frame code** (`Encounter.Tick`, stat reads, enemy behaviour, projectiles, hit handling) doesn't
+  allocate: no LINQ, capturing lambdas, `foreach` over interfaces, boxing, string building or new
+  collections per tick. Reuse buffers. Godot side: store node references and `StringName`s; no
+  `GetNode("path")`, `GetChildren()` or `Godot.Collections` per frame. Allocation tests guard the domain (#119).
+- **Garbage collection** only at quiet moments: one Godot-side service collects on room transitions,
+  load screens and the hub, and sets `SustainedLowLatency` during fights (#122). Nothing else calls `GC`.
+- **Stats** are cached per stat and invalidated by a version number (#118).
+- **Short-lived nodes are pooled** (hit effects, damage numbers); pool sizes are data (#123).
+- **Mass projectiles** are plain data in arrays, checked against combatants through a spatial grid and
+  drawn with `MultiMeshInstance2D`; hits go through `encounter.ResolveHit` (#124). Melee, the player,
+  enemies and special projectiles keep `Area2D`.
+- **Crowds** of basic enemies share a direction field, push apart through the grid, and spread their
+  decisions across frames (#125). Special enemies and bosses keep full physics.
+- **Frame pacing:** physics at 60 ticks per second, 2D physics interpolation on, vsync on by default (#120).
+- **Measuring:** a debug overlay (#121) and a stress room (#126).
+
 ## Text and localization *(Draft)*
 
 - Domain and content hold translation **keys**, never display text. Default keys derive from the ID:
@@ -523,6 +552,7 @@ Avoid:
 - **Stringly-typed lookups outside the registry.** Only `ContentRegistry` resolves IDs; code passes
   typed `ContentId<T>`s, and stat IDs the code reads are named constants.
 - **Design numbers in code**, including "temporary" ones. Put them in config or content.
+- **Allocating in per-frame code** (LINQ, capturing lambdas, new collections per tick). See [Performance](#performance-draft).
 - **Rules in nodes.** If a node computes damage, rewards or costs, move it to the domain.
 - **Core flow through events.** Death and room clear are use-case calls.
 - **Cross-feature Godot signals or `GetNode("../../..")` paths.** Use events or `Bind`.
@@ -582,4 +612,5 @@ mapping case, tests).
   required for POC 1.
 - **Lazy loading:** room and enemy scenes are referenced from content and loaded with it; as content
   grows, load scenes on demand instead.
-- **Combat event volume:** per-hit events are fine on paper; confirm in POC 1 with profiling.
+- **Combat event volume:** per-hit events allocate (events are classes). Measure in the stress test
+  (POC 5, #128) and decide whether combat events need a cheaper form ([0011](decisions/0011-performance-guidelines.md)).

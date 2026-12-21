@@ -69,6 +69,9 @@ Full conventions come with #15. Until then:
   `Lure` not laser pointer. The mapping is in architecture.md ("Setting words and code names").
 - Global design numbers live in `game/content/config/game_config.tres` (`GameConfigResource` →
   domain `GameConfig`), never in code; see `docs/recipes/how-to-add-a-config-setting.md`.
+- Per-frame code (`Tick`, stat reads, enemy behaviour, projectiles, hit handling) doesn't allocate:
+  no LINQ, capturing lambdas or new collections per tick; reuse buffers. Only the GC service calls
+  `GC`. See architecture.md ("Performance") and decision 0011.
 - Style lives in `.editorconfig`: file-scoped namespaces, braces always, `_camelCase` private
   fields, PascalCase types/members/constants, `I`/`T` prefixes.
 
