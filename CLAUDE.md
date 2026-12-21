@@ -45,7 +45,8 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/features/            Scenes and nodes per feature (camera/, sandbox/ so far)
+game/features/            Scenes and nodes per feature (camera/, errors/, sandbox/ so far)
+game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
 tests/Game.Tests/         xUnit tests for engine-object-free Godot-side files, linked in by file
@@ -69,7 +70,18 @@ one autoload (`GameRoot`). A new content type needs a recipe in `docs/recipes/` 
 Content IDs are typed: `ContentId<T>.TryParse` (never throws), looked up in the `ContentRegistry`;
 each content type is listed once in `game/definitions/ContentTypes.cs`. `GameRoot` loads and
 validates content at startup (debug builds refuse to start on errors) and is the only autoload.
-Full conventions come with #15. Until then:
+- Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
+  `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
+  through `Bind`; `GameRoot.Services` is only a fallback for F6 runs. Scene paths are constants in `Scenes`.
+- Communication: signals inside one scene, the event bus across features. Immutable data is a `record`.
+  Content is `[GlobalClass]` Resources. Hot-path names are cached `StringName`s and constants classes
+  (`Scenes`, input actions), never inline strings.
+- Player-facing text is a translation key (`ui.<screen>.<thing>`, `<id>.name`, `<id>.desc`) in
+  `game/localization/en.csv`; see architecture.md ("Text and localization"). Developer text is not translated.
+- Save scenes with the editor, and get `.uid` files for new scripts with `godot --headless --path game --import`;
+  commit both.
+- Testing: xUnit for the domain and engine-object-free code, plus the CI smoke run. GdUnit4 scene tests
+  are deferred to POC 3 (#146).
 - Nullable reference types are on everywhere and warnings are errors. Fields that Godot fills in
   (`[Export]` properties, node references assigned in `_Ready`) are declared `= null!;`. Don't
   weaken nullability elsewhere.
