@@ -13,8 +13,10 @@ build up until you can.
 - Target: Windows desktop. Input: keyboard+mouse and controller, both first-class. *(Decided)*
 - Godot 4.8 (.NET build) with **C#** on .NET 10; game rules in a plain C# library with no Godot
   dependency. *(Decided: [decision record 0001](decisions/0001-csharp-instead-of-gdscript.md), #102)*
-- 480×270 pixel art with integer scaling. *(Decided)*
-- Placeholder art until an art source is chosen. *(Decided)*
+- 3D graphics with a fixed top-down camera; gameplay on a flat ground plane for now, height likely
+  later. *(Decided: [decision record 0012](decisions/0012-3d-on-a-ground-plane.md), #132)*
+- Higher resolution than pixel art; the art style is *(Open, #130)*.
+- Placeholder art (simple 3D shapes) until an art source is chosen. *(Decided)*
 
 ## Pillars *(Draft)*
 

@@ -204,7 +204,7 @@ Details and alternatives: [0004](decisions/0004-domain-godot-boundary.md).
 
 | Godot (presentation) | Domain |
 |---|---|
-| Movement, physics, collision, hit detection (Area2D; mass projectiles use a grid, [0011](decisions/0011-performance-guidelines.md)) | Damage resolution, health, stamina, statuses |
+| Movement on the ground plane, physics, collision, hit detection (`Area3D`; mass projectiles use a grid, [0011](decisions/0011-performance-guidelines.md)) | Damage resolution, health, stamina, statuses |
 | Animation, VFX, camera, audio | Stats, modifiers, effects, triggers, cooldowns |
 | Input (keyboard+mouse, controller), aim assist | Map generation, rewards, run effects, heal charges |
 | AI steering and perception, chasing the lure | XP, skill tree, achievements, upgrades, crafting |
@@ -214,13 +214,17 @@ Details and alternatives: [0004](decisions/0004-domain-godot-boundary.md).
 Movement speed, dodge length and similar values are read from the combatant's `StatSheet`, so
 modifiers apply to them too.
 
+The game is drawn in 3D with gameplay on the ground plane ([0012](decisions/0012-3d-on-a-ground-plane.md)):
+bodies move on X/Z with Y locked at 0, Y is up and 1 unit is 1 metre. The domain works in 2D on that
+plane; adapters map domain (x, y) to Godot (x, 0, z).
+
 ### One physics frame *(Decided)*
 
 - A room owns one `Encounter` (Combat application layer) holding all combatants: the attached player
   and the room's enemies.
 - A `Hurtbox` overlap calls `encounter.ResolveHit(attackerId, targetId, hit)`. It returns a `HitResult`
   (damage, killed, knockback, statuses applied) for same-frame feedback (flash, knockback, death animation).
-  Mass projectiles have no `Area2D`: the projectile system finds overlaps in its own spatial grid and
+  Mass projectiles have no `Area3D`: the projectile system finds overlaps in its own spatial grid and
   calls the same `ResolveHit` ([Performance](#performance-draft)).
 - `RoomScene._PhysicsProcess` calls `encounter.Tick(dt)` once per frame: statuses, cooldowns, regen,
   timed modifiers, and kill credit for damage over time. The result tells `RoomScene` whether the
@@ -242,7 +246,7 @@ game/content/weapons/needle_sword.tres      (data, edited in Godot)
 WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
         │ ToDefinition()
         ├──► WeaponDefinition (record)  ──► ContentRegistry (domain)
-        └──► scene, sprite, sounds      ──► PresentationCatalog (Godot), same ContentId
+        └──► scene, model, sounds       ──► PresentationCatalog (Godot), same ContentId
 ```
 
 - Mapping is a `ToDefinition()` method on the Resource class; a separate mapper class is optional.
@@ -273,7 +277,8 @@ WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
   the domain; `IClock` gives UTC `DateTimeOffset`, stored as ISO 8601.
 - **Randomness:** seeded streams owned by the domain, keyed by purpose and map node
   ([0008](decisions/0008-seeded-rng-streams.md)). Visual-only randomness through `CosmeticRandom`.
-- **Math:** `System.Numerics.Vector2` in the domain; `ToGodot()`/`ToNumerics()` in `game/adapters/`.
+- **Math:** `System.Numerics.Vector2` in the domain, on the ground plane; `ToGodot()` (to `Vector3` at
+  y = 0) and `ToNumerics()` (drops y) in `game/adapters/`.
   Map generation uses integer grid coordinates.
 
 ## Modifiers, effects and triggers *(Decided)*
@@ -372,7 +377,7 @@ Culture rules (the owner may run a Swedish locale: comma decimals, U+2212 minus)
   node (idle, move, attack, dodge, stagger, use heal charge). States read stats from the combatant.
 - **Strategy** for AI behaviours (chase, keep distance, circle, follow the lure): `[GlobalClass]`
   Resources referenced by the enemy definition, so new enemies mix existing behaviours as data.
-- No inheritance deeper than `Node2D → OurComponent`. Shared behaviour goes into a component, not a base class.
+- No inheritance deeper than `Node3D → OurComponent`. Shared behaviour goes into a component, not a base class.
 
 ## Saves *(Draft until POC 4, #101)*
 
@@ -415,11 +420,13 @@ guidelines, evaluated in POC 5 (#128).
 - **Stats** are cached per stat and invalidated by a version number (#118).
 - **Short-lived nodes are pooled** (hit effects, damage numbers); pool sizes are data (#123).
 - **Mass projectiles** are plain data in arrays, checked against combatants through a spatial grid and
-  drawn with `MultiMeshInstance2D`; hits go through `encounter.ResolveHit` (#124). Melee, the player,
-  enemies and special projectiles keep `Area2D`.
+  drawn with `MultiMeshInstance3D`; hits go through `encounter.ResolveHit` (#124). Melee, the player,
+  enemies and special projectiles keep `Area3D`.
 - **Crowds** of basic enemies share a direction field, push apart through the grid, and spread their
   decisions across frames (#125). Special enemies and bosses keep full physics.
-- **Frame pacing:** physics at 60 ticks per second, 2D physics interpolation on, vsync on by default (#120).
+- **3D costs:** GPU time (shadows, lights, effect overdraw) and animating crowds. Basic crowd enemies
+  may use low bone counts or baked animation ([0012](decisions/0012-3d-on-a-ground-plane.md), #125).
+- **Frame pacing:** physics at 60 ticks per second, 3D physics interpolation on, vsync on by default (#120).
 - **Measuring:** a debug overlay (#121) and a stress room (#126).
 
 ## Text and localization *(Draft)*
@@ -604,6 +611,9 @@ mapping case, tests).
 
 ## Open questions *(Open)*
 
+- **Height:** likely later (stairs, jumps, ledges). Bodies unlock Y; the domain moves to `Vector3` only
+  when height matters for a rule, with its own decision record ([0012](decisions/0012-3d-on-a-ground-plane.md)).
+- **Camera projection:** orthographic or narrow-angle perspective, decided in POC 1 (#32).
 - **Mid-run saves:** can the player quit mid-run and resume? If yes, `RunState` (including the player's
   combatant) and RNG stream state get a save section.
 - **GdUnit4 placement:** tests inside `game/` vs. a separate test project referencing the Godot project.

@@ -2,7 +2,8 @@
 
 - Status: proposed (architecture lead, 2026-12-19); pending owner review in PR #104
 - Issue: #14
-- Amended by: [0011](0011-performance-guidelines.md) (mass projectiles don't use Area2D)
+- Amended by: [0011](0011-performance-guidelines.md) (mass projectiles don't use physics areas),
+  [0012](0012-3d-on-a-ground-plane.md) (3D: `Area3D` instead of `Area2D`)
 
 ## Context
 
@@ -52,7 +53,7 @@ and for time, randomness and math types.
   `GameRoot` shows an error scene, never a black screen.
 - Mods are not supported; supporting them needs a decision record.
 
-**What stays in Godot:** movement, physics, collision and hit detection (Area2D hitboxes and hurtboxes;
+**What stays in Godot:** movement, physics, collision and hit detection (`Area3D` hitboxes and hurtboxes since [0012](0012-3d-on-a-ground-plane.md);
 mass projectiles use their own spatial grid on the Godot side instead, see [0011](0011-performance-guidelines.md)),
 animation, input, camera, AI steering and perception (including enemies chasing the lure),
 spawning, audio, UI. **What is domain:** stats and modifiers, damage resolution, health, stamina,
@@ -69,7 +70,7 @@ code never uses Godot's RNG or `System.Random`. Visual-only randomness goes thro
 `CosmeticRandom` wrapper.
 
 **Math:** the domain uses `System.Numerics.Vector2` when it needs vectors (knockback direction,
-effect positions). Conversion extension methods (`ToGodot()`, `ToNumerics()`) live in `game/adapters/`.
+effect positions), on the ground plane ([0012](0012-3d-on-a-ground-plane.md)). Conversion extension methods (`ToGodot()`, `ToNumerics()`) live in `game/adapters/`.
 Map generation uses integer grid coordinates.
 
 ## Consequences
