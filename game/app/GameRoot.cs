@@ -32,7 +32,7 @@ public partial class GameRoot : Node
         CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 
         var log = new GodotGameLog();
-        var result = ContentLoader.Load(ContentTypes.All);
+        var result = ContentLoader.Load(ContentTypes.All, ContentTypes.Required);
         foreach (var issue in result.Issues)
         {
             var text = string.Create(CultureInfo.InvariantCulture, $"{issue.Source}: {issue.Message}");
