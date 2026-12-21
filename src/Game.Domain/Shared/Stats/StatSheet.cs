@@ -43,7 +43,7 @@ public sealed class StatSheet
     private readonly List<Grant> _timedBuffer = [];
     private readonly List<ModifierSource> _expiredBuffer = [];
     private readonly IReadOnlyList<ModifierSource> _expiredView;
-    private readonly StatId[] _statIds;
+    private readonly IReadOnlyList<StatId> _statIds;
     private readonly PercentRange _percentRange;
     private readonly Action<StatValueChange>? _onValueChanged;
     private int _nextInstance = 1;
@@ -84,8 +84,9 @@ public sealed class StatSheet
         }
 
         _expiredView = _expiredBuffer.AsReadOnly();
-        _statIds = [.. _definitions.Keys];
-        Array.Sort(_statIds, StatOrder);
+        StatId[] sortedIds = [.. _definitions.Keys];
+        Array.Sort(sortedIds, StatOrder);
+        _statIds = Array.AsReadOnly(sortedIds);
         _percentRange = percentRange ?? PercentRange.Default;
         _onValueChanged = onValueChanged;
     }
@@ -321,7 +322,7 @@ public sealed class StatSheet
     /// The grants that expired by time, in summation order. A timed child that ran out together with its
     /// parent is listed too, even though it is removed with the parent; children that were only removed
     /// with an expiring parent are not. The list is reused: it is valid until the next call to
-    /// <see cref="Tick"/>, so copy it to keep it.
+    /// <see cref="Tick"/>, so copy it to keep it. Iterate it by index (no interface enumerator).
     /// </returns>
     public IReadOnlyList<ModifierSource> Tick(float deltaSeconds)
     {
