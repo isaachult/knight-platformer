@@ -252,6 +252,41 @@ public class ContentRegistryBuilderTests
     }
 
     [Fact]
+    public void Folder_problems_are_fatal_even_when_the_items_are_fine()
+    {
+        var builder = NewBuilder();
+        builder.AddFolder(new ContentFolder("more_items", "item"));
+        builder.Add(Items, "apple.tres", new TestItem("item.apple"));
+
+        Assert.Null(builder.Build().Content);
+    }
+
+    [Fact]
+    public void A_folder_that_is_not_snake_case_is_invalid()
+    {
+        var builder = NewBuilder();
+        builder.AddFolder(new ContentFolder("BadFolder", "bad"));
+
+        var result = builder.Build();
+
+        Assert.Null(result.Content);
+        var issue = Assert.Single(result.Issues);
+        Assert.Equal(ContentIssueKind.InvalidFolder, issue.Kind);
+        Assert.Equal("BadFolder", issue.Source);
+    }
+
+    [Fact]
+    public void Config_issues_name_the_source_that_was_given()
+    {
+        var builder = NewBuilder(withConfig: false);
+        builder.SetConfig(new ContentSource("other", "settings.tres"), null, [new ConfigError("SkillSlotCount", "must be at least 1")]);
+
+        var issue = Assert.Single(builder.Build().Issues);
+
+        Assert.Equal("other/settings.tres", issue.Source);
+    }
+
+    [Fact]
     public void Issues_are_sorted_by_source_then_kind()
     {
         var builder = NewBuilder();

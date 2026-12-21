@@ -46,8 +46,11 @@ public enum ContentIssueKind
     /// <summary>Content the game can't run without is missing.</summary>
     RequiredMissing,
 
-    /// <summary>A content folder is misnamed or two folders share a name or type prefix.</summary>
+    /// <summary>Two content folders share a name or type prefix.</summary>
     DuplicateFolder,
+
+    /// <summary>A content folder's name or type prefix isn't lowercase snake_case.</summary>
+    InvalidFolder,
 }
 
 /// <summary>One problem found while loading content. Messages are English developer text.</summary>

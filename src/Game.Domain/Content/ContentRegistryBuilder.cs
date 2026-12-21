@@ -18,6 +18,7 @@ public sealed class ContentRegistryBuilder
     private readonly List<Entry> _entries = [];
     private readonly List<ContentIssue> _failures = [];
     private readonly List<ContentKey> _required = [];
+    private string _configSource = ConfigPath;
     private bool _configSet;
     private GameConfig? _config;
     private IReadOnlyList<ConfigError> _configErrors = [];
@@ -46,7 +47,7 @@ public sealed class ContentRegistryBuilder
     public void SetConfig(ContentSource source, GameConfig? config, IReadOnlyList<ConfigError> errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
-        _ = source;
+        _configSource = source.Path;
         _configSet = true;
         _config = config;
         _configErrors = errors;
@@ -59,7 +60,7 @@ public sealed class ContentRegistryBuilder
     public ContentLoadResult Build()
     {
         var issues = new List<ContentIssue>(_failures);
-        CheckFolders(issues);
+        var foldersOk = CheckFolders(issues);
 
         var dropped = new HashSet<ContentKey>();
         var items = CheckEntries(issues, dropped);
@@ -79,7 +80,7 @@ public sealed class ContentRegistryBuilder
 
         issues.Sort(CompareIssues);
         var definitions = new Dictionary<ContentKey, IContentDefinition>(valid);
-        LoadedContent? content = configOk && requiredOk ? new LoadedContent(_config!, new ContentRegistry(definitions)) : null;
+        LoadedContent? content = foldersOk && configOk && requiredOk ? new LoadedContent(_config!, new ContentRegistry(definitions)) : null;
         return new ContentLoadResult(content, issues);
     }
 
@@ -101,14 +102,16 @@ public sealed class ContentRegistryBuilder
     private static bool HasResourceExtension(string fileName) =>
         fileName.EndsWith(".tres", StringComparison.Ordinal) || fileName.EndsWith(".res", StringComparison.Ordinal);
 
-    private void CheckFolders(List<ContentIssue> issues)
+    // Folder problems are bugs in the code's content type list, not data: they make loading fail.
+    private bool CheckFolders(List<ContentIssue> issues)
     {
+        var before = issues.Count;
         var folders = _folders.OrderBy(f => f.Name, StringComparer.Ordinal).ThenBy(f => f.TypePrefix, StringComparer.Ordinal).ToList();
         foreach (var folder in folders)
         {
             if (!ContentKey.IsValidSegment(folder.Name) || !ContentKey.IsValidSegment(folder.TypePrefix))
             {
-                issues.Add(Error(ContentIssueKind.DuplicateFolder, folder.Name, string.Create(CultureInfo.InvariantCulture, $"Content folder '{folder.Name}' (type '{folder.TypePrefix}') must use lowercase snake_case for both names.")));
+                issues.Add(Error(ContentIssueKind.InvalidFolder, folder.Name, string.Create(CultureInfo.InvariantCulture, $"Content folder '{folder.Name}' (type '{folder.TypePrefix}') must use lowercase snake_case for both names.")));
             }
 
             var clashes = folders.Count(other => !ReferenceEquals(other, folder)
@@ -118,6 +121,8 @@ public sealed class ContentRegistryBuilder
                 issues.Add(Error(ContentIssueKind.DuplicateFolder, folder.Name, string.Create(CultureInfo.InvariantCulture, $"Content folder '{folder.Name}' (type '{folder.TypePrefix}') shares its name or type prefix with another folder.")));
             }
         }
+
+        return issues.Count == before;
     }
 
     private List<Item> CheckEntries(List<ContentIssue> issues, HashSet<ContentKey> dropped)
@@ -277,12 +282,12 @@ public sealed class ContentRegistryBuilder
 
         foreach (var error in _configErrors)
         {
-            issues.Add(Error(ContentIssueKind.InvalidConfig, ConfigPath, string.Create(CultureInfo.InvariantCulture, $"{error.Setting}: {error.Message}")));
+            issues.Add(Error(ContentIssueKind.InvalidConfig, _configSource, string.Create(CultureInfo.InvariantCulture, $"{error.Setting}: {error.Message}")));
         }
 
         if (_config is null && _configErrors.Count == 0)
         {
-            issues.Add(Error(ContentIssueKind.InvalidConfig, ConfigPath, "No config was produced."));
+            issues.Add(Error(ContentIssueKind.InvalidConfig, _configSource, "No config was produced."));
         }
 
         return _config is not null && _configErrors.Count == 0;
