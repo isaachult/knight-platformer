@@ -7,6 +7,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Game</RootNamespace>
+    <!-- The export publishes for these; listing them keeps packages.lock.json stable across exports. -->
+    <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <!-- Fail closed: without BannedSymbols.txt the ban analyzer silently isn't added. -->
