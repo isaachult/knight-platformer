@@ -8,7 +8,8 @@ Needs the Godot 4.8 .NET editor (on PATH, in $GODOT, or --godot) and the matchin
 templates (python3 tools/install_export_templates.py, or the editor's Manage Export Templates).
 Python standard library only.
 
-Exit codes: 0 ok, 1 build/export/smoke failure, 2 prerequisite missing.
+Exit codes: 0 ok, 1 build/export/smoke failure, 2 prerequisite missing or a usage error
+(argparse also exits 2 for bad arguments).
 """
 
 import argparse
@@ -108,9 +109,12 @@ def run_logged(command: list[str], log: Path, cwd: Path) -> tuple[int, bool]:
         # The export's `dotnet publish` restores too: on CI it must match the committed lock files.
         env["RestoreLockedMode"] = "true"
     with log.open("w", encoding="utf-8") as stream:
-        process = subprocess.Popen(
-            command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace"
-        )
+        try:
+            process = subprocess.Popen(
+                command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace"
+            )
+        except OSError as error:
+            fail(f"could not run `{command[0]}`: {error}. Is it installed and executable?", 2)
         assert process.stdout is not None
         for line in process.stdout:
             print(line, end="")
@@ -129,6 +133,13 @@ def clean_outputs(presets: list[str]) -> None:
         directory.mkdir(parents=True)
 
 
+def anonymous(info: tarfile.TarInfo) -> tarfile.TarInfo:
+    """Tar filter: don't record who built the archive."""
+    info.uid = info.gid = 0
+    info.uname = info.gname = ""
+    return info
+
+
 def archive(key: str) -> Path:
     source = PRESETS[key]["output"].parent
     if key == "windows":
@@ -141,7 +152,7 @@ def archive(key: str) -> Path:
         target = BUILD / "knight-platformer-linux.tar.gz"
         with tarfile.open(target, "w:gz") as tarred:
             # tarfile keeps the file mode, so the executable bit survives.
-            tarred.add(source, arcname="knight-platformer")
+            tarred.add(source, arcname="knight-platformer", filter=anonymous)
     return target
 
 
@@ -169,7 +180,7 @@ def main() -> int:
 
     presets = list(PRESETS) if args.preset == "all" else [args.preset]
     if args.smoke and "linux" not in presets:
-        fail("--smoke needs the linux preset")
+        parser.error("--smoke needs the linux preset")
 
     godot = find_godot(args.godot)
     version = godot_version(godot)
@@ -180,7 +191,11 @@ def main() -> int:
 
     if not args.skip_build:
         print("\n== dotnet build ==")
-        if subprocess.run(["dotnet", "build"], cwd=REPO).returncode != 0:
+        try:
+            build_code = subprocess.run(["dotnet", "build"], cwd=REPO).returncode
+        except OSError as error:
+            fail(f"could not run `dotnet build`: {error}. Is the .NET 10 SDK installed and on PATH?", 2)
+        if build_code != 0:
             fail("dotnet build failed")
 
     print("\n== import ==")

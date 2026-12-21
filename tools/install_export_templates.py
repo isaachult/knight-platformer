@@ -87,6 +87,7 @@ def main() -> int:
     args = parser.parse_args()
 
     tpz = args.tpz
+    cached = tpz is None
     if tpz is None:
         args.download_dir.mkdir(parents=True, exist_ok=True)
         tpz = args.download_dir / TPZ
@@ -102,6 +103,9 @@ def main() -> int:
     actual = sha512_of(tpz)
     if actual != args.sha512.lower():
         print(f"error: SHA512 mismatch for {tpz}\n  expected {args.sha512}\n  actual   {actual}", file=sys.stderr)
+        if cached:
+            tpz.unlink()
+            print("Deleted the cached download (it may be partial or corrupt). Run the script again.", file=sys.stderr)
         return 1
     print("SHA512 ok")
 
