@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Game.Domain.Content;
 using Game.Definitions.Stats;
+using Game.Domain.Content;
 using Game.Domain.Shared;
 using Game.Domain.Shared.Stats;
 using Godot;
