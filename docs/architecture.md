@@ -491,8 +491,9 @@ knight-platformer/
 │       ├── Story/               # Contracts/, Application/
 │       └── Persistence/         # SaveDocument, Migrations/
 ├── tests/
-│   └── Game.Domain.Tests/       # mirrors src/Game.Domain; Builders/ for test definitions
-│       └── Persistence/Fixtures/v1/ ...
+│   ├── Game.Domain.Tests/       # mirrors src/Game.Domain; Builders/ for test definitions
+│   │   └── Persistence/Fixtures/v1/ ...
+│   └── Game.Tests/              # Godot-side plain code, files linked in from game/
 └── game/                        # Godot project root (res://)
     ├── project.godot
     ├── Game.csproj              # assembly "Game"; references src/Game.Domain
@@ -505,6 +506,7 @@ knight-platformer/
     ├── content/                 # .tres data only, same folders as definitions/
     │   └── config/game_config.tres
     ├── features/
+    │   ├── camera/              # CameraRig, CameraRigMath
     │   ├── combat/              # CombatantNode, Hitbox, Hurtbox, StateMachine
     │   ├── player/
     │   ├── enemies/             # AiBrain, behaviours, enemy scenes
@@ -530,6 +532,7 @@ knight-platformer/
 | Save migrations | xUnit + JSON fixtures | Every fixture version migrates to current; contiguous chain; corrupt and newer files; orphans round-trip, restore and merge; oversized documents refused. |
 | Architecture | xUnit + NetArchTest | Contracts-only crossings; one autoload in `project.godot`. Banned APIs are caught by the analyzer at build time. |
 | Content validation | `godot --headless --path game -- --validate-content` | All real content loads with zero errors; exits non-zero otherwise. POC 1 to 3. |
+| Godot-side plain code | xUnit (`tests/Game.Tests`, linked files) | Pure logic in `game/` that creates no engine objects, e.g. plane vector conversion and camera rig math. Files are linked into the test project, which has no reference to the Godot project. |
 | Scene tests | GdUnit4 *(Draft)* | A thin layer once POCs need it: binding is enforced, a room can be entered and cleared. |
 | Playtests | POC builds | Feel, which tests can't measure. |
 
@@ -618,6 +621,7 @@ mapping case, tests).
   combatant) and RNG stream state get a save section.
 - **GdUnit4 placement:** tests inside `game/` vs. a separate test project referencing the Godot project.
   Inside `game/` they would ship in exports unless excluded by the export preset. Decide in #15.
+  Interim: `tests/Game.Tests` covers engine-object-free Godot-side code by linking files in.
 - **Content hot reload** during playtests (reload `content/` without restarting): nice for tuning, not
   required for POC 1.
 - **Lazy loading:** room and enemy scenes are referenced from content and loaded with it; as content

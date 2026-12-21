@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Off so linked files compile the same as in game/Game.csproj, which has no implicit usings. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- xUnit v3 test projects are executables. -->
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageReference Include="GodotSharp" Version="4.8.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!--
+    Godot-side plain code is linked in by file: no reference to game/Game.csproj. Only files that
+    don't create or touch engine objects (no Node, Resource or engine calls) may be linked: Godot
+    value types such as Vector3 work without the engine, objects don't.
+  -->
+  <ItemGroup>
+    <Compile Include="../../game/adapters/PlaneVectors.cs" Link="Linked/PlaneVectors.cs" />
+    <Compile Include="../../game/features/camera/CameraRigMath.cs" Link="Linked/CameraRigMath.cs" />
+  </ItemGroup>
+</Project>
