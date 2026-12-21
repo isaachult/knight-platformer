@@ -1,0 +1,4 @@
+keys,en
+ui.error.title,The game could not start
+ui.error.body,"Something is wrong with the game data, so it cannot continue. Please reinstall the game or report the problem."
+ui.error.quit,Quit
