@@ -422,7 +422,9 @@ guidelines, evaluated in POC 5 (#128).
 - **Per-frame code** (`Encounter.Tick`, stat reads, enemy behaviour, projectiles, hit handling) doesn't
   allocate: no LINQ, capturing lambdas, `foreach` over interfaces, boxing, string building or new
   collections per tick. Reuse buffers. Godot side: store node references and `StringName`s; no
-  `GetNode("path")`, `GetChildren()` or `Godot.Collections` per frame. Allocation tests guard the domain (#119).
+  `GetNode("path")`, `GetChildren()` or `Godot.Collections` per frame. Allocation tests (`tests/Game.Domain.Tests/Performance`, #119) guard the domain: stat reads, `StatSheet.Tick`
+  with nothing expiring, and event publishing, with or without subscribers. `StatSheet.Tick` returns a reused
+  list, valid until the next `Tick`. Expiring a grant still allocates (a rare event, not steady state).
 - **Garbage collection** only at quiet moments: one Godot-side service collects on room transitions,
   load screens and the hub, and sets `SustainedLowLatency` during fights (#122). Nothing else calls `GC`.
 - **Stats** are cached per stat and invalidated by a version number (#118).
