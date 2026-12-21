@@ -9,7 +9,11 @@ namespace Game.Features.Camera;
 /// and points it at the target. The numbers come from <see cref="Settings"/>. It doesn't follow
 /// the target yet.
 /// </summary>
-[Tool]
+/// <remarks>
+/// Not a <c>[Tool]</c> script: in the editor, loading a tool script whose exported resource type is
+/// a C# class logs an InvalidCastException during import, which CI treats as a failure. So the
+/// placement only happens when the game runs.
+/// </remarks>
 public partial class CameraRig : Node3D
 {
     private Camera3D? _camera;
@@ -28,14 +32,9 @@ public partial class CameraRig : Node3D
 
     private void Apply()
     {
-        // Unassigned exports are normal while editing, so stay quiet there.
         if (_camera is null || Settings is null || Target is null)
         {
-            if (!Engine.IsEditorHint())
-            {
-                GD.PushError("CameraRig needs a Camera3D child, Settings and Target.");
-            }
-
+            GD.PushError("CameraRig needs a Camera3D child, Settings and Target.");
             return;
         }
 
