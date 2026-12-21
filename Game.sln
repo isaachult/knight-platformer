@@ -13,6 +13,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Game.Domain.Tests", "tests\Game.Domain.Tests\Game.Domain.Tests.csproj", "{94DA2C7A-81AA-4041-A023-6F1ADA863901}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Game.Tests", "tests\Game.Tests\Game.Tests.csproj", "{8366E6D9-504F-4489-9325-2F66CA500679}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -38,6 +40,12 @@ Global
 		{94DA2C7A-81AA-4041-A023-6F1ADA863901}.ExportDebug|Any CPU.Build.0 = Debug|Any CPU
 		{94DA2C7A-81AA-4041-A023-6F1ADA863901}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
 		{94DA2C7A-81AA-4041-A023-6F1ADA863901}.ExportRelease|Any CPU.Build.0 = Release|Any CPU
+		{8366E6D9-504F-4489-9325-2F66CA500679}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8366E6D9-504F-4489-9325-2F66CA500679}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8366E6D9-504F-4489-9325-2F66CA500679}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8366E6D9-504F-4489-9325-2F66CA500679}.ExportDebug|Any CPU.Build.0 = Debug|Any CPU
+		{8366E6D9-504F-4489-9325-2F66CA500679}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+		{8366E6D9-504F-4489-9325-2F66CA500679}.ExportRelease|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -45,5 +53,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{847E02A4-C69C-4958-9AA4-F1A49C674AC7} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{94DA2C7A-81AA-4041-A023-6F1ADA863901} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{8366E6D9-504F-4489-9325-2F66CA500679} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

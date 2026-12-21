@@ -3,6 +3,8 @@
 Global tunables (design numbers that don't belong to one weapon, enemy or room) live in **one**
 resource: `game/content/config/game_config.tres`. Per-content numbers go in that content instead.
 There is no ID or folder of many files here: config is a single required item.
+Presentation-only tunables the domain never reads (the camera) are Godot-side resources, not
+`GameConfig`; see `game/content/camera/camera_settings.tres`.
 
 | Piece | Where |
 |---|---|
