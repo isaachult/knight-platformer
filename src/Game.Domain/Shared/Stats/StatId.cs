@@ -4,7 +4,7 @@ namespace Game.Domain.Shared.Stats;
 /// Identifies a stat (<c>stat.max_health</c>): a <see cref="ContentKey"/> with the <c>stat</c> type.
 /// The list of stats is content; code-read stats have constants in <see cref="CoreStats"/>.
 /// </summary>
-// TODO(#19): becomes ContentId<StatDefinition> once typed content IDs exist.
+// TODO(#134): becomes ContentId<StatDefinition> once typed content IDs exist.
 public readonly record struct StatId
 {
     /// <summary>The required ID type.</summary>

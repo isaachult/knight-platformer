@@ -73,4 +73,19 @@ public class ContentKeyTests
         Assert.False(ContentKey.TryParse($"{longest}a.x", out _));
         Assert.False(ContentKey.TryParse($"stat.{longest}a", out _));
     }
+
+    [Theory]
+    [InlineData("stat.max_health", "max_health")]
+    [InlineData("run_effect.fire_on_hit", "fire_on_hit")]
+    [InlineData("enemy.a", "a")]
+    public void Name_is_the_part_after_the_dot(string text, string name)
+    {
+        Assert.Equal(name, ContentKey.Parse(text).Name);
+    }
+
+    [Fact]
+    public void Name_of_default_is_empty()
+    {
+        Assert.Equal(string.Empty, default(ContentKey).Name);
+    }
 }
