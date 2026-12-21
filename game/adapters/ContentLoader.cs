@@ -4,6 +4,7 @@ using System.Globalization;
 using Game.Definitions;
 using Game.Definitions.Config;
 using Game.Domain.Content;
+using Game.Domain.Shared.Stats;
 using Godot;
 
 namespace Game.Adapters;
@@ -23,6 +24,11 @@ public static class ContentLoader
     {
         var builder = new ContentRegistryBuilder();
         LoadConfig(builder);
+        foreach (var stat in CoreStats.All)
+        {
+            builder.Require(stat.Key);
+        }
+
         foreach (var type in types)
         {
             LoadFolder(builder, type);

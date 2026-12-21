@@ -120,4 +120,5 @@ jobs:
             echo "::error::Content validation reported errors"
             exit 1
           fi
-          grep -q "^content: " validate.log || { echo "::error::Content validation did not run"; exit 1; }
+          # At least one item: an empty registry would mean the folder scan never ran.
+          grep -qE "^content: [1-9]" validate.log || { echo "::error::Content validation did not run or loaded no content"; exit 1; }
