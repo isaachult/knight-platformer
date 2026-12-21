@@ -10,6 +10,9 @@ namespace Game.Features.Errors;
 /// </summary>
 public partial class ErrorScreen : Control
 {
+    // Godot's built-in UI action (Esc, controller B); not one of the game's own input actions.
+    private static readonly StringName CancelAction = "ui_cancel";
+
     private IReadOnlyList<string> _lines = [];
     private bool _showDetails;
 
@@ -25,22 +28,37 @@ public partial class ErrorScreen : Control
         _showDetails = showDetails;
     }
 
+    public override void _EnterTree()
+    {
+        _quit = GetNode<Button>("%Quit");
+        _quit.Pressed += OnQuitPressed;
+    }
+
     public override void _Ready()
     {
         _details = GetNode<Label>("%Details");
-        _quit = GetNode<Button>("%Quit");
 
         // Developer text is not a translation key.
         _details.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
         _details.Text = string.Join('\n', _lines);
         _details.Visible = _showDetails;
 
-        _quit.Pressed += OnQuitPressed;
+        // Without focus a keyboard or controller player could not press Quit.
+        _quit.GrabFocus();
     }
 
     public override void _ExitTree()
     {
         _quit.Pressed -= OnQuitPressed;
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event.IsActionPressed(CancelAction))
+        {
+            GetViewport().SetInputAsHandled();
+            GetTree().Quit(1);
+        }
     }
 
     private void OnQuitPressed() => GetTree().Quit(1);

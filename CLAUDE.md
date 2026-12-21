@@ -72,10 +72,11 @@ each content type is listed once in `game/definitions/ContentTypes.cs`. `GameRoo
 validates content at startup (debug builds refuse to start on errors) and is the only autoload.
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
-  through `Bind`; `GameRoot.Services` is only a fallback for F6 runs. Scene paths are constants in `Scenes`.
+  through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety
+  net for code that isn't handed them. Scene paths are constants in `Scenes`.
 - Communication: signals inside one scene, the event bus across features. Immutable data is a `record`.
   Content is `[GlobalClass]` Resources. Hot-path names are cached `StringName`s and constants classes
-  (`Scenes`, input actions), never inline strings.
+  (`Scenes`; input actions with #13), never inline strings.
 - Player-facing text is a translation key (`ui.<screen>.<thing>`, `<id>.name`, `<id>.desc`) in
   `game/localization/en.csv`; see architecture.md ("Text and localization"). Developer text is not translated.
 - Save scenes with the editor, and get `.uid` files for new scripts with `godot --headless --path game --import`;

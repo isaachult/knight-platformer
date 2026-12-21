@@ -78,6 +78,7 @@ public partial class SceneRouter : Node
         var screen = packed?.Instantiate<ErrorScreen>();
         if (screen is null)
         {
+            // Its own log: there are no Services on the error path.
             new GodotGameLog().Error(string.Create(CultureInfo.InvariantCulture, $"Error screen could not be opened: {Scenes.ErrorScreen}"));
             GetTree().Quit(1);
             return;

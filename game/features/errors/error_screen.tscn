@@ -34,10 +34,15 @@ layout_mode = 2
 text = "ui.error.body"
 autowrap_mode = 3
 
-[node name="Details" type="Label" parent="Layout"]
-unique_name_in_owner = true
+[node name="DetailsScroll" type="ScrollContainer" parent="Layout"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Details" type="Label" parent="Layout/DetailsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 3
 
 [node name="Quit" type="Button" parent="Layout"]
