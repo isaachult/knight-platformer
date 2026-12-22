@@ -89,6 +89,8 @@ Full conventions come with #15. Until then:
 - Per-frame code (`Tick`, stat reads, enemy behaviour, projectiles, hit handling) doesn't allocate:
   no LINQ, capturing lambdas or new collections per tick; reuse buffers. Only the GC service calls
   `GC`. See architecture.md ("Performance") and decision 0011.
+  Steady-state paths are guarded by `tests/Game.Domain.Tests/Performance` (`Allocations.Measure`):
+  a new per-frame path gets a zero-byte test there.
 - 3D and frame pacing (decision 0012):
   - Y is up, 1 unit = 1 m, gameplay happens at y = 0. Domain (x, y) maps to Godot (x, 0, z) through
     `PlaneVectors` (`game/adapters/`); never convert by hand.
