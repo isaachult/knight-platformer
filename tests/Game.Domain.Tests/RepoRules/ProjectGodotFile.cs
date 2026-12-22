@@ -2,7 +2,11 @@ using System.Globalization;
 
 namespace Game.Domain.Tests.RepoRules;
 
-/// <summary>Reads <c>game/project.godot</c>: sections of <c>key=value</c> lines, keys relative to their section.</summary>
+/// <summary>
+/// Reads <c>game/project.godot</c>: sections of <c>key=value</c> lines, keys relative to their section.
+/// A multi-line value (such as an <c>[input]</c> action) is read as its first line only: its
+/// continuation lines hold no <c>=</c> before a quote or bracket start a key, so they never parse as keys.
+/// </summary>
 internal static class ProjectGodotFile
 {
     /// <summary>The raw values of one section (empty if the section is absent), keyed by name.</summary>

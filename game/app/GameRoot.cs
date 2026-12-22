@@ -2,7 +2,9 @@ using System;
 using System.Globalization;
 using Game.Adapters;
 using Game.Definitions;
+using Game.Definitions.Input;
 using Game.Domain.Content;
+using Game.Features.Input;
 using Godot;
 
 namespace Game.App;
@@ -14,6 +16,7 @@ namespace Game.App;
 public partial class GameRoot : Node
 {
     private const string ValidateFlag = "--validate-content";
+    private const string InputSettingsPath = "res://content/input/input_settings.tres";
 
     /// <summary>
     /// The services, once content loaded. A fallback for code that can't be handed them (for
@@ -46,11 +49,22 @@ public partial class GameRoot : Node
             }
         }
 
+        // ResourceLoader + `as`, not GD.Load<T>: a stale script uid would make the generic cast throw.
+        var inputSettings = ResourceLoader.Load(InputSettingsPath) as InputSettingsResource;
+        var inputSettingsValid = inputSettings is not null
+            && float.IsFinite(inputSettings.MouseMotionThreshold)
+            && inputSettings.MouseMotionThreshold >= 0f;
+        if (!inputSettingsValid)
+        {
+            log.Error(string.Create(CultureInfo.InvariantCulture, $"{InputSettingsPath} must load and have a finite, non-negative mouse motion threshold."));
+        }
+
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), ValidateFlag) >= 0)
         {
             var count = result.Content?.Registry.Count ?? 0;
-            GD.Print(string.Create(CultureInfo.InvariantCulture, $"content: {count} items, {result.ErrorCount} errors, {result.WarningCount} warnings"));
-            GetTree().Quit(result.ErrorCount > 0 ? 1 : 0);
+            var errors = result.ErrorCount + (inputSettingsValid ? 0 : 1);
+            GD.Print(string.Create(CultureInfo.InvariantCulture, $"content: {count} items, {errors} errors, {result.WarningCount} warnings"));
+            GetTree().Quit(errors > 0 ? 1 : 0);
             return;
         }
 
@@ -63,6 +77,26 @@ public partial class GameRoot : Node
             return;
         }
 
-        Services = new Services(result.Content.Config, result.Content.Registry, log);
+        if (!inputSettingsValid)
+        {
+            GetTree().Quit(1);
+            return;
+        }
+
+        // All stick actions share one deadzone, so move_left's stands for them (the parity test
+        // guarantees the action exists).
+        var stickThreshold = InputMap.ActionGetDeadzone(InputActionNames.MoveLeft);
+        var devices = new InputDeviceTracker(inputSettings!.MouseMotionThreshold, stickThreshold);
+        Services = new Services(result.Content.Config, result.Content.Registry, log, devices);
+    }
+
+    public override void _Ready()
+    {
+        if (Services is null)
+        {
+            return;
+        }
+
+        AddChild(new InputDevices { Name = nameof(InputDevices), Tracker = Services.InputDevices });
     }
 }

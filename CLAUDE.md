@@ -32,7 +32,8 @@ Run `dotnet` from the repo root and Godot against `game/`.
   `global.json`). `tests/Game.Domain.Tests` tests the domain; `tests/Game.Tests` tests Godot-side plain
   code by linking files in (`<Compile Include=... Link=...>`, no reference to `game/Game.csproj`).
   Only engine-object-free files may be linked there: Godot value types (`Vector3`, `Mathf`) work
-  in plain xUnit, nodes and resources don't.
+  in plain xUnit, nodes and resources don't. Repo-rule tests may likewise link const-only `game/` files
+  into `Game.Domain.Tests` (`InputActions`, checked against `[input]`).
 - Lint: `dotnet build` (analyzers and code style run in the build). Any warning or error fails the
   build; suggestions only show in the IDE. IDE0005 reports a whole block of unused usings at (1,1).
   Builds from the Godot editor (Play) or Visual Studio keep IDE style findings as warnings so they
@@ -45,8 +46,8 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/, scripts/
 game/app/                 GameRoot (the one autoload, composition root), Services
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/content/             Data (.tres): config, camera, stats/
-game/features/            Scenes and nodes per feature (camera/ so far)
+game/content/             Data (.tres): config, camera, input, stats/
+game/features/            Scenes and nodes per feature (camera/, input/)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
 tests/Game.Tests/         xUnit tests for engine-object-free Godot-side files, linked in by file
