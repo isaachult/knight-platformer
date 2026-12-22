@@ -27,6 +27,10 @@ public sealed class EventBus : IEventBus
 {
     private readonly Dictionary<Type, List<Subscription>> _subscribers = [];
     private readonly Queue<IDomainEvent> _queue = new();
+
+    // Reused snapshot of one event's subscribers. Deliver is never re-entered (events published from a
+    // handler are queued while _isDispatching is set), so one buffer is enough.
+    private readonly List<Subscription> _snapshot = [];
     private readonly EventBusOptions _options;
     private readonly IGameLog _log;
     private readonly int _ownerThreadId;
@@ -169,25 +173,35 @@ public sealed class EventBus : IEventBus
             return;
         }
 
-        foreach (var subscription in list.ToArray())
+        _snapshot.Clear();
+        _snapshot.AddRange(list);
+        try
         {
-            if (subscription.IsDisposed)
+            for (var i = 0; i < _snapshot.Count; i++)
             {
-                continue;
-            }
-
-            try
-            {
-                subscription.Handler(domainEvent);
-            }
-            catch (Exception exception)
-            {
-                LogError(string.Create(CultureInfo.InvariantCulture, $"Handler for {domainEvent.GetType().Name} threw."), exception);
-                if (_options.IsDebug)
+                var subscription = _snapshot[i];
+                if (subscription.IsDisposed)
                 {
-                    (handlerErrors ??= []).Add(exception);
+                    continue;
+                }
+
+                try
+                {
+                    subscription.Handler(domainEvent);
+                }
+                catch (Exception exception)
+                {
+                    LogError(string.Create(CultureInfo.InvariantCulture, $"Handler for {domainEvent.GetType().Name} threw."), exception);
+                    if (_options.IsDebug)
+                    {
+                        (handlerErrors ??= []).Add(exception);
+                    }
                 }
             }
+        }
+        finally
+        {
+            _snapshot.Clear();
         }
     }
 

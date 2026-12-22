@@ -46,6 +46,7 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/, scripts/
 game/app/                 GameRoot (the one autoload, composition root), Services
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
+game/content/             Data (.tres): config, camera, input, stats/
 game/features/            Scenes and nodes per feature (camera/, input/)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
@@ -70,6 +71,9 @@ one autoload (`GameRoot`). A new content type needs a recipe in `docs/recipes/` 
 Content IDs are typed: `ContentId<T>.TryParse` (never throws), looked up in the `ContentRegistry`;
 each content type is listed once in `game/definitions/ContentTypes.cs`. `GameRoot` loads and
 validates content at startup (debug builds refuse to start on errors) and is the only autoload.
+Stats are content: `game/content/stats/<name>.tres` (`StatResource`), `StatId` is a global alias for
+`ContentId<StatDefinition>`, and every stat the code reads is in `CoreStats.All` (required at load);
+see `docs/recipes/how-to-add-a-stat.md`.
 Full conventions come with #15. Until then:
 - Nullable reference types are on everywhere and warnings are errors. Fields that Godot fills in
   (`[Export]` properties, node references assigned in `_Ready`) are declared `= null!;`. Don't
@@ -86,6 +90,8 @@ Full conventions come with #15. Until then:
 - Per-frame code (`Tick`, stat reads, enemy behaviour, projectiles, hit handling) doesn't allocate:
   no LINQ, capturing lambdas or new collections per tick; reuse buffers. Only the GC service calls
   `GC`. See architecture.md ("Performance") and decision 0011.
+  Steady-state paths are guarded by `tests/Game.Domain.Tests/Performance` (`Allocations.Measure`):
+  a new per-frame path gets a zero-byte test there.
 - 3D and frame pacing (decision 0012):
   - Y is up, 1 unit = 1 m, gameplay happens at y = 0. Domain (x, y) maps to Godot (x, 0, z) through
     `PlaneVectors` (`game/adapters/`); never convert by hand.
