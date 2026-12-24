@@ -456,7 +456,9 @@ guidelines, evaluated in POC 5 (#128).
   Godot translates it; code that builds text calls `Tr`/`TranslationServer.Translate`. Developer text
   (logs, content error lines) is not translated: set `AutoTranslateMode` to Disabled on such labels.
   Godot imports the CSV to `localization/en.en.translation` (gitignored); the csv's `.import` file is
-  committed and `project.godot` lists the translation under `[internationalization]`.
+  committed. `GameRoot` registers the translation with `TranslationServer` at startup; it is
+  deliberately not listed under `[internationalization]` in `project.godot`, because a fresh checkout's first
+  import reads that setting before the file exists and logs errors (failing the CI smoke run).
   Checking for hard-coded strings comes with #113.
 
 ## Setting words and code names *(Decided)*
