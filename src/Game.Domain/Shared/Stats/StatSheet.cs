@@ -33,10 +33,17 @@ public sealed class StatSheet
     private static readonly Comparer<ModifierSource> SourceOrder = Comparer<ModifierSource>.Create(ModifierSource.Compare);
     private static readonly Comparer<Entry> EntryOrder = Comparer<Entry>.Create(CompareEntries);
 
+    // A cached delegate: List.Sort(IComparer) allocates a delegate per call, List.Sort(Comparison) doesn't.
+    private static readonly Comparison<Grant> GrantOrder = static (left, right) => ModifierSource.Compare(left.Source, right.Source);
+
     private readonly Dictionary<StatId, StatDefinition> _definitions = [];
     private readonly Dictionary<StatId, float> _baseValues = [];
     private readonly Dictionary<StatId, List<Entry>> _modifiersByStat = [];
     private readonly Dictionary<ModifierSource, Grant> _grants = [];
+    private readonly List<Grant> _timedBuffer = [];
+    private readonly List<ModifierSource> _expiredBuffer = [];
+    private readonly IReadOnlyList<ModifierSource> _expiredView;
+    private readonly IReadOnlyList<StatId> _statIds;
     private readonly PercentRange _percentRange;
     private readonly Action<StatValueChange>? _onValueChanged;
     private int _nextInstance = 1;
@@ -76,12 +83,16 @@ public sealed class StatSheet
             _baseValues[stat] = value;
         }
 
+        _expiredView = _expiredBuffer.AsReadOnly();
+        StatId[] sortedIds = [.. _definitions.Keys];
+        Array.Sort(sortedIds, StatOrder);
+        _statIds = Array.AsReadOnly(sortedIds);
         _percentRange = percentRange ?? PercentRange.Default;
         _onValueChanged = onValueChanged;
     }
 
-    /// <summary>The stats this sheet knows, in ID order.</summary>
-    public IReadOnlyList<StatId> StatIds => [.. _definitions.Keys.Order(StatOrder)];
+    /// <summary>The stats this sheet knows, in ID order. The same list every call; don't cast it and modify it.</summary>
+    public IReadOnlyList<StatId> StatIds => _statIds;
 
     /// <summary>Number of active grants (including children).</summary>
     public int GrantCount => _grants.Count;
@@ -310,7 +321,8 @@ public sealed class StatSheet
     /// <returns>
     /// The grants that expired by time, in summation order. A timed child that ran out together with its
     /// parent is listed too, even though it is removed with the parent; children that were only removed
-    /// with an expiring parent are not.
+    /// with an expiring parent are not. The list is reused: it is valid until the next call to
+    /// <see cref="Tick"/>, so copy it to keep it. Iterate it by index (no interface enumerator).
     /// </returns>
     public IReadOnlyList<ModifierSource> Tick(float deltaSeconds)
     {
@@ -320,7 +332,8 @@ public sealed class StatSheet
         }
 
         RequireNotNotifying();
-        var timed = new List<Grant>();
+        var timed = _timedBuffer;
+        timed.Clear();
         foreach (var grant in _grants.Values)
         {
             if (grant.Remaining is not null)
@@ -329,8 +342,9 @@ public sealed class StatSheet
             }
         }
 
-        timed.Sort(static (left, right) => ModifierSource.Compare(left.Source, right.Source));
-        var expired = new List<ModifierSource>();
+        timed.Sort(GrantOrder);
+        var expired = _expiredBuffer;
+        expired.Clear();
         foreach (var grant in timed)
         {
             grant.Remaining -= deltaSeconds;
@@ -346,7 +360,8 @@ public sealed class StatSheet
             _ = RemoveBySource(source);
         }
 
-        return expired;
+        timed.Clear();
+        return _expiredView;
     }
 
     private static void ValidateDuration(SourceKind kind, float? duration)

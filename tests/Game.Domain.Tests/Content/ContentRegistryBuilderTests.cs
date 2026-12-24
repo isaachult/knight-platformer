@@ -2,6 +2,7 @@ using Game.Domain.Content;
 using Game.Domain.Shared;
 using Game.Domain.Shared.Config;
 using Game.Domain.Shared.Random;
+using Game.Domain.Shared.Stats;
 
 namespace Game.Domain.Tests.Content;
 
@@ -361,5 +362,70 @@ public class ContentRegistryBuilderTests
         public void CollectReferences(ICollection<ContentKey> references)
         {
         }
+    }
+}
+
+public class StatContentBuilderTests
+{
+    private static readonly ContentFolder Stats = new("stats", "stat");
+
+    private static ContentRegistryBuilder NewBuilder()
+    {
+        var builder = new ContentRegistryBuilder();
+        builder.AddFolder(Stats);
+        builder.SetConfig(new ContentSource("config", "game_config.tres"), GameConfig.ForTests, []);
+        return builder;
+    }
+
+    private static StatDefinition Stat(string id) => new(StatId.Parse(id), 10, 0, 100);
+
+    [Fact]
+    public void Stats_register_and_are_found_by_stat_id()
+    {
+        var builder = NewBuilder();
+        builder.Add(Stats, "power.tres", Stat("stat.power"));
+
+        var result = builder.Build();
+
+        Assert.Empty(result.Issues);
+        Assert.True(result.Content!.Registry.TryGet(StatId.Parse("stat.power"), out var found));
+        Assert.Equal(100, found.Max);
+    }
+
+    [Fact]
+    public void A_stat_in_the_wrong_folder_is_rejected()
+    {
+        var builder = NewBuilder();
+        builder.AddFolder(new ContentFolder("items", "item"));
+        builder.Add(new ContentFolder("items", "item"), "power.tres", Stat("stat.power"));
+
+        var result = builder.Build();
+
+        Assert.Contains(ContentIssueKind.WrongFolder, result.Issues.Select(i => i.Kind));
+    }
+
+    [Fact]
+    public void Duplicate_stat_ids_are_both_rejected()
+    {
+        var builder = NewBuilder();
+        builder.Add(Stats, "power.tres", Stat("stat.power"));
+        builder.Add(Stats, "power_copy.tres", Stat("stat.power"));
+
+        var result = builder.Build();
+
+        Assert.Equal(2, result.Issues.Count(i => i.Kind == ContentIssueKind.DuplicateId));
+        Assert.False(result.Content!.Registry.TryGet(StatId.Parse("stat.power"), out _));
+    }
+
+    [Fact]
+    public void A_missing_required_stat_fails_loading()
+    {
+        var builder = NewBuilder();
+        builder.Require(CoreStats.MaxHealth.Key);
+
+        var result = builder.Build();
+
+        Assert.Null(result.Content);
+        Assert.Contains(ContentIssueKind.RequiredMissing, result.Issues.Select(i => i.Kind));
     }
 }

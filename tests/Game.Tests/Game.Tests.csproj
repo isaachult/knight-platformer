@@ -27,5 +27,8 @@
   <ItemGroup>
     <Compile Include="../../game/adapters/PlaneVectors.cs" Link="Linked/PlaneVectors.cs" />
     <Compile Include="../../game/features/camera/CameraRigMath.cs" Link="Linked/CameraRigMath.cs" />
+    <Compile Include="../../game/features/input/AimMath.cs" Link="Linked/AimMath.cs" />
+    <Compile Include="../../game/features/input/InputDevice.cs" Link="Linked/InputDevice.cs" />
+    <Compile Include="../../game/features/input/InputDeviceTracker.cs" Link="Linked/InputDeviceTracker.cs" />
   </ItemGroup>
 </Project>

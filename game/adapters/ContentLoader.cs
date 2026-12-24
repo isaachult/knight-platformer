@@ -4,6 +4,7 @@ using System.Globalization;
 using Game.Definitions;
 using Game.Definitions.Config;
 using Game.Domain.Content;
+using Game.Domain.Shared;
 using Godot;
 
 namespace Game.Adapters;
@@ -18,11 +19,16 @@ public static class ContentLoader
     private const string ConfigFolder = "config";
     private const string ConfigFile = "game_config.tres";
 
-    /// <summary>Loads and validates all content for <paramref name="types"/>. Never throws for bad content.</summary>
-    public static ContentLoadResult Load(IReadOnlyList<ContentType> types)
+    /// <summary>Loads and validates all content for <paramref name="types"/> and demands the <paramref name="required"/> items. Never throws for bad content.</summary>
+    public static ContentLoadResult Load(IReadOnlyList<ContentType> types, IReadOnlyList<ContentKey> required)
     {
         var builder = new ContentRegistryBuilder();
         LoadConfig(builder);
+        foreach (var key in required)
+        {
+            builder.Require(key);
+        }
+
         foreach (var type in types)
         {
             LoadFolder(builder, type);

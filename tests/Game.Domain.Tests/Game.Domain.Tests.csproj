@@ -17,6 +17,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- Const-only game/ files that repo-rule tests read by reflection. -->
+  <ItemGroup>
+    <Compile Include="../../game/app/InputActions.cs" Link="Linked/InputActions.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../src/Game.Domain/Game.Domain.csproj" />
   </ItemGroup>

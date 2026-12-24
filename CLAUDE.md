@@ -32,7 +32,8 @@ Run `dotnet` from the repo root and Godot against `game/`.
   `global.json`). `tests/Game.Domain.Tests` tests the domain; `tests/Game.Tests` tests Godot-side plain
   code by linking files in (`<Compile Include=... Link=...>`, no reference to `game/Game.csproj`).
   Only engine-object-free files may be linked there: Godot value types (`Vector3`, `Mathf`) work
-  in plain xUnit, nodes and resources don't.
+  in plain xUnit, nodes and resources don't. Repo-rule tests may likewise link const-only `game/` files
+  into `Game.Domain.Tests` (`InputActions`, checked against `[input]`).
 - Lint: `dotnet build` (analyzers and code style run in the build). Any warning or error fails the
   build; suggestions only show in the IDE. IDE0005 reports a whole block of unused usings at (1,1).
   Builds from the Godot editor (Play) or Visual Studio keep IDE style findings as warnings so they
@@ -45,7 +46,8 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/features/            Scenes and nodes per feature (camera/, sandbox/ so far)
+game/content/             Data (.tres): config, camera, input, stats/
+game/features/            Scenes and nodes per feature (camera/, input/, sandbox/)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
 tests/Game.Tests/         xUnit tests for engine-object-free Godot-side files, linked in by file
@@ -69,6 +71,9 @@ one autoload (`GameRoot`). A new content type needs a recipe in `docs/recipes/` 
 Content IDs are typed: `ContentId<T>.TryParse` (never throws), looked up in the `ContentRegistry`;
 each content type is listed once in `game/definitions/ContentTypes.cs`. `GameRoot` loads and
 validates content at startup (debug builds refuse to start on errors) and is the only autoload.
+Stats are content: `game/content/stats/<name>.tres` (`StatResource`), `StatId` is a global alias for
+`ContentId<StatDefinition>`, and every stat the code reads is in `CoreStats.All` (required at load);
+see `docs/recipes/how-to-add-a-stat.md`.
 Full conventions come with #15. Until then:
 - Nullable reference types are on everywhere and warnings are errors. Fields that Godot fills in
   (`[Export]` properties, node references assigned in `_Ready`) are declared `= null!;`. Don't
@@ -85,6 +90,8 @@ Full conventions come with #15. Until then:
 - Per-frame code (`Tick`, stat reads, enemy behaviour, projectiles, hit handling) doesn't allocate:
   no LINQ, capturing lambdas or new collections per tick; reuse buffers. Only the GC service calls
   `GC`. See architecture.md ("Performance") and decision 0011.
+  Steady-state paths are guarded by `tests/Game.Domain.Tests/Performance` (`Allocations.Measure`):
+  a new per-frame path gets a zero-byte test there.
 - 3D and frame pacing (decision 0012):
   - Y is up, 1 unit = 1 m, gameplay happens at y = 0. Domain (x, y) maps to Godot (x, 0, z) through
     `PlaneVectors` (`game/adapters/`); never convert by hand.
