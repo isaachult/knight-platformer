@@ -1,0 +1,93 @@
+using Game.Domain.Shared.Events;
+using Game.Domain.Shared.Stats;
+using Game.Domain.Tests.Fakes;
+using Game.Domain.Tests.Shared.Events;
+using static Game.Domain.Tests.Shared.Stats.StatTestData;
+
+namespace Game.Domain.Tests.Performance;
+
+/// <summary>Per-frame code allocates nothing in steady state (decision 0011).</summary>
+public class AllocationTests
+{
+    private const int Warmup = 20;
+
+    [Fact]
+    public void Reading_a_stat_with_modifiers_allocates_nothing()
+    {
+        var sheet = Sheet();
+        _ = sheet.AddGrant(SourceKind.Item, Sword, [Flat(10), PercentAdd(0.5f), PercentMult(0.2f)]);
+        _ = sheet.AddGrant(SourceKind.Timed, Haste, [Flat(5, Speed)], duration: 1_000f);
+        var sum = 0f;
+        Action read = () => sum += sheet.Value(Power) + sheet.Value(Speed) + sheet.Value(CoreStats.MaxHealth);
+
+        Assert.Equal(0, Allocations.Measure(read, Warmup));
+        Assert.True(sum > 0);
+    }
+
+    [Fact]
+    public void Ticking_a_sheet_with_nothing_expiring_allocates_nothing()
+    {
+        var sheet = Sheet();
+        _ = sheet.AddGrant(SourceKind.Timed, Haste, [Flat(5)], duration: 1_000_000f);
+        _ = sheet.AddGrant(SourceKind.Timed, FireOnHitAsTimed, [Flat(5)], duration: 1_000_000f);
+        _ = sheet.AddGrant(SourceKind.Item, Sword, [Flat(10)]);
+        var expiredCount = 0;
+        Action tick = () => expiredCount += sheet.Tick(0.016f).Count;
+
+        Assert.Equal(0, Allocations.Measure(tick, Warmup));
+        Assert.Equal(0, expiredCount);
+    }
+
+    [Fact]
+    public void Ticking_a_sheet_with_no_grants_allocates_nothing()
+    {
+        var sheet = Sheet();
+        Action tick = () => _ = sheet.Tick(0.016f);
+
+        Assert.Equal(0, Allocations.Measure(tick, Warmup));
+    }
+
+    [Fact]
+    public void Reading_the_stat_list_allocates_nothing()
+    {
+        var sheet = Sheet();
+        var count = 0;
+        Action read = () => count += sheet.StatIds.Count;
+
+        Assert.Equal(0, Allocations.Measure(read, Warmup));
+        Assert.Equal(3 * (Warmup + 1000), count);
+    }
+
+    [Fact]
+    public void Publishing_with_no_subscribers_allocates_nothing()
+    {
+        var bus = new EventBus(new EventBusOptions { IsDebug = false }, new RecordingGameLog());
+        var domainEvent = new Pinged("a");
+        Action publish = () => bus.Publish(domainEvent);
+
+        Assert.Equal(0, Allocations.Measure(publish, Warmup));
+    }
+
+    [Fact]
+    public void Publishing_to_subscribers_allocates_nothing()
+    {
+        var bus = new EventBus(new EventBusOptions { IsDebug = false }, new RecordingGameLog());
+        var received = 0;
+        using var first = bus.Subscribe<Pinged>(_ => received++);
+        using var second = bus.Subscribe<Pinged>(_ => received++);
+        var domainEvent = new Pinged("a");
+        Action publish = () => bus.Publish(domainEvent);
+
+        Assert.Equal(0, Allocations.Measure(publish, Warmup));
+        Assert.Equal(2 * (Warmup + 1000), received);
+    }
+
+    [Fact]
+    public void The_measurement_sees_allocations()
+    {
+        var sink = new List<object>();
+        Action allocate = () => sink.Add(new object());
+
+        Assert.True(Allocations.Measure(allocate) > 0);
+    }
+}

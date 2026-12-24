@@ -2,6 +2,7 @@ using Game.Domain.Content;
 using Game.Domain.Shared.Config;
 using Game.Domain.Shared.Events;
 using Game.Domain.Shared.Logging;
+using Game.Features.Input;
 
 namespace Game.App;
 
@@ -10,5 +11,6 @@ namespace Game.App;
 /// <param name="Content">All valid content.</param>
 /// <param name="Log">The domain log port.</param>
 /// <param name="Events">The event bus.</param>
+/// <param name="InputDevices">Which device (keyboard and mouse, or controller) was used last.</param>
 /// <param name="IsDebug">Whether this is a debug build (extra checks and logging).</param>
-public sealed record Services(GameConfig Config, ContentRegistry Content, IGameLog Log, IEventBus Events, bool IsDebug);
+public sealed record Services(GameConfig Config, ContentRegistry Content, IGameLog Log, IEventBus Events, InputDeviceTracker InputDevices, bool IsDebug);

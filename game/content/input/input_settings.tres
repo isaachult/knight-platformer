@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="InputSettingsResource" format=3]
+
+[ext_resource type="Script" uid="uid://dxjquoycnx4a" path="res://definitions/input/InputSettingsResource.cs" id="1_inp"]
+
+[resource]
+script = ExtResource("1_inp")
+MouseMotionThreshold = 4.0

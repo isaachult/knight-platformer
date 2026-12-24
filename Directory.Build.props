@@ -38,6 +38,14 @@
     <WarningsNotAsErrors>$(WarningsNotAsErrors);IDE0005;IDE0011;IDE0040;IDE0044;IDE0049;IDE0065;IDE0161;IDE1006</WarningsNotAsErrors>
   </PropertyGroup>
 
+  <!--
+    StatId is a global alias for the typed content ID of a stat (#134). Every project that sees
+    Game.Domain gets it; Game.Tests links plain Godot-side files only and has no domain reference.
+  -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Game.Tests'">
+    <Using Include="Game.Domain.Shared.ContentId&lt;Game.Domain.Shared.Stats.StatDefinition&gt;" Alias="StatId" />
+  </ItemGroup>
+
   <!-- Bans per project: each project that has a BannedSymbols.txt gets the analyzer. -->
   <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="[5.0.0]" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />

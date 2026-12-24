@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Game.Definitions.Stats;
 using Game.Domain.Content;
 using Game.Domain.Shared;
+using Game.Domain.Shared.Stats;
 using Godot;
 
 namespace Game.Definitions;
@@ -27,9 +30,16 @@ public static class ContentTypes
 {
     /// <summary>
     /// The list. To add a content type, follow its recipe in <c>docs/recipes/</c> and add
-    /// <c>ContentType.Of&lt;WeaponResource, WeaponDefinition&gt;("weapons")</c> here. It is empty
-    /// for now, so the folder scan in <c>ContentLoader</c> doesn't run yet: the first registered type
-    /// (#134, stats as content) is what exercises the loader in CI.
+    /// <c>ContentType.Of&lt;WeaponResource, WeaponDefinition&gt;("weapons")</c> here.
     /// </summary>
-    public static IReadOnlyList<ContentType> All { get; } = [];
+    public static IReadOnlyList<ContentType> All { get; } =
+    [
+        ContentType.Of<StatResource, StatDefinition>("stats"),
+    ];
+
+    /// <summary>
+    /// Content the code reads by ID: loading fails when one is missing or invalid. List new
+    /// required items here (for example a default player), not in the loader.
+    /// </summary>
+    public static IReadOnlyList<ContentKey> Required { get; } = [.. CoreStats.All.Select(stat => stat.Key)];
 }
