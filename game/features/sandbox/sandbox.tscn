@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://crkqf67f1ynrq" path="res://features/camera/CameraRig.cs" id="2_rig"]
 [ext_resource type="Resource" uid="uid://ceabft72eql27" path="res://content/camera/camera_settings.tres" id="3_cam"]
 [ext_resource type="PackedScene" uid="uid://bkfxuw5ws3dj7" path="res://features/player/player.tscn" id="3_sk8y4"]
+[ext_resource type="Shader" uid="uid://booyiasxocycx" path="res://features/sandbox/grid_floor.gdshader" id="4_grid"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -13,8 +14,16 @@ ambient_light_source = 2
 ambient_light_color = Color(0.6, 0.62, 0.7, 1)
 ambient_light_energy = 0.5
 
-[sub_resource type="StandardMaterial3D" id="Material_floor"]
-albedo_color = Color(0.35, 0.3, 0.27, 1)
+[sub_resource type="ShaderMaterial" id="Material_floor"]
+render_priority = 0
+shader = ExtResource("4_grid")
+shader_parameter/base_color = Color(0.35, 0.3, 0.27, 1)
+shader_parameter/line_color = Color(0.27, 0.23, 0.21, 1)
+shader_parameter/major_line_color = Color(0.2, 0.17, 0.16, 1)
+shader_parameter/cell_size = 1.0
+shader_parameter/major_every = 5
+shader_parameter/line_width = 0.03
+shader_parameter/major_line_width = 0.06
 
 [sub_resource type="PlaneMesh" id="Mesh_floor"]
 material = SubResource("Material_floor")
