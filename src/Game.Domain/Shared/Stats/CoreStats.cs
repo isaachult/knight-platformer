@@ -31,7 +31,10 @@ public static class CoreStats
     /// <summary>Seconds of invulnerability from the start of a dodge.</summary>
     public static readonly StatId DodgeInvulnerability = StatId.Parse("stat.dodge_invulnerability");
 
-    /// <summary>Seconds of invulnerability after taking damage.</summary>
+    /// <summary>
+    /// Seconds of invulnerability after taking damage (the hit window). The default is short, for enemies
+    /// (weapons stop one swing landing twice themselves); the player's content sets a longer one.
+    /// </summary>
     public static readonly StatId HitInvulnerability = StatId.Parse("stat.hit_invulnerability");
 
     /// <summary>Fraction of incoming knockback ignored: 0 takes all of it, 1 none.</summary>
