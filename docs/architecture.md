@@ -180,8 +180,8 @@ depends on the shared kernel (not drawn).
 ### The player's combatant
 
 - `StartRun` asks Combat's `CombatantFactory` for the player's combatant, built from the loadout
-  definitions, `GameConfig` base stats and every registered `IBonusSource` (skill tree, achievements,
-  upgrades, items).
+  definitions, the player definition's base stats (`game/content/players/`) and every registered
+  `IBonusSource` (skill tree, achievements, upgrades, items).
 - Run holds it as `ICombatant` (`Raise`, `Stats`, `AddGrant`, `RemoveBySource`, `DequeueEvents`).
   `Trigger` lives in `Combat.Contracts`.
 - `RunState.Player` owns it until `RunEnded`. HP, stamina and heal charges live only there. Rooms attach the
@@ -570,6 +570,7 @@ knight-platformer/
     ├── content/                 # .tres data only, same folders as definitions/
     │   ├── config/game_config.tres
     │   ├── camera/camera_settings.tres
+    │   ├── players/default.tres
     │   └── stats/*.tres
     ├── features/
     │   ├── camera/              # CameraRig, CameraRigMath
