@@ -1,5 +1,6 @@
 using Game.Domain.Combat;
 using Game.Domain.Combat.Contracts;
+using Game.Domain.Combat.Weapons;
 using Game.Domain.Shared.Config;
 using Game.Domain.Shared.Events;
 using Game.Domain.Shared.Stats;
@@ -123,5 +124,24 @@ public class AllocationTests
         Action allocate = () => sink.Add(new object());
 
         Assert.True(Allocations.Measure(allocate) > 0);
+    }
+
+    [Fact]
+    public void Running_a_weapon_combo_allocates_nothing()
+    {
+        var attack = new AttackSequence(Combat.Weapons.WeaponTestData.Weapon(), _ => true);
+        var frame = 0;
+        Action tick = () =>
+        {
+            if (frame++ % 7 == 0)
+            {
+                attack.Press(frame % 21 == 0 ? AttackKind.Heavy : AttackKind.Light);
+            }
+
+            attack.Tick(1f / 60f);
+        };
+
+        Assert.Equal(0, Allocations.Measure(tick, Warmup));
+        Assert.True(attack.SwingNumber > 0);
     }
 }
