@@ -65,9 +65,13 @@ public sealed class ContentRegistryBuilder
         var dropped = new HashSet<ContentKey>();
         var items = CheckEntries(issues, dropped);
         items = RejectDuplicates(items, issues, dropped);
-        var valid = DropInvalidReferences(items, issues, dropped);
-
         var configOk = CheckConfig(issues);
+        if (configOk)
+        {
+            items = RejectOutsideConfig(items, issues, dropped);
+        }
+
+        var valid = DropInvalidReferences(items, issues, dropped);
         var requiredOk = true;
         foreach (var key in _required.Distinct().Order(Comparer<ContentKey>.Create(ContentKey.Compare)))
         {
@@ -270,6 +274,35 @@ public sealed class ContentRegistryBuilder
         while (changed);
 
         return remaining.ToDictionary(i => i.Key, i => i.Definition);
+    }
+
+    // Content that the (valid) config doesn't allow; dropped before the reference pass so referrers fail too.
+    private List<Item> RejectOutsideConfig(List<Item> items, List<ContentIssue> issues, HashSet<ContentKey> dropped)
+    {
+        var kept = new List<Item>(items.Count);
+        var problems = new List<string>();
+        foreach (var item in items)
+        {
+            problems.Clear();
+            if (item.Definition is IConfigCheckedContent checkedContent)
+            {
+                checkedContent.CheckConfig(_config!, problems);
+            }
+
+            if (problems.Count == 0)
+            {
+                kept.Add(item);
+                continue;
+            }
+
+            dropped.Add(item.Key);
+            foreach (var problem in problems)
+            {
+                issues.Add(Error(ContentIssueKind.OutsideConfig, item.Path, problem));
+            }
+        }
+
+        return kept;
     }
 
     private bool CheckConfig(List<ContentIssue> issues)
