@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ProjectileResource" format=3]
+
+[ext_resource type="Script" uid="uid://nq4ksm0n3wi8" path="res://definitions/projectiles/ProjectileResource.cs" id="1_proj"]
+[ext_resource type="Script" uid="uid://by7aq7hpj3kiy" path="res://definitions/effects/EffectResource.cs" id="2_eff"]
+[ext_resource type="Script" uid="uid://cxdsfvya7xhe2" path="res://definitions/effects/DealDamageEffectResource.cs" id="3_dmg"]
+
+[sub_resource type="Resource" id="Resource_dmg"]
+script = ExtResource("3_dmg")
+Damage = 10.0
+Knockback = 2.0
+
+[resource]
+script = ExtResource("1_proj")
+Id = "projectile.hairball"
+Speed = 9.0
+LifetimeSeconds = 1.2
+Radius = 0.2
+MaxHits = 1
+StopsAtWalls = true
+OnHit = Array[ExtResource("2_eff")]([SubResource("Resource_dmg")])

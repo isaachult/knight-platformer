@@ -39,6 +39,22 @@ public partial class EnemyResource : Resource, IContentResource
     [Export(PropertyHint.Range, "0.1,20,0.1,suffix:m")]
     public float AttackRange { get; set; }
 
+    /// <summary>How it fights: melee, ranged (keeps its distance) or pounce (leaps during the attack).</summary>
+    [Export]
+    public EnemyBehaviourKind Behaviour { get; set; } = EnemyBehaviourKind.Melee;
+
+    /// <summary>Ranged only: closer than this, it backs away.</summary>
+    [Export(PropertyHint.Range, "0,20,0.1,suffix:m")]
+    public float KeepDistance { get; set; }
+
+    /// <summary>Pounce only: how far it leaps during the attack's active phase.</summary>
+    [Export(PropertyHint.Range, "0,20,0.1,suffix:m")]
+    public float LeapDistance { get; set; }
+
+    /// <summary>Content tags (lowercase snake_case), such as <c>cat</c>: what lures and other rules look for.</summary>
+    [Export]
+    public Godot.Collections.Array<string> Tags { get; set; } = [];
+
     /// <inheritdoc />
     public bool TryToDefinition([NotNullWhen(true)] out IContentDefinition? definition, out IReadOnlyList<string> problems)
     {
@@ -48,7 +64,23 @@ public partial class EnemyResource : Resource, IContentResource
             baseStats.Add((entry?.Stat?.Id, entry?.Value ?? 0f));
         }
 
-        var ok = EnemyDefinition.TryCreate(Id, baseStats, Size, Attack?.ToDefinition(), NoticeRange, AttackRange, out var enemy, out problems);
+        var tags = new List<string?>();
+        foreach (var tag in Tags)
+        {
+            tags.Add(tag);
+        }
+
+        var ok = EnemyDefinition.TryCreate(
+            Id,
+            baseStats,
+            Size,
+            Attack?.ToDefinition(),
+            NoticeRange,
+            AttackRange,
+            out var enemy,
+            out problems,
+            new EnemyBehaviour(Behaviour, KeepDistance, LeapDistance),
+            tags);
         definition = enemy;
         return ok;
     }

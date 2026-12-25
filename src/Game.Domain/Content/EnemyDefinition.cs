@@ -17,9 +17,14 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
         float size,
         AttackDefinition attack,
         float noticeRange,
-        float attackRange)
+        float attackRange,
+        EnemyBehaviour behaviour,
+        string[] tags)
     {
         Id = id;
+        Behaviour = behaviour;
+        _tags = tags;
+        Tags = Array.AsReadOnly(tags);
         BaseStats = Array.AsReadOnly(baseStats);
         BaseStatValues = baseStats.ToDictionary(s => s.Stat, s => s.Value).AsReadOnly();
         Size = size;
@@ -55,6 +60,32 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
     /// <summary>How close (metres, centre to centre) the enemy gets before it starts its attack.</summary>
     public float AttackRange { get; }
 
+    /// <summary>How it fights, with that behaviour's numbers.</summary>
+    public EnemyBehaviour Behaviour { get; }
+
+    /// <summary>
+    /// Content tags (lowercase snake_case, unique), such as <c>cat</c>. Code asks <see cref="HasTag"/> with a tag that
+    /// comes from data (the lure's settings), never a setting word written in code.
+    /// </summary>
+    public IReadOnlyList<string> Tags { get; }
+
+    private readonly string[] _tags;
+
+    /// <summary>Whether it carries <paramref name="tag"/> (ordinal comparison).</summary>
+    public bool HasTag(string tag)
+    {
+        // A for loop over the array: called per frame by the lure, so no enumerator allocation.
+        for (var i = 0; i < _tags.Length; i++)
+        {
+            if (string.Equals(_tags[i], tag, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Validates and creates a definition from what a content file holds, without throwing:
     /// <paramref name="definition"/> is null and <paramref name="problems"/> says what is wrong unless it
@@ -68,7 +99,9 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
         float noticeRange,
         float attackRange,
         [NotNullWhen(true)] out EnemyDefinition? definition,
-        out IReadOnlyList<string> problems)
+        out IReadOnlyList<string> problems,
+        EnemyBehaviour? behaviour = null,
+        IReadOnlyList<string?>? tags = null)
     {
         ArgumentNullException.ThrowIfNull(baseStats);
         var found = new List<string>();
@@ -88,15 +121,15 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
         else
         {
             attack.Validate("Attack", found);
-            if (float.IsFinite(attackRange) && float.IsFinite(attack.Reach) && attackRange > attack.Reach)
-            {
-                found.Add(Invariant($"The attack range ({attackRange}) must not exceed the attack's reach ({attack.Reach}), or the attack starts out of reach."));
-            }
         }
+
+        behaviour ??= EnemyBehaviour.Melee;
+        behaviour.Validate(attackRange, attack, found);
+        var tagList = ParseTags(tags, found);
 
         problems = found;
         definition = found.Count == 0
-            ? new EnemyDefinition(enemyId, values, size, attack!, noticeRange, attackRange)
+            ? new EnemyDefinition(enemyId, values, size, attack!, noticeRange, attackRange, behaviour, tagList)
             : null;
         return definition is not null;
     }
@@ -109,6 +142,50 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
         {
             references.Add(value.Stat.Key);
         }
+    }
+
+    private static string[] ParseTags(IReadOnlyList<string?>? tags, List<string> problems)
+    {
+        if (tags is null || tags.Count == 0)
+        {
+            return [];
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var tag in tags)
+        {
+            if (!IsSnakeCase(tag))
+            {
+                problems.Add(Invariant($"The tag '{tag}' must be lowercase snake_case."));
+            }
+            else if (!seen.Add(tag!))
+            {
+                problems.Add(Invariant($"The tag '{tag}' is listed twice."));
+            }
+        }
+
+        var result = new string[seen.Count];
+        seen.CopyTo(result);
+        Array.Sort(result, StringComparer.Ordinal);
+        return result;
+    }
+
+    private static bool IsSnakeCase(string? text)
+    {
+        if (string.IsNullOrEmpty(text) || text[0] is < 'a' or > 'z' || text[^1] == '_')
+        {
+            return false;
+        }
+
+        foreach (var c in text)
+        {
+            if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '_'))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static void RequirePositive(float value, string what, List<string> problems)

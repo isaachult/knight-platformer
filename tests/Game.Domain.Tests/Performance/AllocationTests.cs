@@ -164,6 +164,27 @@ public class AllocationTests
     }
 
     [Fact]
+    public void Running_ranged_pounce_and_lured_brains_allocates_nothing()
+    {
+        var ranged = new EnemyBrain(Combat.Enemies.EnemyTestData.Ranged(), _ => true);
+        var pouncer = new EnemyBrain(Combat.Enemies.EnemyTestData.Pouncer(), _ => true);
+        var position = System.Numerics.Vector2.Zero;
+        var frame = 0;
+        Action step = () =>
+        {
+            var lured = frame++ % 40 < 10;
+            LurePull? lure = lured ? new LurePull(new System.Numerics.Vector2(-3, 0), 0.1f) : null;
+            ranged.Step(1f / 60f, position, new System.Numerics.Vector2(frame % 2 == 0 ? 2f : 6f, 0), lure);
+            pouncer.Step(1f / 60f, position, new System.Numerics.Vector2(0, 3.5f), lure);
+            _ = pouncer.LeapSpeed;
+            _ = Combat.Enemies.EnemyTestData.PouncerDefinition.HasTag("cat");
+        };
+
+        Assert.Equal(0, Allocations.Measure(step, Warmup));
+        Assert.True(pouncer.SwingNumber > 0);
+    }
+
+    [Fact]
     public void Running_effects_that_change_nothing_allocates_nothing()
     {
         using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out _);
@@ -187,5 +208,18 @@ public class AllocationTests
 
         Assert.Equal(0, Allocations.Measure(tick, Warmup));
         Assert.False(charges.IsUsing);
+    }
+
+    [Fact]
+    public void Flying_a_projectile_allocates_nothing()
+    {
+        var flight = new Game.Domain.Combat.Projectiles.ProjectileFlight(
+            Combat.Projectiles.ProjectileTests.Bolt(speed: 1f, lifetime: 1e6f, maxHits: int.MaxValue),
+            System.Numerics.Vector2.Zero,
+            System.Numerics.Vector2.UnitX);
+        Action step = () => flight.Step(1f / 60f);
+
+        Assert.Equal(0, Allocations.Measure(step, Warmup));
+        Assert.False(flight.IsDone);
     }
 }

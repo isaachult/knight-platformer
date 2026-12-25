@@ -48,4 +48,67 @@ public class EnemyDefinitionTests
         Assert.False(EnemyDefinition.TryCreate("enemy.sample", [], 1f, Step() with { Reach = 1.5f }, 8f, 2f, out _, out var problems));
         Assert.Contains(problems, p => p.StartsWith("The attack range (2) must not exceed", StringComparison.Ordinal));
     }
+
+    public static TheoryData<EnemyBehaviour, float, string> InvalidBehaviours => new()
+    {
+        { new EnemyBehaviour(EnemyBehaviourKind.Ranged), 6f, "keep distance" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: 6f), 6f, "keep distance" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Pounce), 2f, "leap distance" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Pounce, LeapDistance: 1f), 9f, "reach plus the leap" },
+        { new EnemyBehaviour((EnemyBehaviourKind)9), 1f, "Unknown enemy behaviour" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Melee, LeapDistance: 3f), 1f, "Only a pouncing enemy" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Pounce, KeepDistance: 1f, LeapDistance: 1f), 1f, "Only a ranged enemy" },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidBehaviours))]
+    public void Behaviour_numbers_are_checked_per_kind(EnemyBehaviour behaviour, float attackRange, string expected)
+    {
+        Assert.False(EnemyDefinition.TryCreate("enemy.sample", [], 1f, Step(), 10f, attackRange, out _, out var problems, behaviour));
+
+        Assert.Contains(problems, line => line.Contains(expected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_ranged_enemy_may_attack_from_beyond_its_reach_and_a_pounce_from_reach_plus_leap()
+    {
+        Assert.True(EnemyDefinition.TryCreate("enemy.a", [], 1f, Step() with { Reach = 1f }, 10f, 8f, out var ranged, out var p1, new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: 3f)), string.Join(" ", p1));
+        Assert.True(EnemyDefinition.TryCreate("enemy.b", [], 1f, Step() with { Reach = 1f }, 10f, 4f, out var pounce, out var p2, new EnemyBehaviour(EnemyBehaviourKind.Pounce, LeapDistance: 3f)), string.Join(" ", p2));
+
+        Assert.Equal(EnemyBehaviourKind.Ranged, ranged.Behaviour.Kind);
+        Assert.Equal(3f, pounce.Behaviour.LeapDistance);
+    }
+
+    [Fact]
+    public void Without_a_behaviour_it_is_melee_with_no_tags()
+    {
+        Assert.True(EnemyDefinition.TryCreate("enemy.sample", [], 1f, Step(), 8f, 1f, out var enemy, out _));
+
+        Assert.Same(EnemyBehaviour.Melee, enemy.Behaviour);
+        Assert.Empty(enemy.Tags);
+    }
+
+    [Theory]
+    [InlineData("Cat")]
+    [InlineData("cat-like")]
+    [InlineData("")]
+    [InlineData(null)]
+    [InlineData("_cat")]
+    [InlineData("9lives")]
+    public void Tags_must_be_snake_case(string? tag)
+    {
+        Assert.False(EnemyDefinition.TryCreate("enemy.sample", [], 1f, Step(), 8f, 1f, out _, out var problems, tags: [tag]));
+
+        Assert.Contains(problems, line => line.Contains("snake_case", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_tag_listed_twice_is_a_problem_and_tags_come_out_sorted()
+    {
+        Assert.False(EnemyDefinition.TryCreate("enemy.sample", [], 1f, Step(), 8f, 1f, out _, out var problems, tags: ["cat", "cat"]));
+        Assert.Contains(problems, line => line.Contains("twice", StringComparison.Ordinal));
+
+        Assert.True(EnemyDefinition.TryCreate("enemy.sample", [], 1f, Step(), 8f, 1f, out var enemy, out _, tags: ["fluffy", "cat"]));
+        Assert.Equal(["cat", "fluffy"], enemy.Tags);
+    }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Definitions.Enemies;
 using Game.Definitions.Players;
+using Game.Definitions.Projectiles;
 using Game.Definitions.Stats;
 using Game.Definitions.Weapons;
 using Game.Domain.Content;
@@ -44,6 +45,7 @@ public static class ContentTypes
         ContentType.Of<PlayerResource, PlayerDefinition>("players", shown: true),
         ContentType.Of<WeaponResource, WeaponDefinition>("weapons", shown: true),
         ContentType.Of<EnemyResource, EnemyDefinition>("enemies", shown: true),
+        ContentType.Of<ProjectileResource, ProjectileDefinition>("projectiles", shown: false),
     ];
 
     /// <summary>
