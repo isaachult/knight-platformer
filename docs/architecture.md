@@ -492,10 +492,11 @@ guidelines, evaluated in POC 5 (#128).
 - **Frame pacing:** physics at 60 ticks per second, 3D physics interpolation on, vsync on by default (#120).
 - **Measuring:** a debug overlay (#121) and a stress room (#126).
 
-## Text and localization *(Draft)*
+## Text and localization *(Decided)*
 
 - Domain and content hold translation **keys**, never display text. Default keys derive from the ID:
-  `weapon.needle_sword.name`, `weapon.needle_sword.desc`. A Resource may override the key.
+  `weapon.needle_sword.name`, `weapon.needle_sword.desc`. (Per-Resource key overrides aren't supported yet;
+  the checks below assume the derived keys and change with them.)
 - Translations in `game/localization/*.csv` (Godot's CSV translation import). English first.
 - **Display names:** every content item's name is the key `<id>.name` (`enemy.alley_cat.name`), so
   the line to change is found from the ID alone. Renaming something is one line in `en.csv`; the ID,
@@ -510,7 +511,17 @@ guidelines, evaluated in POC 5 (#128).
   committed. `GameRoot` registers the translation with `TranslationServer` at startup; it is
   deliberately not listed under `[internationalization]` in `project.godot`, because a fresh checkout's first
   import reads that setting before the file exists and logs errors (failing the CI smoke run).
-  Checking for hard-coded strings comes with #113.
+- **Enforced** (#113):
+  - `TranslationKeysTests` (repo rules, `dotnet test`): every scene `text`, `tooltip_text` and `placeholder_text` is
+    empty or an existing key, unless the node has auto-translate disabled (developer text); code never assigns a
+    display-text literal (non-empty, not a key, or interpolated) to `Text`, `TooltipText` or `PlaceholderText` (a
+    line-based check: `+=`, `?:` and `string.Format` aren't seen); every `"ui.…"` key literal in code exists;
+    scene strings may span lines and auto-translate is inherited from parent nodes; `en.csv`
+    keys are well formed, unique and non-empty, and none is unused (used means a scene, code or a content item's
+    `<id>.name`/`<id>.desc`).
+  - At startup and in `--validate-content`: every item of a shown content type (`ContentType.IsShown`: players,
+    weapons, enemies; not stats) has `<id>.name` and `<id>.desc` in the English translation. A missing one is an
+    error (debug builds refuse to start).
 
 ## Setting words and code names *(Decided)*
 

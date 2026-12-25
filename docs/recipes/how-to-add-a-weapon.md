@@ -8,7 +8,7 @@ file `game/content/weapons/needle_sword.tres`.
 1. Duplicate `game/content/weapons/needle_sword.tres` (or create a new `WeaponResource` in the editor).
 2. Set `Id` to `weapon.<snake_name>`; name the file `<snake_name>.tres` (lowercase).
 3. Fill `ComboSteps` (one `AttackResource` per step, in order) and `Heavy`.
-4. Add translation keys `<id>.name` and `<id>.desc` to `game/localization/en.csv`.
+4. Add translation keys `<id>.name` and `<id>.desc` to `game/localization/en.csv` (startup and `--validate-content` report a missing one).
 5. To try it, set `Weapon` in `game/content/sandbox/sandbox_settings.tres` to its ID. (Weapon choice and
    pickups come later.)
 6. Run `dotnet test` and `godot --headless --path game -- --validate-content`. Playtest.

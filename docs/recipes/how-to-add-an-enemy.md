@@ -9,7 +9,7 @@ Every kind uses the same body scene (`game/features/enemies/enemy.tscn`), scaled
 2. Set `Id` to `enemy.<snake_name>`; name the file `<snake_name>.tres` (lowercase).
 3. Set the fields below. Under `BaseStats`, add a `StatValueResource` per stat that differs from the stat's
    default (drag the stat file from `game/content/stats/` onto `Stat`).
-4. Add translation keys `<id>.name` and `<id>.desc` to `game/localization/en.csv`.
+4. Add translation keys `<id>.name` and `<id>.desc` to `game/localization/en.csv` (startup and `--validate-content` report a missing one).
 5. To try it, add an `EnemySpawnResource` (enemy ID and ground position) to `Enemies` in
    `game/content/sandbox/sandbox_settings.tres`. In the sandbox, F6 (`dev_respawn`) spawns them again.
 6. Run `dotnet test` and `godot --headless --path game -- --validate-content`. Playtest.

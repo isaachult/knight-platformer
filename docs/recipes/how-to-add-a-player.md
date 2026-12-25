@@ -10,7 +10,7 @@ class `PlayerResource`, e.g. ID `player.default`, file `game/content/players/def
 2. Set `Id` to `player.<snake_name>`; name the file `<snake_name>.tres` (lowercase).
 3. Under `BaseStats`, add a `StatValueResource` per stat to change: drag the stat's file from
    `game/content/stats/` onto `Stat` and set `Value`. Leave out stats that keep their default.
-4. Add translation keys `<id>.name` and `<id>.desc` to `game/localization/en.csv`.
+4. Add translation keys `<id>.name` and `<id>.desc` to `game/localization/en.csv` (startup and `--validate-content` report a missing one).
 5. Nothing picks a player other than `player.default` yet; a character choice will list them.
 6. Run `dotnet test` and `godot --headless --path game -- --validate-content`. Playtest.
 
