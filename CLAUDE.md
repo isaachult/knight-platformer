@@ -100,6 +100,11 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   attack, notice and attack range); see `docs/recipes/how-to-add-an-enemy.md`. Behaviour is `EnemyBrain` in the domain
   (idle, approach, telegraphed wind-up, active, recovery); `EnemyBody` (`features/enemies/enemy.tscn`, one scene scaled
   by size) follows it. The sandbox spawns the enemies in `sandbox_settings.tres`; `dev_respawn` (F6) spawns them again.
+- Effects (decision 0005): small rules with data (`DealDamageEffect`, `HealEffect`, `RestoreStaminaEffect`,
+  `AddModifiersEffect`, `SpawnEffect`) in a validated `EffectList`, run by `Encounter.ApplyEffects(list, context)`; damage
+  goes through `ResolveHit`, spawns record `SpawnRequested` for the scene. Editor forms are `EffectResource` subclasses
+  (`game/definitions/effects/`), embedded in other content; see `docs/recipes/how-to-add-an-effect.md`. Statuses and
+  triggers come with #168.
 - Hit feedback: a landed hit calls `Hurtbox.TakeHit` (event `HitTaken`, with a push direction away from the
   `Hitbox.Source`). Bodies apply knockback (`Knockback`: a hit's knockback strength is the push's starting speed in m/s,
   fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,

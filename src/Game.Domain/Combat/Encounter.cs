@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using Game.Domain.Combat.Contracts;
+using Game.Domain.Combat.Effects;
 using Game.Domain.Shared.Config;
 using Game.Domain.Shared.Events;
+using Game.Domain.Shared.Stats;
 
 namespace Game.Domain.Combat;
 
@@ -144,6 +146,68 @@ public sealed class Encounter : IRecordsEvents
         return result;
     }
 
+    /// <summary>
+    /// Runs a list of effects in order (decision 0005). Damage goes through <see cref="ResolveHit"/>, so teams,
+    /// invulnerability and death apply; heals, stamina and timed modifiers go to the target or the source
+    /// (<see cref="EffectDefinition.Subject"/>), and are skipped when that combatant isn't in the encounter;
+    /// spawns record <see cref="SpawnRequested"/>, published at the next <see cref="Tick"/> before the
+    /// combatants' events. Allocates nothing for effects that change nothing.
+    /// </summary>
+    /// <param name="effects">The effects, in order.</param>
+    /// <param name="context">Who, against whom, where.</param>
+    /// <exception cref="ArgumentException">A timed-modifier effect runs without a valid <see cref="EffectContext.SourceContent"/>.</exception>
+    public EffectsResult ApplyEffects(EffectList effects, in EffectContext context)
+    {
+        ArgumentNullException.ThrowIfNull(effects);
+        var hit = default(HitResult);
+        var anyLanded = false;
+        var healed = 0;
+        var spawned = 0;
+        for (var i = 0; i < effects.Count; i++)
+        {
+            switch (effects[i])
+            {
+                case DealDamageEffect damage:
+                    var result = ResolveHit(context.Source, context.Target, new Hit(context.SourceTeam, damage.Damage, damage.Knockback));
+                    if (result.Landed)
+                    {
+                        hit = anyLanded
+                            ? new HitResult(HitOutcome.Landed, SaturatingAdd(hit.Damage, result.Damage), hit.Killed || result.Killed, hit.Knockback + result.Knockback)
+                            : result;
+                        anyLanded = true;
+                    }
+                    else if (hit.Outcome == HitOutcome.None)
+                    {
+                        hit = result;
+                    }
+
+                    break;
+                case HealEffect heal when Subject(heal, context) is { } patient:
+                    healed = SaturatingAdd(healed, patient.Heal(heal.Amount));
+                    break;
+                case RestoreStaminaEffect stamina when Subject(stamina, context) is { } runner:
+                    runner.RestoreStamina(stamina.Amount);
+                    break;
+                case AddModifiersEffect grant when Subject(grant, context) is { IsDead: false } holder:
+                    if (!context.SourceContent.IsValid)
+                    {
+                        throw new ArgumentException("Timed modifiers need the effect's source content.", nameof(context));
+                    }
+
+                    _ = holder.Stats.AddGrant(SourceKind.Timed, context.SourceContent, grant.Modifiers, duration: grant.DurationSeconds);
+                    break;
+                case SpawnEffect spawn:
+                    _pending.Add(new SpawnRequested(context.Source, context.SourceTeam, spawn.What, context.Point, context.Direction));
+                    spawned++;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        return new EffectsResult(hit, healed, spawned);
+    }
+
     /// <summary>Starts a dodge: needs the combatant alive, not dodging, and with stamina for the dodge cost.</summary>
     /// <returns>False if it can't dodge now, or isn't in the encounter.</returns>
     public bool TryStartDodge(CombatantId id) => _byId.TryGetValue(id, out var combatant) && combatant.TryStartDodge();
@@ -200,6 +264,11 @@ public sealed class Encounter : IRecordsEvents
     /// <inheritdoc />
     /// <remarks>Everything <see cref="Tick"/> would publish next, for the room's last drain.</remarks>
     public IReadOnlyList<IDomainEvent> DequeueEvents() => TakePending();
+
+    private static int SaturatingAdd(int a, int b) => (int)Math.Min(int.MaxValue, (long)a + b);
+
+    private Combatant? Subject(EffectDefinition effect, in EffectContext context) =>
+        _byId.GetValueOrDefault(effect.Subject == EffectSubject.Self ? context.Source : context.Target);
 
     private static void RequireNonNegative(float value, string name)
     {

@@ -172,6 +172,36 @@ public sealed class Combatant : IRecordsEvents
         return new HitResult(HitOutcome.Landed, damage, killed, knockback);
     }
 
+    /// <summary>Restores health up to the maximum; records <see cref="Healed"/> when any was restored.</summary>
+    /// <returns>Health restored; 0 when dead or already full.</returns>
+    internal int Heal(float amount)
+    {
+        if (IsDead)
+        {
+            return 0;
+        }
+
+        var rounded = amount >= int.MaxValue ? int.MaxValue : QuantityRounding.RoundToInt(amount);
+        var healed = Math.Min(rounded, MaxHealth - Health);
+        if (healed <= 0)
+        {
+            return 0;
+        }
+
+        Health += healed;
+        _events.RecordEvent(new Healed(Id, healed, Health));
+        return healed;
+    }
+
+    /// <summary>Restores stamina up to the maximum (not while dead). It doesn't touch the regen delay.</summary>
+    internal void RestoreStamina(float amount)
+    {
+        if (!IsDead && amount > 0)
+        {
+            Stamina = Math.Min(MaxStamina, Stamina + amount);
+        }
+    }
+
     /// <summary>Spends stamina if there is enough; spending any restarts the regen delay.</summary>
     internal bool TrySpendStamina(float amount)
     {
