@@ -50,8 +50,8 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/content/             Data (.tres): config, camera, combat (hit feedback), enemies/, input, players/, sandbox/, stats/, weapons/
-game/features/            Scenes and nodes per feature (camera/, combat/, dev/, enemies/, errors/, hud/, input/, player/, sandbox/)
+game/content/             Data (.tres): config, camera, combat (hit feedback), enemies/, input, players/, projectiles/, sandbox/, stats/, weapons/
+game/features/            Scenes and nodes per feature (camera/, combat/, dev/, enemies/, errors/, hud/, input/, player/, projectiles/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
@@ -106,6 +106,10 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   (`game/definitions/effects/`), embedded in other content; see `docs/recipes/how-to-add-an-effect.md`. Content that
   holds effects passes on `EffectList.CollectReferences` and `CheckConfig` (`IConfigCheckedContent`: content checked
   against the game config at load). Statuses and triggers come with #168.
+- Projectiles are content: `game/content/projectiles/<name>.tres` (`ProjectileResource` → `ProjectileDefinition`: speed,
+  lifetime, radius, max hits, stops at walls, on-hit effects); see `docs/recipes/how-to-add-a-projectile.md`. A
+  `SpawnEffect` naming one makes the room's `ProjectileSpawner` (`features/projectiles/`) build a `Projectile` node, which
+  flies a `ProjectileFlight` and runs its effects on hurtboxes that `Encounter.CheckHit` says it may hit.
 - Hit feedback: a landed hit calls `Hurtbox.TakeHit` (event `HitTaken`, with a push direction away from the
   `Hitbox.Source`). Bodies apply knockback (`Knockback`: a hit's knockback strength is the push's starting speed in m/s,
   fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,

@@ -116,7 +116,13 @@ public partial class Projectile : Area3D
 
     private void OnBodyEntered(Node3D body)
     {
-        // Only walls are asked for (the mask); the flight height keeps it clear of the floor.
+        // The world layer also holds the characters' bodies: only static geometry (walls, pillars) stops it; the
+        // flight height keeps it clear of the floor. Characters are hit through their hurtboxes instead.
+        if (body is not StaticBody3D)
+        {
+            return;
+        }
+
         _flight.Stop();
         QueueFree();
     }
