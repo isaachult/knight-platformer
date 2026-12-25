@@ -32,6 +32,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
 
     // Enemies count up from here, so their IDs never meet the player's; respawns keep counting.
     private const int FirstEnemyId = 100;
+    private const string ScenarioFlag = "--scenario";
 
     private readonly List<EnemyBody> _enemies = [];
     private Services? _services;
@@ -120,6 +121,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
         }
 
         GD.Print(string.Create(CultureInfo.InvariantCulture, $"{DomainInfo.GameTitle}: main scene ready (sandbox)"));
+        StartScenario();
     }
 
     public override void _PhysicsProcess(double delta) => _encounter?.Tick((float)delta);
@@ -171,6 +173,41 @@ public partial class SandboxScene : Node3D, ISceneRoot
         {
             DamageZone.QueueFree();
         }
+    }
+
+    // `-- --scenario <name>` runs a scripted fight and quits (debug builds; CI). Unknown names fail at once.
+    private void StartScenario()
+    {
+        var args = OS.GetCmdlineUserArgs();
+        var at = Array.IndexOf(args, ScenarioFlag);
+        if (at < 0 || _services is null || !_services.IsDebug)
+        {
+            return;
+        }
+
+        var name = at + 1 < args.Length ? args[at + 1] : string.Empty;
+        if (_player is null)
+        {
+            _services.Log.Error("Scenario: the sandbox has no player (see the errors above).");
+            GetTree().Quit(1);
+            return;
+        }
+
+        if (name != SandboxScenario.ScenarioName)
+        {
+            _services.Log.Error(string.Create(CultureInfo.InvariantCulture, $"Unknown scenario '{name}' (known: {SandboxScenario.ScenarioName})."));
+            GetTree().Quit(1);
+            return;
+        }
+
+        AddChild(new SandboxScenario
+        {
+            Name = nameof(SandboxScenario),
+            Services = _services,
+            Player = Player,
+            PlayerId = _player.Id,
+            Enemies = _enemies,
+        });
     }
 
     private void OnPlayerDied(PlayerDied died)

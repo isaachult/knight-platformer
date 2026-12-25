@@ -122,3 +122,14 @@ jobs:
           fi
           # At least one item: an empty registry would mean the folder scan never ran.
           grep -qE "^content: [1-9]" validate.log || { echo "::error::Content validation did not run or loaded no content"; exit 1; }
+
+      # A scripted fight in the sandbox (the stand-in for scene tests until GdUnit4): it must deal damage and kill
+      # an enemy, and exits 1 otherwise. timeout guards against a run that never quits (e.g. the scene didn't start).
+      - name: Scripted fight (sandbox_smoke)
+        run: |
+          timeout -k 10 300 godot --headless --path game -- --scenario sandbox_smoke 2>&1 | tee scenario.log
+          if grep -nE '^(ERROR|SCRIPT ERROR|USER ERROR)|Unhandled exception|handle_crash|Process terminated' scenario.log; then
+            echo "::error::The scenario reported errors"
+            exit 1
+          fi
+          grep -q "scenario sandbox_smoke: passed" scenario.log || { echo "::error::The scenario did not pass"; exit 1; }

@@ -28,6 +28,10 @@ Run `dotnet` from the repo root and Godot against `game/`.
   Validate content: `godot --headless --path game -- --validate-content` prints
   `content: N items, E errors, W warnings` and exits 1 on errors.
   Build from Godot: `godot --headless --path game --build-solutions --quit`.
+  Scripted fight: `godot --headless --path game -- --scenario sandbox_smoke` (debug builds) plays the sandbox with
+  gamepad input until the player has dealt damage and killed an enemy (exit 0), or fails (exit 1) when the player
+  dies or after 900 physics frames (about 15 s). It uses the sandbox content, so content changes can break it. It prints
+  `scenario sandbox_smoke: passed|failed (...)`. `SandboxScenario` (`features/sandbox/`).
 - Test: `dotnet test` runs both test projects (xunit.v3 on Microsoft.Testing.Platform, opted in via
   `global.json`). `tests/Game.Domain.Tests` tests the domain; `tests/Game.Tests` tests Godot-side plain
   code by linking files in (`<Compile Include=... Link=...>`, no reference to `game/Game.csproj`).
@@ -197,8 +201,9 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
 - **dotnet:** `dotnet restore --locked-mode`, `dotnet build`, `dotnet format --verify-no-changes`,
   `dotnet test`.
 - **godot:** downloads Godot 4.8 .NET (the zip's SHA512 is checked on every run, cache hit or not),
-  builds `game/Game.csproj`, imports the project, runs the main scene headless for 60 frames and
-  then runs `-- --validate-content` (same error-line checks).
+  builds `game/Game.csproj`, imports the project, runs the main scene headless for 60 frames,
+  then runs `-- --validate-content` and the scripted fight `-- --scenario sandbox_smoke` (same error-line checks;
+  the scenario must print `passed`).
   Godot exits 0 even on script errors and unhandled exceptions, so the job fails on error lines in
   the log (`ERROR`, `SCRIPT ERROR`, `USER ERROR`, `Unhandled exception`, crash output), on a non-zero
   exit (crashes; the workflow's shell has `pipefail`), and if `main scene ready` (printed by
