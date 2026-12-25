@@ -593,11 +593,11 @@ knight-platformer/
     │   ├── dev/                 # DevTools: dev hotkeys and overlay, debug builds only
     │   ├── sandbox/             # SandboxScene, the POC test arena
     │   ├── enemies/             # EnemyBody, enemy.tscn (behaviour: EnemyBrain in the domain)
+    │   ├── hud/                 # GameHud, hud.tscn (health, stamina, defeated message)
     │   ├── lure/
     │   ├── rooms/               # RoomScene, room template scenes
     │   ├── map_screen/
     │   ├── hub/
-    │   ├── hud/
     │   └── menus/
     ├── assets/                  # shared art, audio, fonts
     └── localization/
