@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="StatResource" format=3]
+
+[ext_resource type="Script" uid="uid://dke5aod6sger3" path="res://definitions/stats/StatResource.cs" id="1_stat"]
+
+[resource]
+script = ExtResource("1_stat")
+Id = "stat.move_deceleration"
+DefaultValue = 60.0
+Max = 1000.0
