@@ -40,10 +40,12 @@ public enum AttackPhase
 /// <list type="bullet">
 /// <item>A press while idle starts an attack at once (if the stamina can be spent).</item>
 /// <item>A press during an attack is buffered (the last one wins) and starts the next attack when this one's
-/// recovery ends: a light press continues the combo, a heavy press does the heavy attack.</item>
+/// recovery ends: a light press continues the combo, a heavy press does the heavy attack. If the stamina
+/// can't be spent then, the press is dropped.</item>
 /// <item>After a recovery with nothing buffered, a light press within <see cref="WeaponDefinition.ComboWindowSeconds"/>
 /// continues the combo; later it starts over. After the last step, and after a heavy attack, it starts over.</item>
 /// <item>Attacks commit: only <see cref="Cancel"/> (a dodge during recovery) ends one early.</item>
+/// <item>The active phase lasts at least one tick, however short it is, so presentation always sees it.</item>
 /// </list>
 /// </remarks>
 public sealed class AttackSequence
@@ -78,7 +80,7 @@ public sealed class AttackSequence
     /// <summary>The combo step in progress (0-based), or -1 for the heavy attack or while idle.</summary>
     public int CurrentStep { get; private set; } = -1;
 
-    /// <summary>Counts every attack started; a change means a new swing (each swing hits a target at most once).</summary>
+    /// <summary>Counts every attack started; a change means a new swing (the hitbox forgets who it hit).</summary>
     public int SwingNumber { get; private set; }
 
     /// <summary>True from the press to the end of recovery.</summary>
@@ -100,7 +102,7 @@ public sealed class AttackSequence
 
         if (Phase == AttackPhase.Idle)
         {
-            TryStart(kind);
+            TryStart(kind, continueCombo: _comboWindowRemaining > 0);
         }
         else
         {
@@ -136,10 +138,16 @@ public sealed class AttackSequence
         }
 
         // Several phases can end in one long frame; carry the leftover time into the next phase.
+        // Entering the active phase stops the loop, so it is seen for at least one tick; leftover time still
+        // counts (the phase remaining may go negative and then ends on the next tick).
         while (Phase != AttackPhase.Idle && remaining >= _phaseRemaining)
         {
             remaining -= _phaseRemaining;
             Advance();
+            if (Phase == AttackPhase.Active)
+            {
+                break;
+            }
         }
 
         if (Phase != AttackPhase.Idle)
@@ -181,14 +189,15 @@ public sealed class AttackSequence
         _buffered = AttackKind.None;
         if (buffered != AttackKind.None)
         {
-            TryStart(buffered);
+            // A buffered light press always continues the combo; the window only matters for later presses.
+            TryStart(buffered, continueCombo: true);
         }
     }
 
-    private void TryStart(AttackKind kind)
+    private void TryStart(AttackKind kind, bool continueCombo)
     {
         var heavy = kind == AttackKind.Heavy;
-        var step = heavy ? -1 : (_comboWindowRemaining > 0 ? _nextStep : 0);
+        var step = heavy ? -1 : (continueCombo ? _nextStep : 0);
         var attack = heavy ? _weapon.Heavy : _weapon.ComboSteps[step];
         if (!_trySpendStamina(attack.StaminaCost))
         {

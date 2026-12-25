@@ -90,7 +90,7 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   heavy attack, each an `AttackDefinition`); see `docs/recipes/how-to-add-a-weapon.md`. The timing rules (wind-up,
   active, recovery, buffering, combo window, dodge cancel during recovery) are `AttackSequence` in the domain;
   `PlayerWeapon` (`features/player/`) turns the attack actions into it and shows its `Hitbox` while active, a new
-  swing each attack (each swing hits a target once). The sandbox equips the weapon in `sandbox_settings.tres`.
+  swing each attack (a target is hit once per swing while it stays in the box). The sandbox equips the weapon in `sandbox_settings.tres`.
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
   through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety
