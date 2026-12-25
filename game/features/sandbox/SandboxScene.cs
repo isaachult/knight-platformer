@@ -132,7 +132,14 @@ public partial class SandboxScene : Node3D, ISceneRoot
         _encounter.Add(combatant);
         _player = combatant;
         Player.Attach(combatant, _encounter, services.InputDevices);
-        Hud?.Track(combatant);
+        if (Hud is null)
+        {
+            services.Log.Error("Sandbox: Hud is not set; no HUD.");
+        }
+        else
+        {
+            Hud.Track(combatant);
+        }
         if (Feedback?.Settings is { } feedback)
         {
             Player.KnockbackHalfLife = feedback.KnockbackHalfLife;

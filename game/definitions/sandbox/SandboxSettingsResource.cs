@@ -18,7 +18,7 @@ public partial class SandboxSettingsResource : Resource
     [Export]
     public string Weapon { get; set; } = string.Empty;
 
-    /// <summary>After the player is defeated, how long until the arena restarts.</summary>
+    /// <summary>After the player is defeated, how long until the arena restarts (game time, so hitstop adds to it).</summary>
     [Export(PropertyHint.Range, "0,10,0.1,suffix:s")]
     public float RestartDelaySeconds { get; set; }
 
