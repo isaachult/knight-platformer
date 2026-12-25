@@ -40,3 +40,4 @@ Size = 2.0
 Attack = SubResource("Resource_o5v7t")
 NoticeRange = 9.0
 AttackRange = 2.0
+Tags = Array[String](["cat"])
