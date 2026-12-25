@@ -90,7 +90,7 @@ public partial class GameRoot : Node
             && inputSettings.AimAssist.IsValid;
         if (!inputSettingsValid)
         {
-            var text = string.Create(CultureInfo.InvariantCulture, $"{InputSettingsPath} must load, with a finite, non-negative mouse motion threshold and aim assist values in range (cone 0-180°, range 0 or more, strength 0-1).");
+            var text = string.Create(CultureInfo.InvariantCulture, $"{InputSettingsPath} must load, with a finite, non-negative mouse motion threshold and aim assist values in range (cone 0-90°, range 0 or more, strength 0-1).");
             log.Error(text);
             errorLines.Add(text);
         }

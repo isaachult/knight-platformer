@@ -13,9 +13,9 @@ public readonly record struct AimAssistSettings(bool Enabled, float ConeDegrees,
     /// <summary>No aim assist.</summary>
     public static AimAssistSettings Off => default;
 
-    /// <summary>Whether the values are usable: finite, cone 0 to 180, range and strength 0 or more, strength at most 1.</summary>
+    /// <summary>Whether the values are usable (finite): cone 0 to 90°, range 0 or more, strength 0 to 1.</summary>
     public bool IsValid =>
-        float.IsFinite(ConeDegrees) && ConeDegrees is >= 0f and <= 180f
+        float.IsFinite(ConeDegrees) && ConeDegrees is >= 0f and <= 90f
         && float.IsFinite(Range) && Range >= 0f
         && float.IsFinite(Strength) && Strength is >= 0f and <= 1f;
 }
@@ -33,6 +33,14 @@ public struct AimAssist
     private readonly float _cone;
     private float _bestAngle;
     private Vector2 _bestDirection;
+
+    /// <summary>
+    /// Whether to assist this frame: on, on the controller (the mouse aims exactly at the cursor), and only while
+    /// the stick or movement gives a direction. With no input the facing is last frame's, already assisted;
+    /// assisting it again would pull it further every frame until it locks onto the target.
+    /// </summary>
+    public static bool Applies(InputDevice device, AimAssistSettings settings, Vector2 stick, Vector2 moveInput) =>
+        settings.Enabled && device == InputDevice.Controller && (stick != Vector2.Zero || moveInput != Vector2.Zero);
 
     /// <summary>Starts a search around <paramref name="aim"/> (a unit vector) from <paramref name="position"/>.</summary>
     public AimAssist(Vector2 aim, Vector2 position, AimAssistSettings settings)
