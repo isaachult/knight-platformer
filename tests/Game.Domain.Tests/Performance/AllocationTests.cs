@@ -200,6 +200,17 @@ public class AllocationTests
     }
 
     [Fact]
+    public void Using_heal_charges_allocates_nothing_until_a_use_heals()
+    {
+        var player = Combat.CombatTestData.Player();
+        var charges = new HealCharges(player, int.MaxValue);
+        Action tick = () => charges.Tick(1f / 60f);
+
+        Assert.Equal(0, Allocations.Measure(tick, Warmup));
+        Assert.False(charges.IsUsing);
+    }
+
+    [Fact]
     public void Flying_a_projectile_allocates_nothing()
     {
         var flight = new Game.Domain.Combat.Projectiles.ProjectileFlight(

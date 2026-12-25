@@ -20,6 +20,8 @@ internal static class CombatTestData
     public const float DodgeDuration = 0.4f;
     public const float DodgeInvulnerability = 0.2f;
     public const float HitInvulnerability = 0.5f;
+    public const float HealChargeAmount = 40f;
+    public const float HealChargeSeconds = 1f;
 
     public static readonly CombatantId PlayerId = new(1);
     public static readonly CombatantId EnemyId = new(2);
@@ -37,6 +39,9 @@ internal static class CombatTestData
         new(CoreStats.DodgeInvulnerability, DodgeInvulnerability, 0, 5),
         new(CoreStats.HitInvulnerability, HitInvulnerability, 0, 10),
         new(CoreStats.KnockbackResistance, knockbackResistance, 0, 1),
+        new(CoreStats.HealChargeAmount, HealChargeAmount, 0, 9_999),
+        new(CoreStats.HealChargeSeconds, HealChargeSeconds, 0.05f, 10),
+        new(CoreStats.HealMoveFactor, 0.4f, 0, 1),
     ];
 
     public static Combatant Player(IReadOnlyDictionary<StatId, float>? baseValues = null) =>
