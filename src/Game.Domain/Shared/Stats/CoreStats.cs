@@ -40,6 +40,15 @@ public static class CoreStats
     /// <summary>Fraction of incoming knockback ignored: 0 takes all of it, 1 none.</summary>
     public static readonly StatId KnockbackResistance = StatId.Parse("stat.knockback_resistance");
 
+    /// <summary>Top movement speed on the ground, in metres per second. Read by presentation, which moves the body.</summary>
+    public static readonly StatId MoveSpeed = StatId.Parse("stat.move_speed");
+
+    /// <summary>How fast movement speeds up toward the input's direction and speed, in metres per second squared.</summary>
+    public static readonly StatId MoveAcceleration = StatId.Parse("stat.move_acceleration");
+
+    /// <summary>How fast movement slows to a stop with no input, in metres per second squared.</summary>
+    public static readonly StatId MoveDeceleration = StatId.Parse("stat.move_deceleration");
+
     /// <summary>
     /// Every stat the code reads. Add new ones here too. Keep this last: static fields initialise in
     /// order, so the fields above must come first or <c>All</c> would hold default IDs.
@@ -56,5 +65,8 @@ public static class CoreStats
         DodgeInvulnerability,
         HitInvulnerability,
         KnockbackResistance,
+        MoveSpeed,
+        MoveAcceleration,
+        MoveDeceleration,
     ];
 }

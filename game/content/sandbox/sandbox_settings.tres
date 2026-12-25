@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="SandboxSettingsResource" format=3 uid="uid://1hvse1pr6oa2"]
+
+[ext_resource type="Script" uid="uid://rulukv08itqa" path="res://definitions/sandbox/SandboxSettingsResource.cs" id="1_elytp"]
+
+[resource]
+script = ExtResource("1_elytp")
+Player = "player.default"

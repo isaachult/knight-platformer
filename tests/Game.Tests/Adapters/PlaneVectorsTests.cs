@@ -31,4 +31,11 @@ public class PlaneVectorsTests
 
         Assert.Equal(original, original.ToGodot().ToNumerics());
     }
+
+    [Fact]
+    public void ToPlane_drops_height_and_FromPlane_puts_it_on_the_ground()
+    {
+        Assert.Equal(new Vector2(3f, -4f), new Vector3(3f, 9f, -4f).ToPlane());
+        Assert.Equal(new Vector3(3f, 0f, -4f), new Vector2(3f, -4f).FromPlane());
+    }
 }

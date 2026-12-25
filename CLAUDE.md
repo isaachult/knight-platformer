@@ -46,8 +46,8 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/content/             Data (.tres): config, camera, input, players/, stats/
-game/features/            Scenes and nodes per feature (camera/, dev/, errors/, input/, sandbox/)
+game/content/             Data (.tres): config, camera, input, players/, sandbox/, stats/
+game/features/            Scenes and nodes per feature (camera/, dev/, errors/, input/, player/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
@@ -77,7 +77,9 @@ Stats are content: `game/content/stats/<name>.tres` (`StatResource`), `StatId` i
 see `docs/recipes/how-to-add-a-stat.md`.
 The player's base stats are content too: `game/content/players/default.tres` (`PlayerResource` →
 `PlayerDefinition`, required), with stat values that override the stats' defaults; see
-`docs/recipes/how-to-add-a-player.md`.
+`docs/recipes/how-to-add-a-player.md`. `CombatantFactory.CreatePlayer` builds the player's combatant from it;
+`PlayerBody` (`features/player/`) reads the `stat.move_*` stats every physics frame, so modifiers apply.
+The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tres` (dev only).
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
   through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety
