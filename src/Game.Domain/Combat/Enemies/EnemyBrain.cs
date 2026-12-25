@@ -139,9 +139,10 @@ public sealed class EnemyBrain
             switch (State)
             {
                 case EnemyState.Windup:
+                    // Stop here, so the active phase is seen for at least one tick; the leftover still counts.
                     State = EnemyState.Active;
-                    _phaseRemaining = attack.ActiveSeconds;
-                    break;
+                    _phaseRemaining = attack.ActiveSeconds - seconds;
+                    return;
                 case EnemyState.Active:
                     State = EnemyState.Recovery;
                     _phaseRemaining = attack.RecoverySeconds;
