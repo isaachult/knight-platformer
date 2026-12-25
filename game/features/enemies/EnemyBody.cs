@@ -115,7 +115,8 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         System.Numerics.Vector2? target = _target is not null && _targetCombatant is { IsDead: false }
             ? _target.GlobalPosition.ToNumerics()
             : null;
-        _brain.Step((float)delta, position, target, null, _blocked);
+        LurePull? pull = Lure is { } lure && lure.TryPull(_enemy, position, out var lurePull) ? lurePull : null;
+        _brain.Step((float)delta, position, target, pull, _blocked);
 
         var stats = _combatant.Stats;
         // Walking works on the body's own velocity, kept apart from the knockback push. A pounce's leap moves at
@@ -155,6 +156,12 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         Attack.ShowPhase(_brain.IsTelegraphing, melee && _brain.IsHitboxActive);
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(facing), 0f);
     }
+
+    /// <summary>
+    /// The lure that may pull this enemy (the player's), read every physics frame after the player has moved. Null:
+    /// nothing pulls it.
+    /// </summary>
+    public Lure? Lure { get; set; }
 
     public override void _Ready()
     {

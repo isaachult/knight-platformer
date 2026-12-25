@@ -32,6 +32,9 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     private bool _wasDodging;
     private readonly Knockback _knockback = new();
     private Vector2 _ownVelocity;
+    private bool _cursorOnGround;
+    private Vector2 _cursorPoint;
+    private readonly LureDot _lureDot = new();
 
     /// <summary>The model that turns to face the aim; the collision shape doesn't turn.</summary>
     [Export]
@@ -55,6 +58,12 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     /// <c>stat.heal_move_factor</c> and can't attack; dodging or taking damage interrupts it. Null: no healing.
     /// </summary>
     public HealCharges? HealCharges { get; set; }
+
+    /// <summary>
+    /// The player's lure (<c>lure</c>, held): its point follows the cursor's ground point, or the aim times its range on
+    /// a stick. Enemies read it (<see cref="Lure.TryPull"/>) after this body moves. Null: no lure.
+    /// </summary>
+    public Lure? Lure { get; set; }
 
     /// <summary>Where the player can be hit; its combatant is set in <see cref="Attach"/>.</summary>
     [Export]
@@ -87,6 +96,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
     public override void _Ready()
     {
+        AddChild(_lureDot);
         if (Visual is null || Hurtbox is null)
         {
             GD.PushError($"{Name}: {nameof(Visual)} and {nameof(Hurtbox)} must be set; the player is disabled.");
@@ -112,6 +122,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
             MoveAndSlide();
             BlockAtWalls();
             Visual.Rotation = new Vector3(DownPitch, Visual.Rotation.Y, 0f);
+            StepLure((float)delta, Vector2.Zero);
             return;
         }
 
@@ -176,6 +187,21 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         Facing = Weapon is { Sequence.IsAttacking: true } ? Weapon.SwingFacing : aim;
 
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(Facing), 0f);
+        StepLure((float)delta, aim);
+    }
+
+    // The dead never shine (the domain says so); the step still runs so the battery and the dot keep up.
+    private void StepLure(float delta, Vector2 aim)
+    {
+        if (Lure is null)
+        {
+            return;
+        }
+
+        var origin = GlobalPosition.ToPlane();
+        var aimPoint = _cursorOnGround ? _cursorPoint : origin + (aim * Lure.Range);
+        Lure.Step(delta, Godot.Input.IsActionPressed(InputActionNames.Lure), origin.ToNumerics(), aimPoint.ToNumerics());
+        _lureDot.Show(Lure.IsShining, Lure.Point);
     }
 
     private void OnHitTaken(HitResult result, Vector2 direction) => _knockback.Add(direction, result.Knockback);
@@ -206,6 +232,8 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
             cursorPoint = hit.ToPlane();
         }
 
+        _cursorOnGround = cursorOnGround;
+        _cursorPoint = cursorPoint;
         var stick = Godot.Input.GetVector(InputActionNames.AimLeft, InputActionNames.AimRight, InputActionNames.AimUp, InputActionNames.AimDown);
         var facing = PlayerFacing.Resolve(_devices!.Current, cursorOnGround, cursorPoint, GlobalPosition.ToPlane(), stick, moveInput, Facing);
         if (!Input.AimAssist.Applies(_devices.Current, AimAssist, stick, moveInput))
