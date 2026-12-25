@@ -52,7 +52,7 @@ public static class CoreStats
     /// <summary>Health one heal charge restores (when its use finishes).</summary>
     public static readonly StatId HealChargeAmount = StatId.Parse("stat.heal_charge_amount");
 
-    /// <summary>Seconds it takes to use a heal charge; taking damage or dodging in that time interrupts it.</summary>
+    /// <summary>Seconds it takes to use a heal charge; losing health or dodging in that time interrupts it.</summary>
     public static readonly StatId HealChargeSeconds = StatId.Parse("stat.heal_charge_seconds");
 
     /// <summary>The share of movement speed left while using a heal charge (0 stands still, 1 full speed).</summary>

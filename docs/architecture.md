@@ -531,7 +531,7 @@ words; code uses the role name. Content IDs, translations and assets may use the
 | Setting word (design, story, content) | Code name |
 |---|---|
 | The Burrow | `Hub` (context, `HubScene`, `features/hub/`) |
-| Cheese, cheese wedge | `HealCharge` (`HealChargeCount`, `Trigger.OnHealChargeUsed`) |
+| Cheese, cheese wedge | `HealCharge` (`HealCharges`, `HealChargeCount`, `stat.heal_charge_*`; later `Trigger.OnHealChargeUsed`) |
 | Cheese buff | `SourceKind.Consumable` |
 | Cheese pantry | rest room (`RoomKind.Rest`) |
 | Laser pointer, laser dot | `Lure` (`features/lure/`, `LureTarget`, follow-the-lure behaviour) |

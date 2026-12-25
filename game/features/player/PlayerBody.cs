@@ -135,6 +135,8 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
                 charges.TryStart();
             }
 
+            // Enemy hitboxes run after this body in the frame, so a hit in the frame a use finishes lands after
+            // the heal; any earlier hit interrupts it here. Keep the player before the enemies in the scene.
             charges.Tick((float)delta);
         }
 
@@ -165,10 +167,10 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         // Each swing takes the aim when it starts and keeps it; otherwise the body follows the aim.
         var aim = ResolveFacing(input);
-        // No attacks while using a heal charge.
-        if (!dodging && !healing)
+        // No attacks while using a heal charge (the combo window still runs out).
+        if (!dodging)
         {
-            Weapon?.Step((float)delta, aim);
+            Weapon?.Step((float)delta, aim, acceptInput: !healing);
         }
 
         Facing = Weapon is { Sequence.IsAttacking: true } ? Weapon.SwingFacing : aim;

@@ -151,4 +151,20 @@ public sealed class HealChargesTests : IDisposable
         var bare = new Combatant(PlayerId, Team.Player, Definitions().Where(d => d.Id != CoreStats.HealChargeAmount));
         Assert.Throws<ArgumentException>(() => new HealCharges(bare, 1));
     }
+
+    [Fact]
+    public void Healed_to_full_by_something_else_during_the_use_keeps_the_charge()
+    {
+        var (_, charges) = Hurt(damage: 20);
+        Assert.True(charges.TryStart());
+
+        _fixture.Encounter.ApplyEffects(
+            Effects.EffectTestData.List(new Game.Domain.Combat.Effects.HealEffect(100)),
+            Effects.EffectTestData.PlayerOnEnemy);
+        var healed = charges.Tick(HealChargeSeconds);
+
+        Assert.Equal(0, healed);
+        Assert.Equal(3, charges.Count);
+        Assert.False(charges.IsUsing);
+    }
 }
