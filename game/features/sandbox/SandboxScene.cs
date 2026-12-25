@@ -7,6 +7,7 @@ using Game.Domain.Combat.Contracts;
 using Game.Domain.Content;
 using Game.Domain.Shared;
 using Game.Features.Camera;
+using Game.Features.Combat;
 using Game.Features.Dev;
 using Game.Features.Player;
 using Godot;
@@ -15,8 +16,8 @@ namespace Game.Features.Sandbox;
 
 /// <summary>
 /// The POC 1 test arena: a 3D arena with a fixed camera, the player spawned from
-/// <see cref="Settings"/>, one <see cref="Encounter"/> ticked every physics frame, and the dev tools
-/// (<see cref="DevTools"/>, debug builds only).
+/// <see cref="Settings"/>, one <see cref="Encounter"/> ticked every physics frame, a dev damage zone
+/// (<see cref="DamageZone"/>) for testing dodges, and the dev tools (<see cref="DevTools"/>, debug builds only).
 /// </summary>
 public partial class SandboxScene : Node3D, ISceneRoot
 {
@@ -25,6 +26,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
 
     private Services? _services;
     private Encounter? _encounter;
+    private Combatant? _player;
 
     /// <summary>What to spawn: <c>res://content/sandbox/sandbox_settings.tres</c>.</summary>
     [Export]
@@ -33,6 +35,10 @@ public partial class SandboxScene : Node3D, ISceneRoot
     /// <summary>The player's body in the scene.</summary>
     [Export]
     public PlayerBody Player { get; set; } = null!;
+
+    /// <summary>A hazard that hurts the player while inside, for testing dodges before enemies exist.</summary>
+    [Export]
+    public Hitbox DamageZone { get; set; } = null!;
 
     /// <summary>The scene's camera.</summary>
     [Export]
@@ -54,7 +60,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
             SpawnPlayer(_services);
             if (_services.IsDebug)
             {
-                AddChild(new DevTools { Name = nameof(DevTools), Services = _services, Camera = Camera });
+                AddChild(new DevTools { Name = nameof(DevTools), Services = _services, Camera = Camera, Player = _player });
             }
         }
 
@@ -69,7 +75,22 @@ public partial class SandboxScene : Node3D, ISceneRoot
         var combatant = CombatantFactory.CreatePlayer(PlayerCombatantId, definition, services.Content, services.Config);
         _encounter = new Encounter(services.Config, services.Events);
         _encounter.Add(combatant);
-        Player.Attach(combatant, services.InputDevices);
+        _player = combatant;
+        Player.Attach(combatant, _encounter, services.InputDevices);
+
+        // A dev tool like DevTools: release builds don't get it.
+        if (services.IsDebug)
+        {
+            DamageZone.Configure(
+                _encounter,
+                default,
+                new Hit(Team.Enemy, Settings.DamageZoneDamage),
+                Settings.DamageZoneRepeatSeconds);
+        }
+        else
+        {
+            DamageZone.QueueFree();
+        }
     }
 
     // The settings' player, or the default one (required content, so always there) with an error logged.

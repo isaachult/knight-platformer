@@ -1,4 +1,5 @@
 using Game.App;
+using Game.Domain.Combat;
 using Game.Features.Camera;
 using Godot;
 
@@ -13,7 +14,8 @@ namespace Game.Features.Dev;
 /// <list type="bullet">
 /// <item><c>dev_restart</c> starts the current scene over (through <see cref="ISceneNavigator.Reload"/>).</item>
 /// <item><c>dev_camera_preset</c> switches <see cref="Camera"/> to its next preset.</item>
-/// <item>The overlay shows the frame rate and the camera preset. Its text is developer text, so it isn't translated.</item>
+/// <item>The overlay shows the frame rate, the camera preset and the player's health, stamina and dodge state. Its
+/// text is developer text, so it isn't translated.</item>
 /// <item><c>dev_respawn</c> (enemies) is bound in the input map; its handler comes with enemies (#33).</item>
 /// </list>
 /// </remarks>
@@ -32,6 +34,9 @@ public partial class DevTools : CanvasLayer
 
     /// <summary>The scene's camera, for <c>dev_camera_preset</c> and the overlay; optional.</summary>
     public CameraRig? Camera { get; set; }
+
+    /// <summary>The player's combatant, for health and stamina in the overlay; optional.</summary>
+    public Combatant? Player { get; set; }
 
     public override void _Ready()
     {
@@ -64,6 +69,11 @@ public partial class DevTools : CanvasLayer
         }
 
         _stats.CameraPreset = Camera?.PresetName ?? string.Empty;
+        if (Player is not null)
+        {
+            _stats.SetPlayer(Player.Health, Player.MaxHealth, Player.Stamina, Player.MaxStamina, Player.IsDodging, Player.IsInvulnerable);
+        }
+
         if (_stats.Update(delta, Engine.GetFramesPerSecond()))
         {
             _label.Text = _stats.Text;

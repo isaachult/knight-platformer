@@ -5,7 +5,8 @@ namespace Game.Definitions.Sandbox;
 /// <summary>
 /// What the sandbox (the POC test arena) spawns: the one instance is
 /// <c>res://content/sandbox/sandbox_settings.tres</c>. Dev content; the game proper never reads it. Weapon
-/// and enemy spawns join when those content types exist (#30, #33).
+/// and enemy spawns join when those content types exist (#30, #33). Properties other than the player are left
+/// at the C# default (0); the .tres decides.
 /// </summary>
 [GlobalClass]
 public partial class SandboxSettingsResource : Resource
@@ -13,4 +14,12 @@ public partial class SandboxSettingsResource : Resource
     /// <summary>The player to spawn, as a player ID (<c>player.default</c>).</summary>
     [Export]
     public string Player { get; set; } = string.Empty;
+
+    /// <summary>Damage the dev damage zone deals per hit (a hazard on the enemy team), for testing dodges.</summary>
+    [Export(PropertyHint.Range, "0,1000,1")]
+    public float DamageZoneDamage { get; set; }
+
+    /// <summary>Seconds between the damage zone's hits on a player who stays inside.</summary>
+    [Export(PropertyHint.Range, "0,10,0.05,suffix:s")]
+    public float DamageZoneRepeatSeconds { get; set; }
 }

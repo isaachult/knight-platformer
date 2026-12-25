@@ -5,3 +5,5 @@
 [resource]
 script = ExtResource("1_elytp")
 Player = "player.default"
+DamageZoneDamage = 10.0
+DamageZoneRepeatSeconds = 1.0

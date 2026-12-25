@@ -6,6 +6,7 @@
 [ext_resource type="Resource" uid="uid://ceabft72eql27" path="res://content/camera/camera_settings.tres" id="3_cam"]
 [ext_resource type="PackedScene" uid="uid://bkfxuw5ws3dj7" path="res://features/player/player.tscn" id="3_sk8y4"]
 [ext_resource type="Shader" uid="uid://booyiasxocycx" path="res://features/sandbox/grid_floor.gdshader" id="4_grid"]
+[ext_resource type="Script" uid="uid://doteo16aatkup" path="res://features/combat/Hitbox.cs" id="7_xpeis"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -49,10 +50,23 @@ size = Vector3(1, 1.5, 14)
 [sub_resource type="BoxShape3D" id="Shape_wall_short"]
 size = Vector3(1, 1.5, 14)
 
-[node name="Sandbox" type="Node3D" unique_id=1128656399 node_paths=PackedStringArray("Player", "Camera")]
+[sub_resource type="BoxShape3D" id="BoxShape3D_akf4n"]
+size = Vector3(3, 2, 3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_plvai"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.85, 0.2, 0.15, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_s5uag"]
+material = SubResource("StandardMaterial3D_plvai")
+size = Vector3(3, 0.04, 3)
+
+[node name="Sandbox" type="Node3D" unique_id=1128656399 node_paths=PackedStringArray("Player", "DamageZone", "Camera")]
 script = ExtResource("1_main")
 Settings = ExtResource("2_47kab")
 Player = NodePath("Player")
+DamageZone = NodePath("DamageZone")
 Camera = NodePath("CameraRig")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=17669310]
@@ -121,3 +135,16 @@ physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 0.573576, 0.819152, 0, -0.819152, 0.573576, 0, 14.744737, 10.324376)
 current = true
 fov = 30.0
+
+[node name="DamageZone" type="Area3D" parent="." unique_id=1124122804]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -3)
+script = ExtResource("7_xpeis")
+
+[node name="Shape" type="CollisionShape3D" parent="DamageZone" unique_id=1494885402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_akf4n")
+
+[node name="Mesh" type="MeshInstance3D" parent="DamageZone" unique_id=485303919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_s5uag")

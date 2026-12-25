@@ -34,4 +34,24 @@ public class DevStatsTextTests
         Assert.True(stats.Update(0.016, 60));
         Assert.Equal("FPS 60\n[F5] restart\n[F7] camera: orthographic", stats.Text);
     }
+
+    [Fact]
+    public void The_player_line_shows_health_stamina_and_state()
+    {
+        var stats = new DevStatsText("F5", "F7");
+        stats.SetPlayer(90, 100, 74.6f, 100f, dodging: true, invulnerable: true);
+
+        Assert.True(stats.Update(0.016, 60));
+        Assert.Equal("FPS 60\n[F5] restart\nHP 90/100  stamina 75/100  dodging  invulnerable", stats.Text);
+    }
+
+    [Fact]
+    public void A_player_at_zero_health_shows_as_defeated()
+    {
+        var stats = new DevStatsText("F5", "F7");
+        stats.SetPlayer(0, 100, 100f, 100f, dodging: false, invulnerable: true);
+
+        Assert.True(stats.Update(0.016, 60));
+        Assert.EndsWith("HP 0/100  stamina 100/100  defeated", stats.Text, System.StringComparison.Ordinal);
+    }
 }
