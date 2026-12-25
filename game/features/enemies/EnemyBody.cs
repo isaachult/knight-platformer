@@ -29,6 +29,8 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
     private Node3D? _target;
     private EnemyBrain? _brain;
     private EnemyDefinition? _enemy;
+    private const float BlockedSpeedShare = 0.25f;
+
     private int _configuredSwing;
     private int _firedShot;
     private Encounter? _encounter;
@@ -152,7 +154,7 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         Velocity = (velocity + _knockback.Velocity).FromPlane();
         MoveAndSlide();
         _ownVelocity = velocity;
-        _blocked = IsOnWall();
+        _blocked = IsBlocked(velocity);
         BlockAtWalls();
 
         var facing = _brain.Facing.ToPlane();
@@ -204,6 +206,20 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         }
 
         Velocity = (_ownVelocity + _knockback.Velocity).FromPlane();
+    }
+
+    // Blocked: it tried to walk (at least a quarter of its top speed) but moved less than a quarter of that. Floating
+    // bodies count the floor as a wall, so IsOnWall() can't tell; the real velocity can. A detection threshold, not tuning.
+    private bool IsBlocked(Vector2 intended)
+    {
+        var speed = intended.Length();
+        if (speed < BlockedSpeedShare * _combatant!.Stats.Value(CoreStats.MoveSpeed))
+        {
+            return false;
+        }
+
+        var moved = GetRealVelocity().ToPlane().Dot(intended / speed);
+        return moved < BlockedSpeedShare * speed;
     }
 
     private void ApplySize(float size)
