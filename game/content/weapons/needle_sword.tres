@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="WeaponResource" format=3 uid="uid://c850ycbvgb4qd"]
+
+[ext_resource type="Script" uid="uid://cm7i32v7c0n8s" path="res://definitions/weapons/AttackResource.cs" id="1_22s08"]
+[ext_resource type="Script" uid="uid://pmucrs2r8avx" path="res://definitions/weapons/WeaponResource.cs" id="2_altl7"]
+
+[sub_resource type="Resource" id="Resource_8xvbw"]
+script = ExtResource("1_22s08")
+Damage = 12.0
+Knockback = 2.0
+WindupSeconds = 0.12
+ActiveSeconds = 0.1
+RecoverySeconds = 0.22
+Reach = 1.4
+Width = 1.2
+
+[sub_resource type="Resource" id="Resource_7cm5o"]
+script = ExtResource("1_22s08")
+Damage = 12.0
+Knockback = 2.0
+WindupSeconds = 0.1
+ActiveSeconds = 0.1
+RecoverySeconds = 0.22
+Reach = 1.4
+Width = 1.2
+
+[sub_resource type="Resource" id="Resource_jo3cn"]
+script = ExtResource("1_22s08")
+Damage = 20.0
+Knockback = 5.0
+WindupSeconds = 0.18
+ActiveSeconds = 0.12
+RecoverySeconds = 0.4
+Reach = 1.7
+Width = 0.8
+
+[sub_resource type="Resource" id="Resource_eb3yb"]
+script = ExtResource("1_22s08")
+Damage = 35.0
+Knockback = 8.0
+StaminaCost = 30.0
+WindupSeconds = 0.45
+ActiveSeconds = 0.15
+RecoverySeconds = 0.5
+Reach = 2.0
+Width = 0.7
+
+[resource]
+script = ExtResource("2_altl7")
+Id = "weapon.needle_sword"
+ComboSteps = Array[ExtResource("1_22s08")]([SubResource("Resource_8xvbw"), SubResource("Resource_7cm5o"), SubResource("Resource_jo3cn")])
+Heavy = SubResource("Resource_eb3yb")
+ComboWindowSeconds = 0.35
+MoveFactorWhileAttacking = 0.25

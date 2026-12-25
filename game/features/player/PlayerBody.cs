@@ -14,8 +14,9 @@ namespace Game.Features.Player;
 /// its <see cref="Visual"/> toward the aim (cursor or right stick). Speed, acceleration and deceleration are
 /// read from the attached combatant's stats every physics frame, so modifiers apply. The dodge action starts a
 /// dodge through the encounter (stamina, invulnerability) and moves the body at a constant speed for its
-/// duration, toward the movement input or else the facing. A dead player stops and lies down. Does nothing
-/// until <see cref="Attach"/> is called.
+/// duration, toward the movement input or else the facing. With a <see cref="Weapon"/>, attacks slow the body
+/// (the weapon's move factor) and lock its facing; a dodge can cancel an attack only during its recovery. A
+/// dead player stops and lies down. Does nothing until <see cref="Attach"/> is called.
 /// </summary>
 public partial class PlayerBody : CharacterBody3D, ICameraTarget
 {
@@ -31,6 +32,10 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     /// <summary>The model that turns to face the aim; the collision shape doesn't turn.</summary>
     [Export]
     public Node3D Visual { get; set; } = null!;
+
+    /// <summary>The player's weapon; optional (no attacks without it).</summary>
+    [Export]
+    public PlayerWeapon? Weapon { get; set; }
 
     /// <summary>Where the player can be hit; its combatant is set in <see cref="Attach"/>.</summary>
     [Export]
@@ -78,6 +83,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         if (_combatant.IsDead)
         {
+            Weapon?.Stop();
             Velocity = Vector3.Zero;
             Visual.Rotation = new Vector3(DownPitch, Visual.Rotation.Y, 0f);
             return;
@@ -85,13 +91,17 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         var stats = _combatant.Stats;
         var input = Godot.Input.GetVector(InputActionNames.MoveLeft, InputActionNames.MoveRight, InputActionNames.MoveUp, InputActionNames.MoveDown);
-        if (Godot.Input.IsActionJustPressed(InputActionNames.Dodge) && _encounter.TryStartDodge(_combatant.Id))
+        var sequence = Weapon?.Sequence;
+        var canDodge = sequence is null || !sequence.IsAttacking || sequence.CanCancel;
+        if (canDodge && Godot.Input.IsActionJustPressed(InputActionNames.Dodge) && _encounter.TryStartDodge(_combatant.Id))
         {
+            Weapon?.Stop();
             _dodgeDirection = PlayerDodge.Direction(input, Facing);
         }
 
         var dodging = _combatant.IsDodging;
-        var moveSpeed = stats.Value(CoreStats.MoveSpeed);
+        var attacking = sequence is not null && sequence.IsAttacking;
+        var moveSpeed = stats.Value(CoreStats.MoveSpeed) * (attacking ? sequence!.Weapon.MoveFactorWhileAttacking : 1f);
 
         // A finished dodge hands over at no more than walking speed, so it covers dodge_distance, not more.
         var current = _wasDodging && !dodging ? Velocity.ToPlane().LimitLength(moveSpeed) : Velocity.ToPlane();
@@ -112,7 +122,17 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         // keep only what the body actually moved, so backing off a wall responds at once.
         Velocity = GetRealVelocity().ToPlane().FromPlane();
 
-        Facing = ResolveFacing(input);
+        // An attack keeps facing where it started; otherwise follow the aim.
+        if (!attacking)
+        {
+            Facing = ResolveFacing(input);
+        }
+
+        if (!dodging)
+        {
+            Weapon?.Step((float)delta, Facing);
+        }
+
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(Facing), 0f);
     }
 

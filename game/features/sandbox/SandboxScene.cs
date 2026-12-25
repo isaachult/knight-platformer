@@ -77,6 +77,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
         _encounter.Add(combatant);
         _player = combatant;
         Player.Attach(combatant, _encounter, services.InputDevices);
+        EquipWeapon(services, combatant);
 
         // A dev tool like DevTools: release builds don't get it.
         if (DamageZone is null)
@@ -95,6 +96,24 @@ public partial class SandboxScene : Node3D, ISceneRoot
         {
             DamageZone.QueueFree();
         }
+    }
+
+    // The settings' weapon, if any; an unknown ID logs an error and leaves the player unarmed.
+    private void EquipWeapon(Services services, Combatant combatant)
+    {
+        var text = Settings?.Weapon;
+        if (string.IsNullOrEmpty(text) || Player.Weapon is null)
+        {
+            return;
+        }
+
+        if (ContentId<WeaponDefinition>.TryParse(text, out var id) && services.Content.TryGet(id, out var weapon))
+        {
+            Player.Weapon.Equip(weapon, combatant, _encounter!);
+            return;
+        }
+
+        services.Log.Error(string.Create(CultureInfo.InvariantCulture, $"Sandbox settings: weapon '{text}' is not a loaded weapon; the player is unarmed."));
     }
 
     // The settings' player, or the default one (required content, so always there) with an error logged.
