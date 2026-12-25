@@ -15,3 +15,7 @@ enemy.hairball_cat.name,Hairball Cat
 enemy.hairball_cat.desc,"Keeps its distance, hunches, and coughs up hairballs. Get close and it backs away."
 weapon.needle_sword.name,Needle Sword
 weapon.needle_sword.desc,"Quick, light thrusts: a three-hit combo, and a slow lunge that reaches further."
+skill.needle_throw.name,Needle Throw
+skill.needle_throw.desc,"Throw a spare needle along your aim. It flies straight and pierces up to three foes."
+skill.second_wind.name,Second Wind
+skill.second_wind.desc,"Plant your feet and catch your breath: no knockback and a little extra speed for a few seconds, and some stamina back."

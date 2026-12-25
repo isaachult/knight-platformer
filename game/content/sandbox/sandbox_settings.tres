@@ -22,6 +22,7 @@ Position = Vector2(9, -5)
 script = ExtResource("1_elytp")
 Player = "player.default"
 Weapon = "weapon.needle_sword"
+Skills = Array[String](["skill.needle_throw", "skill.second_wind"])
 RestartDelaySeconds = 2.0
 Enemies = Array[ExtResource("1_hdofo")]([SubResource("Resource_kmx5p"), SubResource("Resource_cat01"), SubResource("Resource_rng01")])
 DamageZoneDamage = 10.0

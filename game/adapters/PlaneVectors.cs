@@ -21,6 +21,9 @@ public static class PlaneVectors
     /// <summary>A domain plane vector as a Godot plane vector (same x and y).</summary>
     public static Vector2 ToPlane(this System.Numerics.Vector2 v) => new(v.X, v.Y);
 
+    /// <summary>A Godot plane vector as a domain vector (the same two numbers).</summary>
+    public static System.Numerics.Vector2 ToNumerics(this Vector2 v) => new(v.X, v.Y);
+
     /// <summary>Puts a Godot plane vector on the ground: (x, y) becomes (x, 0, y).</summary>
     public static Vector3 FromPlane(this Vector2 v) => new(v.X, 0f, v.Y);
 }

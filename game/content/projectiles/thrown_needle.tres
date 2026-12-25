@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ProjectileResource" format=3]
+
+[ext_resource type="Script" uid="uid://nq4ksm0n3wi8" path="res://definitions/projectiles/ProjectileResource.cs" id="1_proj"]
+[ext_resource type="Script" uid="uid://by7aq7hpj3kiy" path="res://definitions/effects/EffectResource.cs" id="2_eff"]
+[ext_resource type="Script" uid="uid://cxdsfvya7xhe2" path="res://definitions/effects/DealDamageEffectResource.cs" id="3_dmg"]
+
+[sub_resource type="Resource" id="Resource_dmg"]
+script = ExtResource("3_dmg")
+Damage = 25.0
+Knockback = 3.0
+
+[resource]
+script = ExtResource("1_proj")
+Id = "projectile.thrown_needle"
+Speed = 16.0
+LifetimeSeconds = 0.6
+Radius = 0.15
+MaxHits = 3
+StopsAtWalls = true
+OnHit = Array[ExtResource("2_eff")]([SubResource("Resource_dmg")])

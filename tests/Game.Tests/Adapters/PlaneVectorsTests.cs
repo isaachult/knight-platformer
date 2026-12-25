@@ -38,4 +38,11 @@ public class PlaneVectorsTests
         Assert.Equal(new Vector2(3f, -4f), new Vector3(3f, 9f, -4f).ToPlane());
         Assert.Equal(new Vector3(3f, 0f, -4f), new Vector2(3f, -4f).FromPlane());
     }
+
+    [Fact]
+    public void A_godot_plane_vector_and_a_domain_vector_convert_both_ways()
+    {
+        Assert.Equal(new System.Numerics.Vector2(3f, -4f), new Vector2(3f, -4f).ToNumerics());
+        Assert.Equal(new Vector2(3f, -4f), new Vector2(3f, -4f).ToNumerics().ToPlane());
+    }
 }

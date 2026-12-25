@@ -56,6 +56,13 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     /// </summary>
     public HealCharges? HealCharges { get; set; }
 
+    /// <summary>
+    /// The player's skill slots: <c>skill_1</c>, <c>skill_2</c> use the first two (slots past the bound actions can't be
+    /// used yet). A skill is used along the aim, when the body could dodge (not mid-swing, except to cancel recovery),
+    /// and not while dodging or healing. Null: no skills.
+    /// </summary>
+    public SkillSlots? Skills { get; set; }
+
     /// <summary>Where the player can be hit; its combatant is set in <see cref="Attach"/>.</summary>
     [Export]
     public Hurtbox Hurtbox { get; set; } = null!;
@@ -142,6 +149,15 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         var healing = HealCharges is { IsUsing: true };
         var dodging = _combatant.IsDodging;
+        if (Skills is { } skills)
+        {
+            skills.Tick((float)delta);
+            if (canDodge && !dodging && !healing)
+            {
+                UseSkills(skills);
+            }
+        }
+
         var moveSpeed = stats.Value(CoreStats.MoveSpeed)
             * (attacking ? sequence!.Weapon.MoveFactorWhileAttacking : 1f)
             * (healing ? stats.Value(CoreStats.HealMoveFactor) : 1f);
@@ -176,6 +192,23 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         Facing = Weapon is { Sequence.IsAttacking: true } ? Weapon.SwingFacing : aim;
 
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(Facing), 0f);
+    }
+
+    private static readonly StringName[] SkillActions = [InputActionNames.Skill1, InputActionNames.Skill2];
+
+    // The first skill whose action was pressed this frame, along the current aim (before this frame's turn).
+    private void UseSkills(SkillSlots skills)
+    {
+        for (var i = 0; i < SkillActions.Length && i < skills.Count; i++)
+        {
+            if (Godot.Input.IsActionJustPressed(SkillActions[i])
+                && skills.TryUse(i, GlobalPosition.ToNumerics(), Facing.ToNumerics()))
+            {
+                // A skill ends the swing's recovery, like a dodge.
+                Weapon?.Stop();
+                return;
+            }
+        }
     }
 
     private void OnHitTaken(HitResult result, Vector2 direction) => _knockback.Add(direction, result.Knockback);
