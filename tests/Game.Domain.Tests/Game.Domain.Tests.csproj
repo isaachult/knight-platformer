@@ -25,4 +25,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Game.Domain/Game.Domain.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../../game/app/Scenes.cs" Link="Linked/Scenes.cs" />
+  </ItemGroup>
 </Project>

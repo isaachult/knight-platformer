@@ -4,6 +4,7 @@ using Game.Adapters;
 using Game.Definitions;
 using Game.Definitions.Input;
 using Game.Domain.Content;
+using Game.Domain.Shared.Events;
 using Game.Features.Input;
 using Godot;
 
@@ -18,9 +19,13 @@ public partial class GameRoot : Node
     private const string ValidateFlag = "--validate-content";
     private const string InputSettingsPath = "res://content/input/input_settings.tres";
 
+    private SceneRouter? _router;
+    private EventBus? _bus;
+
     /// <summary>
-    /// The services, once content loaded. A fallback for code that can't be handed them (for
-    /// example a scene's <c>_Ready</c>); prefer passing <see cref="App.Services"/> explicitly.
+    /// The services, once content loaded. The <see cref="SceneRouter"/> hands them to each scene
+    /// through <see cref="ISceneRoot.Bind"/>; this is only a fallback for a scene run on its own (F6)
+    /// or code that can't be handed them. Prefer passing <see cref="App.Services"/> explicitly.
     /// Null when startup was refused (invalid content): <c>Quit</c> only takes effect at the end of
     /// the frame, so the main scene still loads. Scenes must check for null before using it.
     /// </summary>
@@ -87,16 +92,39 @@ public partial class GameRoot : Node
         // guarantees the action exists).
         var stickThreshold = InputMap.ActionGetDeadzone(InputActionNames.MoveLeft);
         var devices = new InputDeviceTracker(inputSettings!.MouseMotionThreshold, stickThreshold);
-        Services = new Services(result.Content.Config, result.Content.Registry, log, devices);
+        var isDebug = OS.IsDebugBuild();
+        _bus = new EventBus(new EventBusOptions { IsDebug = isDebug, MaxEventsPerDrain = result.Content.Config.MaxEventsPerDrain }, log);
+        Services = new Services(result.Content.Config, result.Content.Registry, log, _bus, devices, isDebug);
     }
 
     public override void _Ready()
     {
-        if (Services is null)
+        if (Services is null || _bus is null)
         {
             return;
         }
 
         AddChild(new InputDevices { Name = nameof(InputDevices), Tracker = Services.InputDevices });
+
+        _router = new SceneRouter();
+        AddChild(_router);
+        _router.Start(Services, _bus);
+        // CurrentScene isn't set yet while an autoload's _Ready runs.
+        Callable.From(StartFirstScene).CallDeferred();
+    }
+
+    private void StartFirstScene()
+    {
+        // Only from the boot scene: running another scene directly (F6) must not be replaced.
+        var current = GetTree().CurrentScene;
+        if (current?.SceneFilePath == Scenes.Boot)
+        {
+            _router!.GoTo(Scenes.Sandbox);
+        }
+        else if (current is not null)
+        {
+            // A scene run directly (F6): let the router know it, so Reload works.
+            _router!.Adopt(current);
+        }
     }
 }

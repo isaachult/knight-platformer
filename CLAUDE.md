@@ -43,11 +43,11 @@ Run `dotnet` from the repo root and Godot against `game/`.
 ## Structure
 ```
 Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet entry points
-game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/, scripts/
-game/app/                 GameRoot (the one autoload, composition root), Services
+game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
+game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
 game/content/             Data (.tres): config, camera, input, stats/
-game/features/            Scenes and nodes per feature (camera/, input/)
+game/features/            Scenes and nodes per feature (camera/, input/, sandbox/)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
 tests/Game.Tests/         xUnit tests for engine-object-free Godot-side files, linked in by file
@@ -153,7 +153,7 @@ Full conventions come with #15. Until then:
   Godot exits 0 even on script errors and unhandled exceptions, so the job fails on error lines in
   the log (`ERROR`, `SCRIPT ERROR`, `USER ERROR`, `Unhandled exception`, crash output), on a non-zero
   exit (crashes; the workflow's shell has `pipefail`), and if `main scene ready` (printed by
-  `Main.cs`) is missing. Change that check if the main scene's start message changes. Warnings
+  the first scene the router opens, `SandboxScene`) is missing. Change that check if that message changes. Warnings
   don't fail the job.
 - A PR's result is for its merge with `main` at the time it ran; it doesn't re-run when `main` moves
   or when the PR is retargeted. After a stacked PR's parent merges, merge `main` into it once and
