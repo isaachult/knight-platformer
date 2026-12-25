@@ -79,6 +79,12 @@ public sealed class EnemyBrain
     /// <summary>Counts attacks started; a change means a new swing (each swing hits a target at most once).</summary>
     public int SwingNumber { get; private set; }
 
+    /// <summary>
+    /// Ranged only: counts shots, one each time an attack goes active; a change means "shoot now", along
+    /// <see cref="Facing"/> (locked since the wind-up started, so the telegraph shows where it goes).
+    /// </summary>
+    public int ShotNumber { get; private set; }
+
     /// <summary>True while the attack's hitbox should be out.</summary>
     public bool IsHitboxActive => State == EnemyState.Active;
 
@@ -227,6 +233,11 @@ public sealed class EnemyBrain
                     // Stop here, so the active phase is seen for at least one tick; the leftover still counts.
                     State = EnemyState.Active;
                     _phaseRemaining = attack.ActiveSeconds - seconds;
+                    if (_enemy.Behaviour.Kind == EnemyBehaviourKind.Ranged)
+                    {
+                        ShotNumber++;
+                    }
+
                     return;
                 case EnemyState.Active:
                     State = EnemyState.Recovery;

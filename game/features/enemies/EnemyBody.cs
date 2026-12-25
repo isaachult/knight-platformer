@@ -2,6 +2,7 @@ using System;
 using Game.Adapters;
 using Game.Domain.Combat;
 using Game.Domain.Combat.Contracts;
+using Game.Domain.Combat.Effects;
 using Game.Domain.Combat.Enemies;
 using Game.Domain.Content;
 using Game.Domain.Shared.Stats;
@@ -29,6 +30,9 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
     private EnemyBrain? _brain;
     private EnemyDefinition? _enemy;
     private int _configuredSwing;
+    private int _firedShot;
+    private Encounter? _encounter;
+    private EffectList? _shot;
     private bool _laidDown;
     private readonly Knockback _knockback = new();
     private Vector2 _ownVelocity;
@@ -78,6 +82,14 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         _enemy = enemy;
         var id = combatant.Id;
         _brain = new EnemyBrain(enemy, cost => encounter.TrySpendStamina(id, cost));
+        _encounter = encounter;
+        _shot = null;
+        if (enemy.Behaviour.Kind == EnemyBehaviourKind.Ranged
+            && !EffectList.TryCreate([new SpawnEffect(enemy.Behaviour.Projectile)], enemy.Key.ToString(), out _shot, out _))
+        {
+            GD.PushError("EnemyBody: the ranged enemy's projectile isn't a valid ID.");
+        }
+
         Hurtbox.Combatant = id;
         Hurtbox.HitTaken += OnHitTaken;
         Attack.Arm(encounter, id, Team.Enemy);
@@ -150,9 +162,23 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
             Attack.BeginSwing(_enemy.Attack, facing);
         }
 
-        // A ranged enemy's shot is a projectile (#34), not the melee hitbox: it only shows the telegraph.
+        // A ranged enemy's shot is a projectile (below), not the melee hitbox: it only shows the telegraph, which content
+        // sizes as the shot's lane (reach = range, a narrow width).
         var melee = _enemy.Behaviour.Kind != EnemyBehaviourKind.Ranged;
         Attack.ShowPhase(_brain.IsTelegraphing, melee && _brain.IsHitboxActive);
+
+        // A ranged attack going active shoots its projectile along the facing locked at the wind-up (an effect, so
+        // the room's projectile spawner builds it at the end of the frame).
+        if (_brain.ShotNumber != _firedShot)
+        {
+            _firedShot = _brain.ShotNumber;
+            if (_shot is not null && _encounter is not null)
+            {
+                _encounter.ApplyEffects(
+                    _shot,
+                    new EffectContext(_combatant.Id, Team.Enemy, _enemy.Key, _combatant.Id, GlobalPosition.ToNumerics(), _brain.Facing));
+            }
+        }
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(facing), 0f);
     }
 

@@ -193,4 +193,40 @@ public class EnemyBehaviourTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() => brain.Step(Frame, Origin, null, new LurePull(new Vector2(x, y), distract)));
     }
+
+    [Fact]
+    public void A_ranged_enemy_shoots_once_each_time_its_attack_goes_active_along_the_locked_facing()
+    {
+        var brain = Brain(Ranged());
+        var target = new Vector2(0, (KeepDistance + RangedAttackRange) / 2);
+
+        brain.Step(Frame, Origin, target);
+        Assert.Equal(EnemyState.Windup, brain.State);
+        Assert.Equal(0, brain.ShotNumber);
+
+        // The target sidesteps during the wind-up: the shot still goes where the wind-up faced.
+        Run(brain, 0.125f, Origin, new Vector2(3, 0));
+        Assert.Equal(EnemyState.Active, brain.State);
+        Assert.Equal(1, brain.ShotNumber);
+        Assert.Equal(Vector2.UnitY, brain.Facing);
+
+        Run(brain, 0.125f, Origin, target);
+        Assert.Equal(1, brain.ShotNumber);
+    }
+
+    [Fact]
+    public void Melee_and_pounce_enemies_never_shoot()
+    {
+        var melee = Brain(Enemy());
+        var pouncer = Brain(Pouncer());
+        for (var i = 0; i < 64; i++)
+        {
+            melee.Step(Frame, Origin, new Vector2(0, 1));
+            pouncer.Step(Frame, Origin, new Vector2(0, 3.5f));
+        }
+
+        Assert.True(melee.SwingNumber > 0 && pouncer.SwingNumber > 0);
+        Assert.Equal(0, melee.ShotNumber);
+        Assert.Equal(0, pouncer.ShotNumber);
+    }
 }

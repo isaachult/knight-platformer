@@ -1,4 +1,5 @@
 using System.Globalization;
+using Game.Domain.Shared;
 
 namespace Game.Domain.Content;
 
@@ -19,7 +20,8 @@ public enum EnemyBehaviourKind
 /// <param name="Kind">How it fights.</param>
 /// <param name="KeepDistance">Ranged: closer than this, it backs away. Positive and less than the attack range.</param>
 /// <param name="LeapDistance">Pounce: how far the leap goes during the attack's active phase. Positive.</param>
-public sealed record EnemyBehaviour(EnemyBehaviourKind Kind, float KeepDistance = 0f, float LeapDistance = 0f)
+/// <param name="Projectile">Ranged: the projectile it shoots when its attack goes active (a <c>projectile.*</c> ID).</param>
+public sealed record EnemyBehaviour(EnemyBehaviourKind Kind, float KeepDistance = 0f, float LeapDistance = 0f, ContentKey Projectile = default)
 {
     /// <summary>A plain melee enemy.</summary>
     public static EnemyBehaviour Melee { get; } = new(EnemyBehaviourKind.Melee);
@@ -35,6 +37,15 @@ public sealed record EnemyBehaviour(EnemyBehaviourKind Kind, float KeepDistance 
         if (Kind != EnemyBehaviourKind.Pounce && LeapDistance != 0f)
         {
             problems.Add(Invariant($"Only a pouncing enemy has a leap distance, but it is {LeapDistance}; set it to 0."));
+        }
+
+        if (Kind == EnemyBehaviourKind.Ranged && !ContentId<ProjectileDefinition>.TryFrom(Projectile, out _))
+        {
+            problems.Add("A ranged enemy needs a projectile ID (projectile.<name>).");
+        }
+        else if (Kind != EnemyBehaviourKind.Ranged && Projectile != default)
+        {
+            problems.Add("Only a ranged enemy has a projectile; leave it empty.");
         }
 
         switch (Kind)
