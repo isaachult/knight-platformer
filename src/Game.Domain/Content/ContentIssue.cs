@@ -51,6 +51,9 @@ public enum ContentIssueKind
 
     /// <summary>A content folder's name or type prefix isn't lowercase snake_case.</summary>
     InvalidFolder,
+
+    /// <summary>A value the game config doesn't allow (a modifier percent outside its range).</summary>
+    OutsideConfig,
 }
 
 /// <summary>One problem found while loading content. Messages are English developer text.</summary>

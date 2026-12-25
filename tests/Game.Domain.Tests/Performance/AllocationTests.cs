@@ -1,5 +1,6 @@
 using Game.Domain.Combat;
 using Game.Domain.Combat.Contracts;
+using Game.Domain.Combat.Effects;
 using Game.Domain.Combat.Enemies;
 using Game.Domain.Combat.Weapons;
 using Game.Domain.Shared.Config;
@@ -181,5 +182,20 @@ public class AllocationTests
 
         Assert.Equal(0, Allocations.Measure(step, Warmup));
         Assert.True(pouncer.SwingNumber > 0);
+    }
+
+    [Fact]
+    public void Running_effects_that_change_nothing_allocates_nothing()
+    {
+        using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out _);
+        Assert.True(EffectList.TryCreate(
+            [new HealEffect(10), new RestoreStaminaEffect(5), new DealDamageEffect(5)], "test", out var effects, out _));
+        // Full health and stamina, and the target isn't in the encounter: nothing happens.
+        var context = new EffectContext(CombatTestData.PlayerId, Team.Player, default, CombatTestData.SecondEnemyId, default, default);
+        var landed = 0;
+        Action run = () => landed += fixture.Encounter.ApplyEffects(effects, context).Hit.Landed ? 1 : 0;
+
+        Assert.Equal(0, Allocations.Measure(run, Warmup));
+        Assert.Equal(0, landed);
     }
 }
