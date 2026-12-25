@@ -46,7 +46,7 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/content/             Data (.tres): config, camera, input, stats/
+game/content/             Data (.tres): config, camera, input, players/, stats/
 game/features/            Scenes and nodes per feature (camera/, errors/, input/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
@@ -75,6 +75,9 @@ validates content at startup (debug builds refuse to start on errors) and is the
 Stats are content: `game/content/stats/<name>.tres` (`StatResource`), `StatId` is a global alias for
 `ContentId<StatDefinition>`, and every stat the code reads is in `CoreStats.All` (required at load);
 see `docs/recipes/how-to-add-a-stat.md`.
+The player's base stats are content too: `game/content/players/default.tres` (`PlayerResource` →
+`PlayerDefinition`, required), with stat values that override the stats' defaults; see
+`docs/recipes/how-to-add-a-player.md`.
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
   through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety

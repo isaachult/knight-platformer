@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Definitions.Players;
 using Game.Definitions.Stats;
 using Game.Domain.Content;
 using Game.Domain.Shared;
@@ -35,11 +36,13 @@ public static class ContentTypes
     public static IReadOnlyList<ContentType> All { get; } =
     [
         ContentType.Of<StatResource, StatDefinition>("stats"),
+        ContentType.Of<PlayerResource, PlayerDefinition>("players"),
     ];
 
     /// <summary>
     /// Content the code reads by ID: loading fails when one is missing or invalid. List new
-    /// required items here (for example a default player), not in the loader.
+    /// required items here (the core stats, the default player), not in the loader.
     /// </summary>
-    public static IReadOnlyList<ContentKey> Required { get; } = [.. CoreStats.All.Select(stat => stat.Key)];
+    public static IReadOnlyList<ContentKey> Required { get; } =
+        [.. CoreStats.All.Select(stat => stat.Key), PlayerDefinition.DefaultId.Key];
 }
