@@ -22,10 +22,14 @@ Every kind uses the same body scene (`game/features/enemies/enemy.tscn`), scaled
 | `Size` | Body size as a multiple of the player-sized body; scales the model, collision and hurtbox. | 2 |
 | `Attack` | An `AttackResource`, the same as a weapon's (see `how-to-add-a-weapon.md`). Reach is from the body's centre, so a big enemy needs more. The wind-up is the telegraph: make it readable. | 20 damage, 0.6 s wind-up, 2.4 m reach |
 | `NoticeRange` | How close the target must come before the enemy notices it (metres, centre to centre). | 9 |
-| `AttackRange` | How close it gets before it starts the attack; at most `Attack.Reach`. Bodies collide, so a big enemy can't get closer than its radius plus the target's: keep the range above that. | 2 |
+| `AttackRange` | How close it gets before it starts the attack; at most `Attack.Reach` (melee) or reach plus `LeapDistance` (pounce); any distance for ranged. Bodies collide, so a big enemy can't get closer than its radius plus the target's: keep the range above that. | 2 |
+| `Behaviour` | `Melee`, `Ranged` (keeps its distance and shoots; the projectile comes with #34) or `Pounce` (leaps during the attack's active phase). | `Melee` |
+| `KeepDistance` | Ranged only: closer than this it backs away, still facing the target. More than 0, less than `AttackRange`. | |
+| `LeapDistance` | Pounce only: how far the leap goes during the active phase (it moves at distance / active time). | |
+| `Tags` | Content tags, lowercase snake_case, such as `cat`. Rules ask for a tag from their own data (the lure's settings), never from code. | |
 
 ## Behaviour
-`EnemyBrain` (`src/Game.Domain/Combat/Enemies/`) is a small state machine, the same for every melee enemy:
+`EnemyBrain` (`src/Game.Domain/Combat/Enemies/`) is a small state machine shared by every behaviour:
 
 | State | Does | Next |
 |---|---|---|
@@ -34,9 +38,17 @@ Every kind uses the same body scene (`game/features/enemies/enemy.tscn`), scaled
 | Windup | Stands still, facing locked; the telegraph (a red box the size of the hit) shows. | Active. |
 | Active | The hitbox is out (at least one physics frame). | Recovery. |
 | Recovery | Stands still: the opening to punish. | Approach (Idle if the target died). |
+| Lured | Walks to the lure point and ignores targets (only after a committed attack has finished). | Distracted when the pull stops. |
+| Distracted | Stands confused for the lure's distract time. | Idle (or Lured again). |
 
-Once noticed, a target is chased until it dies. A new behaviour (ranged, charging) gets its own brain class
-next to `EnemyBrain` with its own tests, and a field that says which one an enemy uses.
+Once noticed, a target is chased until it dies. Per behaviour:
+- **Ranged:** in Approach it backs away from a target nearer than `KeepDistance` and holds between that and
+  `AttackRange`, where it attacks. Its active phase shows no melee hitbox; the shot comes with projectiles (#34).
+- **Pounce:** the active phase is a leap along the locked facing at `LeapDistance / ActiveSeconds` (`LeapSpeed`), with
+  the hitbox out; the body moves at exactly that speed and slows down normally afterwards.
+
+The lure feature (#36) decides which enemies are pulled (by tag and radius) and passes a `LurePull` to `Step`.
+A new behaviour kind is a value in `EnemyBehaviourKind`, its rules in `EnemyBrain` (or a helper beside it) and tests.
 
 ## Rules
 - Size, notice range and attack range must be greater than 0, and the attack range at most the reach; the attack follows the weapon attack rules;

@@ -161,4 +161,24 @@ public class AllocationTests
         Assert.Equal(0, Allocations.Measure(step, Warmup));
         Assert.True(brain.SwingNumber > 0);
     }
+
+    [Fact]
+    public void Running_ranged_pounce_and_lured_brains_allocates_nothing()
+    {
+        var ranged = new EnemyBrain(Combat.Enemies.EnemyTestData.Ranged(), _ => true);
+        var pouncer = new EnemyBrain(Combat.Enemies.EnemyTestData.Pouncer(), _ => true);
+        var position = System.Numerics.Vector2.Zero;
+        var frame = 0;
+        Action step = () =>
+        {
+            var lured = frame++ % 40 < 10;
+            LurePull? lure = lured ? new LurePull(new System.Numerics.Vector2(-3, 0), 0.1f) : null;
+            ranged.Step(1f / 60f, position, new System.Numerics.Vector2(frame % 2 == 0 ? 2f : 6f, 0), lure);
+            pouncer.Step(1f / 60f, position, new System.Numerics.Vector2(0, 3.5f), lure);
+            _ = pouncer.LeapSpeed;
+        };
+
+        Assert.Equal(0, Allocations.Measure(step, Warmup));
+        Assert.True(pouncer.SwingNumber > 0);
+    }
 }

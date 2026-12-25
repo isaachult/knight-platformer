@@ -116,14 +116,18 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         _brain.Step((float)delta, position, target);
 
         var stats = _combatant.Stats;
-        // Walking works on the body's own velocity, kept apart from the knockback push.
-        var velocity = PlayerMotion.Step(
-            _ownVelocity,
-            _brain.MoveDirection.ToPlane(),
-            stats.Value(CoreStats.MoveSpeed),
-            stats.Value(CoreStats.MoveAcceleration),
-            stats.Value(CoreStats.MoveDeceleration),
-            (float)delta);
+        // Walking works on the body's own velocity, kept apart from the knockback push. A pounce's leap moves at
+        // exactly its speed; the walk takes over again from there (decelerating) when the leap ends.
+        var leap = _brain.LeapSpeed;
+        var velocity = leap > 0f
+            ? _brain.Facing.ToPlane() * leap
+            : PlayerMotion.Step(
+                _ownVelocity,
+                _brain.MoveDirection.ToPlane(),
+                stats.Value(CoreStats.MoveSpeed),
+                stats.Value(CoreStats.MoveAcceleration),
+                stats.Value(CoreStats.MoveDeceleration),
+                (float)delta);
         Velocity = (velocity + _knockback.Velocity).FromPlane();
         MoveAndSlide();
         _ownVelocity = velocity;
@@ -136,7 +140,9 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
             Attack.BeginSwing(_enemy.Attack, facing);
         }
 
-        Attack.ShowPhase(_brain.IsTelegraphing, _brain.IsHitboxActive);
+        // A ranged enemy's shot is a projectile (#34), not the melee hitbox: it only shows the telegraph.
+        var melee = _enemy.Behaviour.Kind != EnemyBehaviourKind.Ranged;
+        Attack.ShowPhase(_brain.IsTelegraphing, melee && _brain.IsHitboxActive);
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(facing), 0f);
     }
 

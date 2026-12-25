@@ -97,9 +97,10 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   swing each attack (a target is hit once per swing while it stays in the box). The sandbox equips the weapon in `sandbox_settings.tres`.
   An attack's hitbox, swing and telegraph meshes are an `AttackArea` (`features/combat/`), used by the player's weapon and by enemies.
 - Enemies are content: `game/content/enemies/<name>.tres` (`EnemyResource` → `EnemyDefinition`: base stats, size, one
-  attack, notice and attack range); see `docs/recipes/how-to-add-an-enemy.md`. Behaviour is `EnemyBrain` in the domain
-  (idle, approach, telegraphed wind-up, active, recovery); `EnemyBody` (`features/enemies/enemy.tscn`, one scene scaled
-  by size) follows it. The sandbox spawns the enemies in `sandbox_settings.tres`; `dev_respawn` (F6) spawns them again.
+  attack, notice and attack range, a behaviour kind (melee, ranged, pounce) with its numbers, and tags); see
+  `docs/recipes/how-to-add-an-enemy.md`. Behaviour is `EnemyBrain` in the domain (idle, approach, telegraphed wind-up,
+  active, recovery, plus lured and distracted for a `LurePull`); `EnemyBody` (`features/enemies/enemy.tscn`, one scene
+  scaled by size) follows it. Tags are data: code asks `HasTag` with a tag from data, never a setting word. The sandbox spawns the enemies in `sandbox_settings.tres`; `dev_respawn` (F6) spawns them again.
 - Hit feedback: a landed hit calls `Hurtbox.TakeHit` (event `HitTaken`, with a push direction away from the
   `Hitbox.Source`). Bodies apply knockback (`Knockback`: a hit's knockback strength is the push's starting speed in m/s,
   fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,
