@@ -10,9 +10,51 @@ public static class CoreStats
     /// <summary>Maximum health. Combatants clamp current HP when it drops and keep it when it rises (decision 0005).</summary>
     public static readonly StatId MaxHealth = StatId.Parse("stat.max_health");
 
+    /// <summary>Maximum stamina. Like max health: a drop clamps current stamina, a rise keeps it.</summary>
+    public static readonly StatId MaxStamina = StatId.Parse("stat.max_stamina");
+
+    /// <summary>Stamina regained per second once the regen delay has passed.</summary>
+    public static readonly StatId StaminaRegen = StatId.Parse("stat.stamina_regen");
+
+    /// <summary>Seconds after spending stamina before it starts to regenerate.</summary>
+    public static readonly StatId StaminaRegenDelay = StatId.Parse("stat.stamina_regen_delay");
+
+    /// <summary>Stamina a dodge costs. A dodge needs at least this much.</summary>
+    public static readonly StatId DodgeCost = StatId.Parse("stat.dodge_cost");
+
+    /// <summary>Metres a dodge travels. Read by presentation, which moves the body.</summary>
+    public static readonly StatId DodgeDistance = StatId.Parse("stat.dodge_distance");
+
+    /// <summary>Seconds a dodge lasts (the combatant counts as dodging).</summary>
+    public static readonly StatId DodgeDuration = StatId.Parse("stat.dodge_duration");
+
+    /// <summary>Seconds of invulnerability from the start of a dodge.</summary>
+    public static readonly StatId DodgeInvulnerability = StatId.Parse("stat.dodge_invulnerability");
+
+    /// <summary>
+    /// Seconds of invulnerability after taking damage (the hit window). The default is short, for enemies
+    /// (weapons stop one swing landing twice themselves); the player's content sets a longer one.
+    /// </summary>
+    public static readonly StatId HitInvulnerability = StatId.Parse("stat.hit_invulnerability");
+
+    /// <summary>Fraction of incoming knockback ignored: 0 takes all of it, 1 none.</summary>
+    public static readonly StatId KnockbackResistance = StatId.Parse("stat.knockback_resistance");
+
     /// <summary>
     /// Every stat the code reads. Add new ones here too. Keep this last: static fields initialise in
     /// order, so the fields above must come first or <c>All</c> would hold default IDs.
     /// </summary>
-    public static IReadOnlyList<StatId> All { get; } = [MaxHealth];
+    public static IReadOnlyList<StatId> All { get; } =
+    [
+        MaxHealth,
+        MaxStamina,
+        StaminaRegen,
+        StaminaRegenDelay,
+        DodgeCost,
+        DodgeDistance,
+        DodgeDuration,
+        DodgeInvulnerability,
+        HitInvulnerability,
+        KnockbackResistance,
+    ];
 }

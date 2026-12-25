@@ -1,5 +1,9 @@
+using Game.Domain.Combat;
+using Game.Domain.Combat.Contracts;
+using Game.Domain.Shared.Config;
 using Game.Domain.Shared.Events;
 using Game.Domain.Shared.Stats;
+using Game.Domain.Tests.Combat;
 using Game.Domain.Tests.Fakes;
 using Game.Domain.Tests.Shared.Events;
 using static Game.Domain.Tests.Shared.Stats.StatTestData;
@@ -80,6 +84,36 @@ public class AllocationTests
 
         Assert.Equal(0, Allocations.Measure(publish, Warmup));
         Assert.Equal(2 * (Warmup + 1000), received);
+    }
+
+    [Fact]
+    public void Ticking_an_idle_encounter_allocates_nothing()
+    {
+        var encounter = new Encounter(GameConfig.ForTests, new EventBus(new EventBusOptions { IsDebug = false }, new RecordingGameLog()));
+        encounter.Add(CombatTestData.Player());
+        encounter.Add(CombatTestData.Enemy());
+        Action tick = () => encounter.Tick(0.016f);
+
+        Assert.Equal(0, Allocations.Measure(tick, Warmup));
+    }
+
+    [Fact]
+    public void Ticking_an_encounter_with_timers_and_regen_running_allocates_nothing()
+    {
+        var encounter = new Encounter(GameConfig.ForTests, new EventBus(new EventBusOptions { IsDebug = false }, new RecordingGameLog()));
+        var player = CombatTestData.Player(new Dictionary<StatId, float> { [CoreStats.MaxStamina] = 1_000, [CoreStats.StaminaRegenDelay] = 0 });
+        encounter.Add(player);
+        encounter.Add(CombatTestData.Enemy());
+        Assert.True(encounter.TryStartDodge(CombatTestData.PlayerId));
+        _ = encounter.ResolveHit(CombatTestData.PlayerId, CombatTestData.EnemyId, new Hit(Team.Player, 1));
+        encounter.Tick(0f);
+
+        // Tiny steps keep the dodge, the invulnerability and regen all running through the measurement.
+        Action tick = () => encounter.Tick(0.000_01f);
+
+        Assert.Equal(0, Allocations.Measure(tick, Warmup));
+        Assert.True(player.IsDodging);
+        Assert.True(player.Stamina > 1_000 - CombatTestData.DodgeCost);
     }
 
     [Fact]

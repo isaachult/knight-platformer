@@ -77,11 +77,12 @@ public class GameConfigResourceFileTests
             MaxTriggerDepth = GetInt(nameof(GameConfig.MaxTriggerDepth)),
             ModifierPercentRange = new PercentRange((float)Get("ModifierPercentMin"), (float)Get("ModifierPercentMax")),
             MaxSaveBytes = GetInt(nameof(GameConfig.MaxSaveBytes)),
+            FriendlyFire = Get(nameof(GameConfig.FriendlyFire)) != 0,
         };
     }
 
-    // "Name = value" lines of the [resource] section as numbers; the script line is skipped. Any other
-    // kind of value is an error: config holds numbers only.
+    // "Name = value" lines of the [resource] section as numbers (true/false as 1/0); the script line is
+    // skipped. Any other kind of value is an error: config holds numbers and booleans only.
     private static Dictionary<string, double> ReadResourceNumbers(string path)
     {
         var properties = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -100,7 +101,12 @@ public class GameConfigResourceFileTests
                 continue;
             }
 
-            if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
+            double number;
+            if (parts[1] is "true" or "false")
+            {
+                number = parts[1] == "true" ? 1 : 0;
+            }
+            else if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out number))
             {
                 throw new InvalidDataException($"{parts[0]} = {parts[1]}: config values must be plain numbers, but this one isn't a number.");
             }

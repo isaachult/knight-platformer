@@ -227,8 +227,9 @@ plane; adapters map domain (x, y) to Godot (x, 0, z).
   Mass projectiles have no `Area3D`: the projectile system finds overlaps in its own spatial grid and
   calls the same `ResolveHit` ([Performance](#performance-draft)).
 - `RoomScene._PhysicsProcess` calls `encounter.Tick(dt)` once per frame: statuses, cooldowns, regen,
-  timed modifiers, and kill credit for damage over time. The result tells `RoomScene` whether the
-  player died or the room is clear, and it calls the use case.
+  timed modifiers, and kill credit for damage over time. The result (`EncounterTickResult`) tells
+  `RoomScene` whether the player or the enemies are defeated, and which fell first if both did; it calls
+  the use case.
 - At the end of `Tick`, the encounter drains the events recorded by all combatants and publishes them.
   Events from hits resolved during the physics step are published at the next `Tick`; anything that must
   react the same frame uses `HitResult`.
@@ -236,6 +237,47 @@ plane; adapters map domain (x, y) to Godot (x, 0, z).
   more; the use case publishes them before its own events.
 - Presentation handlers that add or remove physics nodes (spawns, despawns) use `CallDeferred`, because
   Godot forbids changing physics state while it flushes queries.
+
+### Combat rules *(Draft)*
+
+The core lives in `src/Game.Domain/Combat/` (`Combatant`, `Encounter`; IDs, hits and events in
+`Combat/Contracts/`). Every number below is a stat in `game/content/stats/`, so modifiers change it.
+
+- **Health** is a whole number. Damage rounds halves away from zero (from `int.MaxValue` up it counts as
+  `int.MaxValue`); a hit that rounds to 0 still lands (knockback, `DamageDealt` with 0) but starts no
+  invulnerability. Overkill is reported in full. Max health's minimum must be at least 1, so a max-health
+  change never kills.
+- **Invulnerability** is one timer, counted down by `Tick`: taking damage sets it to at least
+  `stat.hit_invulnerability` (the hit window), a dodge to at least `stat.dodge_invulnerability`; the longer
+  one wins. Hits during it are ignored. The hit window keeps one attack overlapping for several frames, or a
+  crowd hitting at once, from landing many times.
+  - The stat's default is short, for enemies: weapons track "already hit by this swing" themselves (#30),
+    so combos aren't swallowed. The player's longer window comes from the player content (#143).
+  - Damage over time (statuses, later) doesn't go through `ResolveHit`: it neither starts nor respects the
+    hit window, so a burn can't make its target permanently invulnerable.
+- **Dodge:** needs the combatant alive, not already dodging and with `stat.dodge_cost` stamina. It lasts
+  `stat.dodge_duration`; presentation moves the body `stat.dodge_distance`.
+- **Stamina** regenerates at `stat.stamina_regen` per second once `stat.stamina_regen_delay` has passed
+  since stamina was last spent. Stamina within a small tolerance of a cost pays it
+  (`Combatant.StaminaEpsilon`, growing with large values).
+- **Teams:** a `Hit` carries its attacker's team, so a projectile still counts after its shooter is
+  removed. Hits from the target's own team are ignored unless `GameConfig.FriendlyFire`; a combatant never
+  hits itself; `Team.None` is a neutral hazard that hits everyone, with a `default` attacker. The attacker
+  only gets the credit and needn't be in the encounter. A hit on a target that isn't in the encounter is
+  ignored, not an error (physics can report a hit in the frame something was removed). Bad numbers
+  (negative, NaN, an unknown team) are bugs and throw.
+- **Knockback** is scaled by `1 - stat.knockback_resistance` (clamped to 0..1). The domain returns the
+  strength; presentation applies the direction.
+- **Death:** 0 health records `PlayerDied` (player team) or `EnemyKilled` (enemy team), with the killer.
+  With friendly fire on, an enemy's killer can be another enemy, so reward and credit handlers check it.
+  The dead take no hits, don't dodge, spend or regenerate.
+- **Defeat:** `Tick` returns `EncounterTickResult`: a side is defeated when it has had a member and none
+  present is alive, and `FirstDefeated` says which side fell first by kill order. A living newcomer (a
+  new wave) undoes its side's defeat; waves themselves are the room's business.
+- **Events** are recorded by the combatant they happen to and published together at the end of
+  `Encounter.Tick`: removed combatants' events first (in removal order), then each present combatant's in the
+  order they were added, each keeping its own order. Removing a combatant keeps its unpublished events.
+  Event handlers must not call `Tick` (it throws).
 
 ### Content mapping
 

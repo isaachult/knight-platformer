@@ -45,6 +45,7 @@ Presentation-only tunables the domain never reads (the camera) are Godot-side re
 | `MaxTriggerDepth` | Effect chain depth cap ([0005](../decisions/0005-modifiers-effects-triggers.md)). 1 to 64. | 8 |
 | `ModifierPercentMin` / `ModifierPercentMax` | Allowed percent modifier values, as fractions (`GameConfig.ModifierPercentRange`). Min in [-1, 0], max 0 or more. | -1 / 10 |
 | `MaxSaveBytes` | Largest save document written or parsed ([0009](../decisions/0009-save-format-and-migrations.md)). 1 KiB to 64 MiB. | 4194304 (4 MiB) |
+| `FriendlyFire` | Whether hits between combatants of one team land. | false (no line: Godot leaves out `false`) |
 
 ## Remove one
 Remove the property from `GameConfig`, `ForTests`, `Validate()`, `GameConfigResource` and the tests,
