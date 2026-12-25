@@ -12,6 +12,8 @@ public static class PlayerMotion
     /// One physics step of velocity. With input, velocity moves toward <c>input × maxSpeed</c> by at most
     /// <c>acceleration × dt</c> (a stick pushed halfway gives half speed; input longer than 1 counts as 1).
     /// Without input it slows toward zero by at most <c>deceleration × dt</c>. Non-finite input counts as none.
+    /// Above the target speed with input held (say, after a speed debuff), it slows at the acceleration rate:
+    /// any change of velocity under the player's control uses acceleration.
     /// </summary>
     /// <param name="velocity">Current plane velocity (m/s).</param>
     /// <param name="input">Movement input, length 0 to 1 (keyboard gives 8 directions, a stick any).</param>

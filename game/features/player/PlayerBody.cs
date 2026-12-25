@@ -32,6 +32,15 @@ public partial class PlayerBody : CharacterBody3D
         _devices = devices;
     }
 
+    public override void _Ready()
+    {
+        if (Visual is null)
+        {
+            GD.PushError($"{Name}: {nameof(Visual)} is not set; the player is disabled.");
+            SetPhysicsProcess(false);
+        }
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (_combatant is null || _devices is null)
@@ -50,6 +59,10 @@ public partial class PlayerBody : CharacterBody3D
             (float)delta);
         Velocity = velocity.FromPlane();
         MoveAndSlide();
+
+        // In floating mode MoveAndSlide leaves the part of the velocity that pushed into a wall in Velocity;
+        // keep only what the body actually moved, so backing off a wall responds at once.
+        Velocity = GetRealVelocity().ToPlane().FromPlane();
 
         Facing = ResolveFacing(input);
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(Facing), 0f);

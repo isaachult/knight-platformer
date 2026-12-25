@@ -6,4 +6,5 @@
 script = ExtResource("1_stat")
 Id = "stat.move_deceleration"
 DefaultValue = 60.0
+Min = 1.0
 Max = 1000.0
