@@ -149,14 +149,6 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         var healing = HealCharges is { IsUsing: true };
         var dodging = _combatant.IsDodging;
-        if (Skills is { } skills)
-        {
-            skills.Tick((float)delta);
-            if (canDodge && !dodging && !healing)
-            {
-                UseSkills(skills);
-            }
-        }
 
         var moveSpeed = stats.Value(CoreStats.MoveSpeed)
             * (attacking ? sequence!.Weapon.MoveFactorWhileAttacking : 1f)
@@ -183,6 +175,16 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         // Each swing takes the aim when it starts and keeps it; otherwise the body follows the aim.
         var aim = ResolveFacing(input);
+        if (Skills is { } skills)
+        {
+            // This frame's aim, not Facing: a swing locks Facing, and a skill may cancel its recovery.
+            skills.Tick((float)delta);
+            if (canDodge && !dodging && !healing)
+            {
+                UseSkills(skills, aim);
+            }
+        }
+
         // No attacks while using a heal charge (the combo window still runs out).
         if (!dodging)
         {
@@ -196,13 +198,13 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
     private static readonly StringName[] SkillActions = [InputActionNames.Skill1, InputActionNames.Skill2];
 
-    // The first skill whose action was pressed this frame, along the current aim (before this frame's turn).
-    private void UseSkills(SkillSlots skills)
+    // The first skill whose action was pressed this frame, along this frame's aim.
+    private void UseSkills(SkillSlots skills, Vector2 aim)
     {
         for (var i = 0; i < SkillActions.Length && i < skills.Count; i++)
         {
             if (Godot.Input.IsActionJustPressed(SkillActions[i])
-                && skills.TryUse(i, GlobalPosition.ToNumerics(), Facing.ToNumerics()))
+                && skills.TryUse(i, GlobalPosition.ToNumerics(), aim.ToNumerics()))
             {
                 // A skill ends the swing's recovery, like a dodge.
                 Weapon?.Stop();

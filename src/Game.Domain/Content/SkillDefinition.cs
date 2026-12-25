@@ -88,6 +88,7 @@ public sealed record SkillDefinition : IContentDefinition<SkillDefinition>, ICon
 
         EffectList.TryCreate(effects, "Skill", out var list, out var effectProblems);
         found.AddRange(effectProblems);
+        CheckSubjects(effects, targeting, found);
 
         animation ??= string.Empty;
         if (animation.Length > 0 && !ContentText.IsSnakeCase(animation))
@@ -106,6 +107,27 @@ public sealed record SkillDefinition : IContentDefinition<SkillDefinition>, ICon
 
     /// <inheritdoc />
     public void CheckConfig(GameConfig config, ICollection<string> problems) => Effects.CheckConfig(config, "Skill", problems);
+
+    // Effects that would land on nothing: an aimed skill has no target, and a self skill's target is its user.
+    private static void CheckSubjects(IReadOnlyList<EffectDefinition?> effects, SkillTargeting targeting, List<string> problems)
+    {
+        for (var i = 0; i < effects.Count; i++)
+        {
+            switch (effects[i])
+            {
+                case DealDamageEffect when targeting == SkillTargeting.Self:
+                    problems.Add(Invariant($"Skill effect {i + 1} deals damage, but a Self skill's target is its user (the team rule blocks it)."));
+                    break;
+                case SpawnEffect:
+                    break;
+                case { Subject: EffectSubject.Target } effect when targeting == SkillTargeting.Aim:
+                    problems.Add(Invariant($"Skill effect {i + 1} ({effect.GetType().Name}) applies to the target, but an Aim skill has none: set its subject to Self, or spawn a projectile that carries it."));
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
 
     private static string Invariant(FormattableString message) => message.ToString(CultureInfo.InvariantCulture);
 }

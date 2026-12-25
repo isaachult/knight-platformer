@@ -23,6 +23,12 @@ loadout screen comes later.
 | `Animation` | The animation the model plays on a use (the hook), lowercase snake_case, or empty. Nothing plays it yet: the models are placeholders. | `throw` |
 
 ## Rules
+- An `Aim` skill has no target: its effects must be spawns or apply to `Self` (an `AddModifiersEffectResource`
+  defaults to the target; set it to Self, or put it in a projectile's on-hit effects). A `Self` skill can't deal
+  damage (its target is its user).
+- A press while it can't be used (cooldown, a swing's wind-up or active phase, a dodge, a heal) is dropped, not buffered.
+- Each use of a timed buff is its own grant: if the cooldown (after `stat.skill_cooldown_factor`) is shorter than the
+  buff, uses stack.
 - The cooldown is greater than 0; at least one effect, each valid. Its effects' references (modifier stats, spawned
   content) must exist and percents fit `ModifierPercentRange`.
 - The effects' context: source = the user, source content = the skill's ID (so timed modifiers from it are one grant

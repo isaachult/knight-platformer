@@ -59,6 +59,21 @@ public sealed class SkillDefinitionTests
     }
 
     [Fact]
+    public void Effects_that_would_land_on_nothing_are_reported()
+    {
+        Assert.False(SkillDefinition.TryCreate("skill.a", 1f, SkillTargeting.Aim, [new HealEffect(5, EffectSubject.Target)], null, out _, out var aimed));
+        Assert.Contains(aimed, p => p.Contains("Aim skill has none", StringComparison.Ordinal));
+
+        Assert.False(SkillDefinition.TryCreate("skill.b", 1f, SkillTargeting.Aim, [new DealDamageEffect(5)], null, out _, out var damage));
+        Assert.Contains(damage, p => p.Contains("Aim skill has none", StringComparison.Ordinal));
+
+        Assert.False(SkillDefinition.TryCreate("skill.c", 1f, SkillTargeting.Self, [new DealDamageEffect(5)], null, out _, out var self));
+        Assert.Contains(self, p => p.Contains("Self skill", StringComparison.Ordinal));
+
+        Assert.True(SkillDefinition.TryCreate("skill.d", 1f, SkillTargeting.Aim, [new SpawnEffect(SkillTestData.Bolt), new HealEffect(5)], null, out _, out _));
+    }
+
+    [Fact]
     public void A_skill_references_what_its_effects_name()
     {
         var references = new List<ContentKey>();
