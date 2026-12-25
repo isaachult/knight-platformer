@@ -54,14 +54,17 @@ public partial class DevTools : CanvasLayer
         // Dev tools keep working while the game is paused.
         ProcessMode = ProcessModeEnum.Always;
         Layer = OverlayLayer;
+        // Top right, so it stays clear of the HUD (top left).
         _label = new Label
         {
             Name = "DevOverlay",
             AutoTranslateMode = AutoTranslateModeEnum.Disabled,
-            Position = OverlayMargin,
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            GrowHorizontal = Control.GrowDirection.Begin,
         };
         AddChild(_label);
+        _label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, (int)OverlayMargin.X);
     }
 
     public override void _Process(double delta)

@@ -18,6 +18,10 @@ public partial class SandboxSettingsResource : Resource
     [Export]
     public string Weapon { get; set; } = string.Empty;
 
+    /// <summary>After the player is defeated, how long until the arena restarts.</summary>
+    [Export(PropertyHint.Range, "0,10,0.1,suffix:s")]
+    public float RestartDelaySeconds { get; set; }
+
     /// <summary>The enemies to spawn (again on <c>dev_respawn</c>).</summary>
     [Export]
     public Godot.Collections.Array<EnemySpawnResource?> Enemies { get; set; } = [];

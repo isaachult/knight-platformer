@@ -1,0 +1,110 @@
+[gd_scene format=3 uid="uid://dhqg5rmrl2fib"]
+
+[ext_resource type="Script" uid="uid://b76bisb4h1g4w" path="res://features/hud/GameHud.cs" id="1_o2j8g"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bp5s3"]
+bg_color = Color(0, 0, 0, 0.55)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4p131"]
+bg_color = Color(0.85, 0.2, 0.2, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7oyx6"]
+bg_color = Color(0, 0, 0, 0.55)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5torn"]
+bg_color = Color(0.9, 0.75, 0.25, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="Hud" type="CanvasLayer" unique_id=658805386 node_paths=PackedStringArray("HealthBar", "HealthText", "StaminaBar", "DefeatedMessage")]
+script = ExtResource("1_o2j8g")
+HealthBar = NodePath("Margin/Rows/Health/Bar")
+HealthText = NodePath("Margin/Rows/Health/Value")
+StaminaBar = NodePath("Margin/Rows/Stamina/Bar")
+DefeatedMessage = NodePath("Defeated")
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1269382035]
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+
+[node name="Rows" type="VBoxContainer" parent="Margin" unique_id=1451080406]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Health" type="HBoxContainer" parent="Margin/Rows" unique_id=1971896654]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="@Label@2" type="Label" parent="Margin/Rows/Health" unique_id=298714898]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+text = "ui.hud.health"
+
+[node name="Bar" type="ProgressBar" parent="Margin/Rows/Health" unique_id=1639858879]
+custom_minimum_size = Vector2(260, 18)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_bp5s3")
+theme_override_styles/fill = SubResource("StyleBoxFlat_4p131")
+show_percentage = false
+
+[node name="Value" type="Label" parent="Margin/Rows/Health" unique_id=451577168]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+
+[node name="Stamina" type="HBoxContainer" parent="Margin/Rows" unique_id=611463432]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="@Label@3" type="Label" parent="Margin/Rows/Stamina" unique_id=1241787776]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+text = "ui.hud.stamina"
+
+[node name="Bar" type="ProgressBar" parent="Margin/Rows/Stamina" unique_id=521074003]
+custom_minimum_size = Vector2(260, 18)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_7oyx6")
+theme_override_styles/fill = SubResource("StyleBoxFlat_5torn")
+show_percentage = false
+
+[node name="Defeated" type="Label" parent="." unique_id=55273257]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 56
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 10
+text = "ui.hud.defeated"
+horizontal_alignment = 1

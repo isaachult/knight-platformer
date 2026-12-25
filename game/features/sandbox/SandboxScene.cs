@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Game.Adapters;
@@ -12,6 +13,7 @@ using Game.Features.Camera;
 using Game.Features.Combat;
 using Game.Features.Dev;
 using Game.Features.Enemies;
+using Game.Features.Hud;
 using Game.Features.Player;
 using Godot;
 
@@ -21,7 +23,8 @@ namespace Game.Features.Sandbox;
 /// The POC 1 test arena: a 3D arena with a fixed camera, the player and the enemies spawned from
 /// <see cref="Settings"/>, one <see cref="Encounter"/> ticked every physics frame, a dev damage zone
 /// (<see cref="DamageZone"/>) for testing dodges, and the dev tools (<see cref="DevTools"/>, debug builds only;
-/// <c>dev_respawn</c> spawns the enemies again).
+/// <c>dev_respawn</c> spawns the enemies again). When the player is defeated (<see cref="PlayerDied"/>), the
+/// arena restarts after <see cref="SandboxSettingsResource.RestartDelaySeconds"/>.
 /// </summary>
 public partial class SandboxScene : Node3D, ISceneRoot
 {
@@ -35,6 +38,8 @@ public partial class SandboxScene : Node3D, ISceneRoot
     private Encounter? _encounter;
     private Combatant? _player;
     private int _nextEnemyId = FirstEnemyId;
+    private IDisposable? _playerDied;
+    private double _restartIn = -1;
 
     /// <summary>What to spawn: <c>res://content/sandbox/sandbox_settings.tres</c>.</summary>
     [Export]
@@ -56,6 +61,10 @@ public partial class SandboxScene : Node3D, ISceneRoot
     [Export]
     public HitFeedback Feedback { get; set; } = null!;
 
+    /// <summary>The HUD: health, stamina, the defeated message.</summary>
+    [Export]
+    public GameHud Hud { get; set; } = null!;
+
     /// <summary>The scene's camera.</summary>
     [Export]
     public CameraRig Camera { get; set; } = null!;
@@ -67,6 +76,27 @@ public partial class SandboxScene : Node3D, ISceneRoot
     {
         // Not bound when the scene runs alone (F6): fall back to the composition root's services.
         _services ??= GameRoot.Services;
+        _playerDied = _services?.Events.Subscribe<PlayerDied>(OnPlayerDied);
+    }
+
+    public override void _ExitTree()
+    {
+        _playerDied?.Dispose();
+        _playerDied = null;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_restartIn < 0)
+        {
+            return;
+        }
+
+        _restartIn -= delta;
+        if (_restartIn < 0)
+        {
+            _services?.Scenes.Reload();
+        }
     }
 
     public override void _Ready()
@@ -102,6 +132,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
         _encounter.Add(combatant);
         _player = combatant;
         Player.Attach(combatant, _encounter, services.InputDevices);
+        Hud?.Track(combatant);
         if (Feedback?.Settings is { } feedback)
         {
             Player.KnockbackHalfLife = feedback.KnockbackHalfLife;
@@ -132,6 +163,14 @@ public partial class SandboxScene : Node3D, ISceneRoot
         else
         {
             DamageZone.QueueFree();
+        }
+    }
+
+    private void OnPlayerDied(PlayerDied died)
+    {
+        if (died.Player == PlayerCombatantId && _restartIn < 0)
+        {
+            _restartIn = Math.Max(0f, Settings?.RestartDelaySeconds ?? 0f);
         }
     }
 

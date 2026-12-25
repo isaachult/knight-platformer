@@ -2,6 +2,9 @@ keys,en
 ui.error.title,The game could not start
 ui.error.body,"Something is wrong with the game data, so it cannot continue. Please reinstall the game or report the problem."
 ui.error.quit,Quit
+ui.hud.health,Health
+ui.hud.stamina,Stamina
+ui.hud.defeated,Defeated
 player.default.name,Mouse Knight
 player.default.desc,"A small knight with a sewing-needle sword, light on its feet."
 enemy.mad_catter.name,Mad Catter
