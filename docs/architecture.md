@@ -237,6 +237,30 @@ plane; adapters map domain (x, y) to Godot (x, 0, z).
 - Presentation handlers that add or remove physics nodes (spawns, despawns) use `CallDeferred`, because
   Godot forbids changing physics state while it flushes queries.
 
+### Combat rules *(Draft)*
+
+The core lives in `src/Game.Domain/Combat/` (`Combatant`, `Encounter`; IDs, hits and events in
+`Combat/Contracts/`). Every number below is a stat in `game/content/stats/`, so modifiers change it.
+
+- **Health** is a whole number. Damage rounds halves away from zero; a hit that rounds to 0 still lands
+  (knockback, `DamageDealt` with 0) but starts no invulnerability. Overkill is reported in full.
+- **Invulnerability** is one timer, counted down by `Tick`: taking damage sets it to at least
+  `stat.hit_invulnerability`, a dodge to at least `stat.dodge_invulnerability`. Hits during it are ignored.
+- **Dodge:** needs the combatant alive, not already dodging and with `stat.dodge_cost` stamina. It lasts
+  `stat.dodge_duration`; presentation moves the body `stat.dodge_distance`.
+- **Stamina** regenerates at `stat.stamina_regen` per second once `stat.stamina_regen_delay` has passed
+  since stamina was last spent. Stamina within `Combatant.StaminaEpsilon` of a cost pays it.
+- **Teams:** hits within a team are ignored unless `GameConfig.FriendlyFire`; a combatant never hits itself.
+  A hit naming a combatant that isn't in the encounter is ignored, not an error (physics can report a
+  hit in the frame something was removed). Bad numbers (negative, NaN) are bugs and throw.
+- **Knockback** is scaled by `1 - stat.knockback_resistance` (clamped to 0..1). The domain returns the
+  strength; presentation applies the direction.
+- **Death:** 0 health records `PlayerDied` (player team) or `EnemyKilled` (enemy team), with the killer.
+  The dead take no hits, don't dodge, spend or regenerate. `CountAlive(team)` tells the room whether the
+  fight is over.
+- **Events** are recorded by each combatant and published together at the end of `Encounter.Tick`, in
+  the order combatants were added. Removing a combatant keeps its unpublished events.
+
 ### Content mapping
 
 ```
