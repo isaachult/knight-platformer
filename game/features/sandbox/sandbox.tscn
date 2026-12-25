@@ -1,8 +1,10 @@
 [gd_scene format=3 uid="uid://bdqbrldcfaegi"]
 
 [ext_resource type="Script" uid="uid://dammghdqt7ool" path="res://features/sandbox/SandboxScene.cs" id="1_main"]
+[ext_resource type="Resource" uid="uid://1hvse1pr6oa2" path="res://content/sandbox/sandbox_settings.tres" id="2_47kab"]
 [ext_resource type="Script" uid="uid://crkqf67f1ynrq" path="res://features/camera/CameraRig.cs" id="2_rig"]
 [ext_resource type="Resource" uid="uid://ceabft72eql27" path="res://content/camera/camera_settings.tres" id="3_cam"]
+[ext_resource type="PackedScene" uid="uid://bkfxuw5ws3dj7" path="res://features/player/player.tscn" id="3_sk8y4"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -38,16 +40,10 @@ size = Vector3(1, 1.5, 14)
 [sub_resource type="BoxShape3D" id="Shape_wall_short"]
 size = Vector3(1, 1.5, 14)
 
-[sub_resource type="StandardMaterial3D" id="Material_player"]
-albedo_color = Color(0.6, 0.65, 0.75, 1)
-
-[sub_resource type="CapsuleMesh" id="Mesh_player"]
-material = SubResource("Material_player")
-radius = 0.3
-height = 1.0
-
-[node name="Sandbox" type="Node3D" unique_id=1128656399]
+[node name="Sandbox" type="Node3D" unique_id=1128656399 node_paths=PackedStringArray("Player")]
 script = ExtResource("1_main")
+Settings = ExtResource("2_47kab")
+Player = NodePath("Player")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=17669310]
 environment = SubResource("Environment_main")
@@ -103,11 +99,7 @@ mesh = SubResource("Mesh_wall_short")
 [node name="Shape" type="CollisionShape3D" parent="Arena/WallEast" unique_id=919460137]
 shape = SubResource("Shape_wall_short")
 
-[node name="Player" type="Node3D" parent="." unique_id=1711209761]
-
-[node name="Body" type="MeshInstance3D" parent="Player" unique_id=924079444]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-mesh = SubResource("Mesh_player")
+[node name="Player" parent="." unique_id=407301963 instance=ExtResource("3_sk8y4")]
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=492195411 node_paths=PackedStringArray("Target")]
 script = ExtResource("2_rig")

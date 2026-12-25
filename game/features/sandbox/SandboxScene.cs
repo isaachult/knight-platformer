@@ -1,18 +1,37 @@
 using System.Globalization;
 using Game.App;
+using Game.Definitions.Sandbox;
 using Game.Domain;
+using Game.Domain.Combat;
+using Game.Domain.Combat.Contracts;
+using Game.Domain.Content;
+using Game.Domain.Shared;
 using Game.Features.Dev;
+using Game.Features.Player;
 using Godot;
 
 namespace Game.Features.Sandbox;
 
 /// <summary>
-/// The POC 1 test arena: a 3D arena with the player in the middle and a fixed camera, plus the dev tools
+/// The POC 1 test arena: a 3D arena with a fixed camera, the player spawned from
+/// <see cref="Settings"/>, one <see cref="Encounter"/> ticked every physics frame, and the dev tools
 /// (<see cref="DevTools"/>, debug builds only).
 /// </summary>
 public partial class SandboxScene : Node3D, ISceneRoot
 {
+    // The sandbox's only combatant so far; enemies get their own IDs when they spawn (#33).
+    private static readonly CombatantId PlayerCombatantId = new(1);
+
     private Services? _services;
+    private Encounter? _encounter;
+
+    /// <summary>What to spawn: <c>res://content/sandbox/sandbox_settings.tres</c>.</summary>
+    [Export]
+    public SandboxSettingsResource Settings { get; set; } = null!;
+
+    /// <summary>The player's body in the scene.</summary>
+    [Export]
+    public PlayerBody Player { get; set; } = null!;
 
     /// <inheritdoc />
     public void Bind(Services services) => _services = services;
@@ -25,11 +44,41 @@ public partial class SandboxScene : Node3D, ISceneRoot
 
     public override void _Ready()
     {
-        if (_services is { IsDebug: true })
+        if (_services is not null)
         {
-            AddChild(new DevTools { Name = nameof(DevTools), Services = _services });
+            SpawnPlayer(_services);
+            if (_services.IsDebug)
+            {
+                AddChild(new DevTools { Name = nameof(DevTools), Services = _services });
+            }
         }
 
         GD.Print(string.Create(CultureInfo.InvariantCulture, $"{DomainInfo.GameTitle}: main scene ready (sandbox)"));
+    }
+
+    public override void _PhysicsProcess(double delta) => _encounter?.Tick((float)delta);
+
+    private void SpawnPlayer(Services services)
+    {
+        var definition = ResolvePlayer(services);
+        var combatant = CombatantFactory.CreatePlayer(PlayerCombatantId, definition, services.Content, services.Config);
+        _encounter = new Encounter(services.Config, services.Events);
+        _encounter.Add(combatant);
+        Player.Attach(combatant, services.InputDevices);
+    }
+
+    // The settings' player, or the default one (required content, so always there) with an error logged.
+    private PlayerDefinition ResolvePlayer(Services services)
+    {
+        var text = Settings?.Player;
+        if (ContentId<PlayerDefinition>.TryParse(text, out var id) && services.Content.TryGet(id, out var player))
+        {
+            return player;
+        }
+
+        services.Log.Error(string.Create(
+            CultureInfo.InvariantCulture,
+            $"Sandbox settings: player '{text}' is not a loaded player; using {PlayerDefinition.DefaultId}."));
+        return services.Content.Get(PlayerDefinition.DefaultId);
     }
 }
