@@ -145,6 +145,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
         Projectiles.Bind(_encounter, services.Content, services.Events);
         _player = combatant;
         Player.Attach(combatant, _encounter, services.InputDevices);
+        Player.HealCharges = new HealCharges(combatant, services.Config.HealChargeCount);
         Player.AimAssist = services.AimAssist;
         Player.AimTargets = _enemies;
         if (Hud is null)

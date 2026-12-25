@@ -8,6 +8,11 @@ script = ExtResource("1_hdofo")
 Enemy = "enemy.mad_catter"
 Position = Vector2(-5, -4)
 
+[sub_resource type="Resource" id="Resource_cat01"]
+script = ExtResource("1_hdofo")
+Enemy = "enemy.alley_cat"
+Position = Vector2(6, 4)
+
 [sub_resource type="Resource" id="Resource_rng01"]
 script = ExtResource("1_hdofo")
 Enemy = "enemy.hairball_cat"
@@ -18,6 +23,6 @@ script = ExtResource("1_elytp")
 Player = "player.default"
 Weapon = "weapon.needle_sword"
 RestartDelaySeconds = 2.0
-Enemies = Array[ExtResource("1_hdofo")]([SubResource("Resource_kmx5p"), SubResource("Resource_rng01")])
+Enemies = Array[ExtResource("1_hdofo")]([SubResource("Resource_kmx5p"), SubResource("Resource_cat01"), SubResource("Resource_rng01")])
 DamageZoneDamage = 10.0
 DamageZoneRepeatSeconds = 1.0

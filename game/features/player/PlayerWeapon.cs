@@ -37,9 +37,11 @@ public partial class PlayerWeapon : AttackArea
 
     /// <summary>
     /// Reads the attack actions and advances the timing; a swing that starts faces <paramref name="aim"/>.
-    /// Called by the body every physics frame while the player is alive and not dodging.
+    /// Called by the body every physics frame while the player is alive and not dodging. With
+    /// <paramref name="acceptInput"/> false (while healing) presses are ignored but the timing, such as the combo
+    /// window, still runs.
     /// </summary>
-    public void Step(float deltaSeconds, Vector2 aim)
+    public void Step(float deltaSeconds, Vector2 aim, bool acceptInput = true)
     {
         if (_sequence is null)
         {
@@ -47,7 +49,11 @@ public partial class PlayerWeapon : AttackArea
         }
 
         // Both in one frame: the heavy attack wins.
-        if (Godot.Input.IsActionJustPressed(InputActionNames.HeavyAttack))
+        if (!acceptInput)
+        {
+            // No presses.
+        }
+        else if (Godot.Input.IsActionJustPressed(InputActionNames.HeavyAttack))
         {
             _sequence.Press(AttackKind.Heavy);
         }

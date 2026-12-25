@@ -9,6 +9,8 @@ player.default.name,Mouse Knight
 player.default.desc,"A small knight with a sewing-needle sword, light on its feet."
 enemy.mad_catter.name,Mad Catter
 enemy.mad_catter.desc,"A huge, fluffy cat with a wild look. Slow to start, but its swipe hurts."
+enemy.alley_cat.name,Alley Cat
+enemy.alley_cat.desc,"A lean, quick cat. It crouches, wiggles, then pounces from a few steps away."
 enemy.hairball_cat.name,Hairball Cat
 enemy.hairball_cat.desc,"Keeps its distance, hunches, and coughs up hairballs. Get close and it backs away."
 weapon.needle_sword.name,Needle Sword
