@@ -124,6 +124,8 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   (`Scenes`, `InputActionNames`), never inline strings.
 - Player-facing text is a translation key (`ui.<screen>.<thing>`, `<id>.name`, `<id>.desc`) in
   `game/localization/en.csv`; see architecture.md ("Text and localization"). Developer text is not translated.
+  Enforced by `TranslationKeysTests` (scene texts are keys, no literal text in code, no missing or unused keys) and
+  at startup (`<id>.name`/`.desc` for each item of a content type with `IsShown`).
 - Save scenes with the editor, and get `.uid` files for new scripts with `godot --headless --path game --import`;
   commit both.
 - Testing: xUnit for the domain and engine-object-free code, plus the CI smoke run. GdUnit4 scene tests
