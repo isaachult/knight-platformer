@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Adapters;
 using Game.App;
 using Game.Domain.Combat;
@@ -35,6 +36,12 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     /// <summary>The model that turns to face the aim; the collision shape doesn't turn.</summary>
     [Export]
     public Node3D Visual { get; set; } = null!;
+
+    /// <summary>Controller aim assist tuning; off by default.</summary>
+    public AimAssistSettings AimAssist { get; set; }
+
+    /// <summary>What aim assist can pull toward (the enemies); empty by default.</summary>
+    public IReadOnlyList<IAimTarget> AimTargets { get; set; } = [];
 
     /// <summary>How fast knockback fades; set from the hit feedback settings.</summary>
     public float KnockbackHalfLife { get; set; }
@@ -177,6 +184,22 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         }
 
         var stick = Godot.Input.GetVector(InputActionNames.AimLeft, InputActionNames.AimRight, InputActionNames.AimUp, InputActionNames.AimDown);
-        return PlayerFacing.Resolve(_devices!.Current, cursorOnGround, cursorPoint, GlobalPosition.ToPlane(), stick, moveInput, Facing);
+        var facing = PlayerFacing.Resolve(_devices!.Current, cursorOnGround, cursorPoint, GlobalPosition.ToPlane(), stick, moveInput, Facing);
+        if (!Input.AimAssist.Applies(_devices.Current, AimAssist, stick, moveInput))
+        {
+            return facing;
+        }
+
+        var assist = new AimAssist(facing, GlobalPosition.ToPlane(), AimAssist);
+        for (var i = 0; i < AimTargets.Count; i++)
+        {
+            var target = AimTargets[i];
+            if (target.CanBeAimedAt)
+            {
+                assist.Consider(target.AimPoint.ToPlane());
+            }
+        }
+
+        return assist.Result();
     }
 }

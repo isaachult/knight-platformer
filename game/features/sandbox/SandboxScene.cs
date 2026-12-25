@@ -134,6 +134,8 @@ public partial class SandboxScene : Node3D, ISceneRoot
         _encounter.Add(combatant);
         _player = combatant;
         Player.Attach(combatant, _encounter, services.InputDevices);
+        Player.AimAssist = services.AimAssist;
+        Player.AimTargets = _enemies;
         if (Hud is null)
         {
             services.Log.Error("Sandbox: Hud is not set; no HUD.");
