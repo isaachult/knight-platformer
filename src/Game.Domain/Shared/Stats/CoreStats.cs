@@ -49,6 +49,15 @@ public static class CoreStats
     /// <summary>How fast movement slows to a stop with no input, in metres per second squared.</summary>
     public static readonly StatId MoveDeceleration = StatId.Parse("stat.move_deceleration");
 
+    /// <summary>Health one heal charge restores (when its use finishes).</summary>
+    public static readonly StatId HealChargeAmount = StatId.Parse("stat.heal_charge_amount");
+
+    /// <summary>Seconds it takes to use a heal charge; taking damage or dodging in that time interrupts it.</summary>
+    public static readonly StatId HealChargeSeconds = StatId.Parse("stat.heal_charge_seconds");
+
+    /// <summary>The share of movement speed left while using a heal charge (0 stands still, 1 full speed).</summary>
+    public static readonly StatId HealMoveFactor = StatId.Parse("stat.heal_move_factor");
+
     /// <summary>
     /// Every stat the code reads. Add new ones here too. Keep this last: static fields initialise in
     /// order, so the fields above must come first or <c>All</c> would hold default IDs.
@@ -68,5 +77,8 @@ public static class CoreStats
         MoveSpeed,
         MoveAcceleration,
         MoveDeceleration,
+        HealChargeAmount,
+        HealChargeSeconds,
+        HealMoveFactor,
     ];
 }

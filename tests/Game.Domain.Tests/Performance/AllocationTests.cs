@@ -177,4 +177,15 @@ public class AllocationTests
         Assert.Equal(0, Allocations.Measure(run, Warmup));
         Assert.Equal(0, landed);
     }
+
+    [Fact]
+    public void Using_heal_charges_allocates_nothing_until_a_use_heals()
+    {
+        var player = Combat.CombatTestData.Player();
+        var charges = new HealCharges(player, int.MaxValue);
+        Action tick = () => charges.Tick(1f / 60f);
+
+        Assert.Equal(0, Allocations.Measure(tick, Warmup));
+        Assert.False(charges.IsUsing);
+    }
 }

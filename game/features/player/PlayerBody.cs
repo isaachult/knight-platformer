@@ -50,6 +50,12 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     [Export]
     public PlayerWeapon? Weapon { get; set; }
 
+    /// <summary>
+    /// The player's heal charges (<c>use_heal_charge</c>): while one is in use the body moves at
+    /// <c>stat.heal_move_factor</c> and can't attack; dodging or taking damage interrupts it. Null: no healing.
+    /// </summary>
+    public HealCharges? HealCharges { get; set; }
+
     /// <summary>Where the player can be hit; its combatant is set in <see cref="Attach"/>.</summary>
     [Export]
     public Hurtbox Hurtbox { get; set; } = null!;
@@ -120,9 +126,23 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
             _dodgeDirection = PlayerDodge.Direction(input, Facing);
         }
 
-        var dodging = _combatant.IsDodging;
         var attacking = sequence is not null && sequence.IsAttacking;
-        var moveSpeed = stats.Value(CoreStats.MoveSpeed) * (attacking ? sequence!.Weapon.MoveFactorWhileAttacking : 1f);
+        if (HealCharges is { } charges)
+        {
+            // Not mid-swing; a dodge or damage interrupts the use (in the domain).
+            if (!attacking && Godot.Input.IsActionJustPressed(InputActionNames.UseHealCharge))
+            {
+                charges.TryStart();
+            }
+
+            charges.Tick((float)delta);
+        }
+
+        var healing = HealCharges is { IsUsing: true };
+        var dodging = _combatant.IsDodging;
+        var moveSpeed = stats.Value(CoreStats.MoveSpeed)
+            * (attacking ? sequence!.Weapon.MoveFactorWhileAttacking : 1f)
+            * (healing ? stats.Value(CoreStats.HealMoveFactor) : 1f);
 
         // Walking works on the body's own velocity, kept apart from the knockback push. A finished dodge hands
         // over at no more than walking speed, so it covers dodge_distance, not more.
@@ -145,7 +165,8 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         // Each swing takes the aim when it starts and keeps it; otherwise the body follows the aim.
         var aim = ResolveFacing(input);
-        if (!dodging)
+        // No attacks while using a heal charge.
+        if (!dodging && !healing)
         {
             Weapon?.Step((float)delta, aim);
         }
