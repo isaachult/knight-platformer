@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Game.Adapters;
 using Game.Domain.Shared.Events;
+using Game.Features.Errors;
 using Godot;
 
 namespace Game.App;
@@ -60,6 +62,47 @@ public partial class SceneRouter : Node
         GoTo(_currentPath);
     }
 
+    /// <summary>
+    /// Replaces the current scene with the error screen. Works without <see cref="Start"/> (there may be
+    /// no services). Developer lines are shown only in debug builds. Quits with exit code 1 if the
+    /// screen cannot be opened.
+    /// </summary>
+    public void ShowError(IReadOnlyList<string> lines)
+    {
+        Callable.From(() => OpenErrorScreen(lines)).CallDeferred();
+    }
+
+    private void OpenErrorScreen(IReadOnlyList<string> lines)
+    {
+        var packed = GD.Load<PackedScene>(Scenes.ErrorScreen);
+        var screen = packed?.Instantiate<ErrorScreen>();
+        if (screen is null)
+        {
+            // Its own log: there are no Services on the error path.
+            new GodotGameLog().Error(string.Create(CultureInfo.InvariantCulture, $"Error screen could not be opened: {Scenes.ErrorScreen}"));
+            GetTree().Quit(1);
+            return;
+        }
+
+        screen.Present(lines, OS.IsDebugBuild());
+        Replace(screen);
+        GD.Print(string.Create(CultureInfo.InvariantCulture, $"scene: {Scenes.ErrorScreen} (error screen opened)"));
+    }
+
+    private void Replace(Node next)
+    {
+        var tree = GetTree();
+        var old = tree.CurrentScene;
+        tree.Root.AddChild(next);
+        tree.CurrentScene = next;
+
+        if (old is not null)
+        {
+            old.GetParent()?.RemoveChild(old);
+            old.QueueFree();
+        }
+    }
+
     private void Switch(string path)
     {
         var services = _services!;
@@ -93,18 +136,9 @@ public partial class SceneRouter : Node
 
         root.Bind(services);
 
-        var tree = GetTree();
-        var old = tree.CurrentScene;
         // Set before AddChild: the new scene's _EnterTree and _Ready run inside it.
         _currentPath = path;
-        tree.Root.AddChild(next);
-        tree.CurrentScene = next;
-
-        if (old is not null)
-        {
-            old.GetParent()?.RemoveChild(old);
-            old.QueueFree();
-        }
+        Replace(next);
 
         if (services.IsDebug)
         {

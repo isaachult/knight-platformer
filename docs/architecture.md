@@ -4,8 +4,8 @@
 > like [design.md](design.md). Decided means "decided for now": changing it needs a decision record
 > in [decisions/](decisions/) that replaces the old one.
 >
-> **Review status:** records 0002 to 0009 and the sections built on them were proposed in PR #104 and
-> merged by the owner. Record 0010 (neutral code names) is proposed for #111.
+> **Review status:** records 0002 to 0012 and the sections built on them are merged. Their `Status`
+> lines in `decisions/` still read "proposed"; that is for the owner to update.
 
 The goal is one thing above all: **adding, changing or removing content is cheap.** Weapons, skills,
 enemies, rooms, maps, run effects, upgrades, achievements and story beats are data. Design numbers
@@ -273,7 +273,7 @@ WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
   out-of-range values invalidate the item. Skipping is transitive (repeat until stable).
 - The registry builder does these checks; the result doesn't depend on load order.
 - Debug builds refuse to start on errors. Release builds skip invalid items; missing **required content**
-  (config, starting weapon, a map with a boss) shows an error scene instead of a black screen (#135; quits until then).
+  (config, starting weapon, a map with a boss) shows an error screen instead of a black screen (`SceneRouter.ShowError`; debug builds also list the errors).
 - For POC 1 to 3: `godot --headless --path game -- --validate-content` exits non-zero on errors.
 - *(Draft)* Missing translation keys (known keys passed from `TranslationServer`): a warning now, an
   error once text work starts.
@@ -450,6 +450,16 @@ guidelines, evaluated in POC 5 (#128).
   the line to change is found from the ID alone. Renaming something is one line in `en.csv`; the ID,
   saves and code stay the same. Places and things with no content ID (the hub itself, the heal charge)
   get fixed keys like `hub.name` and `heal_charge.name`. Enforced by tests (#113).
+- **UI keys:** `ui.<screen>.<thing>` (`ui.error.title`, `ui.error.quit`), all lowercase with dots.
+  Content text is `<id>.name` and `<id>.desc`. Everything lives in `game/localization/en.csv`
+  (header `keys,en`; quote values that contain commas). Scenes hold the key as the control's text and
+  Godot translates it; code that builds text calls `Tr`/`TranslationServer.Translate`. Developer text
+  (logs, content error lines) is not translated: set `AutoTranslateMode` to Disabled on such labels.
+  Godot imports the CSV to `localization/en.en.translation` (gitignored); the csv's `.import` file is
+  committed. `GameRoot` registers the translation with `TranslationServer` at startup; it is
+  deliberately not listed under `[internationalization]` in `project.godot`, because a fresh checkout's first
+  import reads that setting before the file exists and logs errors (failing the CI smoke run).
+  Checking for hard-coded strings comes with #113.
 
 ## Setting words and code names *(Decided)*
 
@@ -523,6 +533,7 @@ knight-platformer/
     │   ├── camera/              # CameraRig, CameraRigMath
     │   ├── combat/              # CombatantNode, Hitbox, Hurtbox, StateMachine
     │   ├── player/
+    │   ├── errors/              # ErrorScreen
     │   ├── enemies/             # AiBrain, behaviours, enemy scenes
     │   ├── lure/
     │   ├── rooms/               # RoomScene, room template scenes
@@ -531,8 +542,7 @@ knight-platformer/
     │   ├── hud/
     │   └── menus/
     ├── assets/                  # shared art, audio, fonts
-    ├── localization/
-    └── tests/                   # GdUnit4 tests (Draft; see open questions)
+    └── localization/
 ```
 
 ## Testing strategy *(Draft)*
@@ -547,7 +557,7 @@ knight-platformer/
 | Architecture | xUnit + NetArchTest | Contracts-only crossings; one autoload in `project.godot`. Banned APIs are caught by the analyzer at build time. |
 | Content validation | `godot --headless --path game -- --validate-content` | All real content loads with zero errors; exits non-zero otherwise. POC 1 to 3. |
 | Godot-side plain code | xUnit (`tests/Game.Tests`, linked files) | Pure logic in `game/` that creates no engine objects, e.g. plane vector conversion and camera rig math. Files are linked into the test project, which has no reference to the Godot project. |
-| Scene tests | GdUnit4 *(Draft)* | A thin layer once POCs need it: binding is enforced, a room can be entered and cleared. |
+| Scene tests | GdUnit4 *(Draft, deferred to POC 3, #146)* | Not yet. Until then the headless smoke run in CI and the export smoke run cover scenes. Later a thin layer: binding is enforced, a room can be entered and cleared. |
 | Playtests | POC builds | Feel, which tests can't measure. |
 
 - Domain tests use builders (`AWeapon().WithDamage(5).Build()`), never `.tres` files.
@@ -637,7 +647,7 @@ mapping case, tests).
 - **Mid-run saves:** can the player quit mid-run and resume? If yes, `RunState` (including the player's
   combatant) and RNG stream state get a save section.
 - **GdUnit4 placement:** tests inside `game/` vs. a separate test project referencing the Godot project.
-  Inside `game/` they would ship in exports unless excluded by the export preset. Decide in #15.
+  Inside `game/` they would ship in exports unless excluded by the export preset. Deferred to POC 3 (#146).
   Interim: `tests/Game.Tests` covers engine-object-free Godot-side code by linking files in.
 - **Content hot reload** during playtests (reload `content/` without restarting): nice for tuning, not
   required for POC 1.
