@@ -34,7 +34,8 @@ public partial class HitFeedback : Node
     private StandardMaterial3D? _flashMaterial;
     private CanvasLayer? _numberLayer;
     private int _nextNumber;
-    private double _hitstopLeft;
+    private ulong _hitstopEnd;
+    private bool _inHitstop;
     private ulong _lastTicks;
 
     /// <summary>The numbers: <c>res://content/combat/hit_feedback.tres</c>.</summary>
@@ -47,14 +48,15 @@ public partial class HitFeedback : Node
 
     /// <summary>
     /// Gives feedback for hits on <paramref name="hurtbox"/>: <paramref name="model"/>'s meshes flash, and
-    /// <paramref name="isPlayer"/> picks the player's hurt feedback (else the player landed the hit).
+    /// <paramref name="isPlayer"/> picks the player's hurt feedback (else the player landed the hit), and
+    /// <paramref name="size"/> scales the damage number's height (the body's size).
     /// </summary>
-    public void Watch(Hurtbox hurtbox, Node3D model, bool isPlayer)
+    public void Watch(Hurtbox hurtbox, Node3D model, bool isPlayer, float size = 1f)
     {
         ArgumentNullException.ThrowIfNull(hurtbox);
         ArgumentNullException.ThrowIfNull(model);
         _ = _watched.RemoveAll(w => !IsInstanceValid(w.Hurtbox));
-        var watched = new Watched(hurtbox, isPlayer);
+        var watched = new Watched(hurtbox, isPlayer, size);
         CollectMeshes(model, watched.Meshes);
         hurtbox.HitTaken += (result, _) => OnHit(watched, result);
         _watched.Add(watched);
@@ -103,13 +105,10 @@ public partial class HitFeedback : Node
         var now = Time.GetTicksUsec();
         var real = (float)((now - _lastTicks) / 1_000_000.0);
         _lastTicks = now;
-        if (_hitstopLeft > 0)
+        if (_inHitstop && now >= _hitstopEnd)
         {
-            _hitstopLeft -= real;
-            if (_hitstopLeft <= 0)
-            {
-                Engine.TimeScale = 1.0;
-            }
+            _inHitstop = false;
+            Engine.TimeScale = 1.0;
         }
 
         foreach (var watched in _watched)
@@ -129,10 +128,10 @@ public partial class HitFeedback : Node
 
     public override void _ExitTree()
     {
-        if (_hitstopLeft > 0)
+        if (_inHitstop)
         {
             Engine.TimeScale = 1.0;
-            _hitstopLeft = 0;
+            _inHitstop = false;
         }
     }
 
@@ -165,7 +164,10 @@ public partial class HitFeedback : Node
         var stop = watched.IsPlayer ? Settings.HurtHitstopSeconds : Settings.HitstopSeconds;
         if (stop > 0f)
         {
-            _hitstopLeft = Math.Max(_hitstopLeft, stop);
+            // An end time, not a countdown, so it lasts its full length from the hit.
+            var end = Time.GetTicksUsec() + (ulong)(stop * 1_000_000f);
+            _hitstopEnd = _inHitstop ? Math.Max(_hitstopEnd, end) : end;
+            _inHitstop = true;
             Engine.TimeScale = Settings.HitstopTimeScale;
         }
 
@@ -193,7 +195,7 @@ public partial class HitFeedback : Node
 
         var number = _numbers[_nextNumber];
         _nextNumber = (_nextNumber + 1) % _numbers.Count;
-        number.Point = watched.Hurtbox.GlobalPosition + (Vector3.Up * Settings.NumberHeight);
+        number.Point = watched.Hurtbox.GlobalPosition + (Vector3.Up * (Settings.NumberHeight * watched.Size));
         number.Age = 0f;
         number.Label.Text = NumberText(damage);
         number.Label.AddThemeColorOverride(FontColor, watched.IsPlayer ? Settings.HurtNumberColor : Settings.NumberColor);
@@ -240,8 +242,10 @@ public partial class HitFeedback : Node
         return _numberTexts[damage] ??= damage.ToString(CultureInfo.InvariantCulture);
     }
 
-    private sealed class Watched(Hurtbox hurtbox, bool isPlayer)
+    private sealed class Watched(Hurtbox hurtbox, bool isPlayer, float size)
     {
+        public float Size { get; } = size;
+
         public Hurtbox Hurtbox { get; } = hurtbox;
 
         public bool IsPlayer { get; } = isPlayer;

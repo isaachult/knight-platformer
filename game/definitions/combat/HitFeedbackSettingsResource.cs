@@ -29,8 +29,8 @@ public partial class HitFeedbackSettingsResource : Resource
     [Export(PropertyHint.Range, "0,0.3,0.005,suffix:s")]
     public float HurtHitstopSeconds { get; set; }
 
-    /// <summary>The game speed during hitstop (0 freezes).</summary>
-    [Export(PropertyHint.Range, "0,1,0.01")]
+    /// <summary>The game speed during hitstop (above 0: a zero physics step breaks movement).</summary>
+    [Export(PropertyHint.Range, "0.01,1,0.01")]
     public float HitstopTimeScale { get; set; }
 
     /// <summary>Camera shake trauma when the player lands a hit.</summary>
@@ -49,7 +49,7 @@ public partial class HitFeedbackSettingsResource : Resource
     [Export(PropertyHint.Range, "0.1,3,0.05,suffix:s")]
     public float NumberSeconds { get; set; }
 
-    /// <summary>How high above the target's feet a number starts.</summary>
+    /// <summary>How high above the target's feet a number starts, for a standard-size body (scaled by size).</summary>
     [Export(PropertyHint.Range, "0,5,0.05,suffix:m")]
     public float NumberHeight { get; set; }
 

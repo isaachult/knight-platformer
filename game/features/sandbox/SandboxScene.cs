@@ -184,7 +184,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
             if (Feedback?.Settings is { } feedback)
             {
                 body.KnockbackHalfLife = feedback.KnockbackHalfLife;
-                Feedback.Watch(body.Hurtbox, body.Visual, isPlayer: false);
+                Feedback.Watch(body.Hurtbox, body.Visual, isPlayer: false, enemy.Size);
             }
 
             // After Spawn: sizing moves the model and shapes, which shouldn't be interpolated.
