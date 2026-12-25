@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://bkfxuw5ws3dj7"]
+
+[ext_resource type="Script" uid="uid://bqscd2s06bnx1" path="res://features/player/PlayerBody.cs" id="1_sjcu7"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fcb3x"]
+radius = 0.3
+height = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_emvbc"]
+albedo_color = Color(0.6, 0.65, 0.75, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_i250s"]
+material = SubResource("StandardMaterial3D_emvbc")
+radius = 0.3
+height = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6xbq4"]
+albedo_color = Color(0.9, 0.75, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_y2cyt"]
+material = SubResource("StandardMaterial3D_6xbq4")
+size = Vector3(0.15, 0.15, 0.3)
+
+[node name="Player" type="CharacterBody3D" unique_id=407301963 node_paths=PackedStringArray("Visual")]
+axis_lock_linear_y = true
+motion_mode = 1
+script = ExtResource("1_sjcu7")
+Visual = NodePath("Visual")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1753500898]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("CapsuleShape3D_fcb3x")
+
+[node name="Visual" type="Node3D" parent="." unique_id=865303894]
+
+[node name="Body" type="MeshInstance3D" parent="Visual" unique_id=35690040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("CapsuleMesh_i250s")
+
+[node name="Nose" type="MeshInstance3D" parent="Visual" unique_id=280471923]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.35)
+mesh = SubResource("BoxMesh_y2cyt")

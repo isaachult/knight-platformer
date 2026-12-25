@@ -14,4 +14,10 @@ public static class PlaneVectors
 
     /// <summary>Takes a Godot vector's plane part: (x, y, z) becomes (x, z). The height is dropped.</summary>
     public static System.Numerics.Vector2 ToNumerics(this Vector3 v) => new(v.X, v.Z);
+
+    /// <summary>Takes a Godot vector's plane part as a Godot <see cref="Vector2"/>: (x, y, z) becomes (x, z).</summary>
+    public static Vector2 ToPlane(this Vector3 v) => new(v.X, v.Z);
+
+    /// <summary>Puts a Godot plane vector on the ground: (x, y) becomes (x, 0, y).</summary>
+    public static Vector3 FromPlane(this Vector2 v) => new(v.X, 0f, v.Y);
 }
