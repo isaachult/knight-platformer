@@ -63,6 +63,8 @@ plane directions, as before.
 ## Open questions
 
 - **Camera projection and angle:** orthographic or perspective with a narrow field of view (POC 1, #32).
+  Both are presets in `camera_settings.tres` (the dev key `dev_camera_preset`, F7, switches between them
+  in the sandbox); the choice is made by playtesting and recorded here, and the chosen one becomes the first preset.
 - **Art style and pipeline** (#130).
 - **Height:** when it arrives, what does it change for rules (reach, line of sight, falling), and does
   the domain then move to `Vector3`?

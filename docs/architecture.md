@@ -583,7 +583,7 @@ knight-platformer/
     │   ├── sandbox/sandbox_settings.tres   # what the POC test arena spawns (dev only)
     │   └── stats/*.tres
     ├── features/
-    │   ├── camera/              # CameraRig, CameraRigMath
+    │   ├── camera/              # CameraRig (follow, aim lean, shake, presets), CameraRigMath, ScreenShake
     │   ├── combat/              # CombatantNode, Hitbox, Hurtbox, StateMachine
     │   ├── player/              # PlayerBody (moves, collides, faces the aim), PlayerMotion, PlayerFacing
     │   ├── errors/              # ErrorScreen

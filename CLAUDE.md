@@ -120,8 +120,10 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   - Move bodies in `_PhysicsProcess`. Call `ResetPhysicsInterpolation()` after a teleport. Visual
     followers (camera, effects) set physics interpolation mode Off, move in `_Process` and read the
     target's `GetGlobalTransformInterpolated()`.
-  - Camera numbers (projection, pitch, distance, FOV, size) live in
-    `game/content/camera/camera_settings.tres`, not in code.
+  - Camera numbers live in `game/content/camera/camera_settings.tres`, not in code: presets (projection,
+    pitch, distance, FOV, size; the first is the default, F7 cycles them in the sandbox), follow and aim-lean
+    half-lives, and shake size, decay and frequency. `CameraRig.AddShake(trauma)` shakes the camera (its
+    offset, never the follow target); a target that implements `ICameraTarget` gets the aim lean.
 - Style lives in `.editorconfig`: file-scoped namespaces, braces always, `_camelCase` private
   fields, PascalCase types/members/constants, `I`/`T` prefixes.
 
