@@ -20,23 +20,41 @@ public enum EnemyState
 
     /// <summary>After the hit: stands still, open to punishment.</summary>
     Recovery = 4,
+
+    /// <summary>Follows a lure point and ignores targets.</summary>
+    Lured = 5,
+
+    /// <summary>The lure just went out: stands confused for a moment, then goes back to idle.</summary>
+    Distracted = 6,
 }
 
 /// <summary>
-/// A melee enemy's behaviour as a small state machine: notice the target, approach it, attack with a readable
+/// An enemy's behaviour as a small state machine: notice the target, approach it, attack with a readable
 /// wind-up, recover, repeat. Plain rules, no engine: the body feeds it positions each physics frame and follows
-/// <see cref="MoveDirection"/>, <see cref="Facing"/> and <see cref="IsHitboxActive"/>. Allocates nothing.
+/// <see cref="MoveDirection"/>, <see cref="Facing"/>, <see cref="LeapSpeed"/> and <see cref="IsHitboxActive"/>.
+/// Allocates nothing.
 /// </summary>
 /// <remarks>
-/// Once noticed, a target is chased until it dies (no losing interest yet). The attack commits: from the start
-/// of the wind-up to the end of recovery the enemy stands still and keeps the facing it had at the start, so
-/// stepping aside or dodging beats it.
+/// <list type="bullet">
+/// <item>Once noticed, a target is chased until it dies (no losing interest yet).</item>
+/// <item>The attack commits: from the start of the wind-up to the end of recovery the enemy keeps the facing it
+/// had at the start and doesn't walk, so stepping aside or dodging beats it. A pouncing enemy leaps along that
+/// facing during the active phase.</item>
+/// <item>A ranged enemy closes in to attack range and backs away from a target nearer than its keep distance.</item>
+/// <item>A lure pull (<see cref="LurePull"/>) takes over after any committed attack: the enemy walks to the point
+/// and ignores targets; when the pull stops it is distracted for the pull's last distract time, then idle.</item>
+/// </list>
 /// </remarks>
 public sealed class EnemyBrain
 {
     private readonly EnemyDefinition _enemy;
     private readonly Func<float, bool> _trySpendStamina;
+    // Closer than this to the lure point counts as there (a precision limit, not tuning).
+    private const float LureArrivedDistance = 0.1f;
+
     private double _phaseRemaining;
+    private float _distractSeconds;
+    private bool _blocked;
 
     /// <summary>Creates the behaviour for one enemy.</summary>
     /// <param name="enemy">The enemy kind.</param>
@@ -67,21 +85,60 @@ public sealed class EnemyBrain
     /// <summary>True during the wind-up (show the telegraph).</summary>
     public bool IsTelegraphing => State == EnemyState.Windup;
 
+    /// <summary>
+    /// A pounce's speed along <see cref="Facing"/> during the active phase (leap distance over active time); 0 when
+    /// not leaping. The body moves at exactly this speed, ignoring its acceleration.
+    /// </summary>
+    public float LeapSpeed =>
+        State == EnemyState.Active && _enemy.Behaviour.Kind == EnemyBehaviourKind.Pounce
+            ? _enemy.Behaviour.LeapDistance / _enemy.Attack.ActiveSeconds
+            : 0f;
+
     /// <summary>Advances the behaviour by one frame.</summary>
     /// <param name="deltaSeconds">Frame time; finite and not negative.</param>
     /// <param name="position">The enemy's position on the ground plane.</param>
     /// <param name="target">The target's position, or null when there is no live target.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="deltaSeconds"/> is negative or not finite.</exception>
-    public void Step(float deltaSeconds, Vector2 position, Vector2? target)
+    /// <param name="lure">A lure pulling this enemy this frame, or null.</param>
+    /// <param name="blocked">
+    /// The body hit a wall last frame. A ranged enemy that can't back away any further then fights back from
+    /// inside its keep distance instead of pressing into the wall.
+    /// </param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="deltaSeconds"/> is negative or not finite, or the lure's point or distract time isn't finite.
+    /// </exception>
+    public void Step(float deltaSeconds, Vector2 position, Vector2? target, LurePull? lure = null, bool blocked = false)
     {
         if (!(float.IsFinite(deltaSeconds) && deltaSeconds >= 0f))
         {
             throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "Must be finite and not negative.");
         }
 
+        if (lure is { } checkedPull && !(float.IsFinite(checkedPull.Point.X) && float.IsFinite(checkedPull.Point.Y) && float.IsFinite(checkedPull.DistractSeconds)))
+        {
+            throw new ArgumentOutOfRangeException(nameof(lure), "The lure's point and distract time must be finite.");
+        }
+
+        _blocked = blocked;
+
         MoveDirection = Vector2.Zero;
+        if (lure is { } pull && State is EnemyState.Idle or EnemyState.Approach or EnemyState.Lured or EnemyState.Distracted)
+        {
+            State = EnemyState.Lured;
+            _distractSeconds = Math.Max(0f, pull.DistractSeconds);
+            Follow(position, pull.Point);
+            return;
+        }
+
         switch (State)
         {
+            case EnemyState.Lured:
+                State = EnemyState.Distracted;
+                _phaseRemaining = _distractSeconds;
+                AdvanceDistraction(deltaSeconds);
+                break;
+            case EnemyState.Distracted:
+                AdvanceDistraction(deltaSeconds);
+                break;
             case EnemyState.Idle:
                 if (target is { } seen && Vector2.Distance(position, seen) <= _enemy.NoticeRange)
                 {
@@ -116,6 +173,14 @@ public sealed class EnemyBrain
             Facing = offset / distance;
         }
 
+        // A ranged enemy backs off from a target that comes too close, facing it, before it attacks again;
+        // against a wall it fights back where it stands.
+        if (_enemy.Behaviour.Kind == EnemyBehaviourKind.Ranged && distance < _enemy.Behaviour.KeepDistance && !_blocked)
+        {
+            MoveDirection = -Facing;
+            return;
+        }
+
         if (distance <= _enemy.AttackRange && _trySpendStamina(_enemy.Attack.StaminaCost))
         {
             State = EnemyState.Windup;
@@ -126,6 +191,26 @@ public sealed class EnemyBrain
 
         // In range without the stamina: wait where it is.
         MoveDirection = distance <= _enemy.AttackRange ? Vector2.Zero : Facing;
+    }
+
+    private void Follow(Vector2 position, Vector2 point)
+    {
+        var offset = point - position;
+        var distance = offset.Length();
+        if (distance > LureArrivedDistance)
+        {
+            Facing = offset / distance;
+            MoveDirection = Facing;
+        }
+    }
+
+    private void AdvanceDistraction(double seconds)
+    {
+        _phaseRemaining -= seconds;
+        if (_phaseRemaining <= 0)
+        {
+            State = EnemyState.Idle;
+        }
     }
 
     private void AdvanceAttack(double seconds, bool hasTarget)
