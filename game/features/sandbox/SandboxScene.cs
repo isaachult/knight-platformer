@@ -122,8 +122,14 @@ public partial class SandboxScene : Node3D, ISceneRoot
     // Removes any enemies there are and spawns the settings' list. Unknown IDs log an error and are skipped.
     private void SpawnEnemies(Services services)
     {
-        if (_encounter is null || _player is null || EnemyScene is null || Settings is null)
+        if (_encounter is null || _player is null || Settings is null)
         {
+            return;
+        }
+
+        if (EnemyScene is null)
+        {
+            services.Log.Error("Sandbox: EnemyScene is not set; no enemies.");
             return;
         }
 
@@ -134,6 +140,8 @@ public partial class SandboxScene : Node3D, ISceneRoot
                 _ = _encounter.Remove(combatant.Id);
             }
 
+            // Freed at the end of the frame; until then it must not hit or block anyone.
+            old.Despawn();
             old.QueueFree();
         }
 
@@ -154,10 +162,12 @@ public partial class SandboxScene : Node3D, ISceneRoot
             var body = EnemyScene.Instantiate<EnemyBody>();
             AddChild(body);
             body.GlobalPosition = spawn.Position.FromPlane();
-            body.ResetPhysicsInterpolation();
             var combatant = CombatantFactory.CreateEnemy(new CombatantId(_nextEnemyId++), enemy, services.Content, services.Config);
             _encounter.Add(combatant);
             body.Spawn(combatant, enemy, _encounter);
+
+            // After Spawn: sizing moves the model and shapes, which shouldn't be interpolated.
+            body.ResetPhysicsInterpolation();
             body.SetTarget(Player, _player);
             _enemies.Add(body);
         }
