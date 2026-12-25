@@ -9,7 +9,7 @@ public class EncounterEventTests
     public void Events_are_published_once_at_the_end_of_the_tick_in_the_order_combatants_were_added()
     {
         using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out _);
-        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(10));
+        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(Team.Player, 10));
         _ = fixture.Encounter.TryStartDodge(PlayerId);
         Assert.Empty(fixture.Published);
 
@@ -23,7 +23,7 @@ public class EncounterEventTests
     public void A_removed_combatants_events_are_still_published()
     {
         using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out _);
-        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(500));
+        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(Team.Player, 500));
 
         Assert.True(fixture.Encounter.Remove(EnemyId));
         Assert.False(fixture.Encounter.Remove(EnemyId));
@@ -38,7 +38,7 @@ public class EncounterEventTests
     public void Dequeue_takes_the_pending_events_so_the_next_tick_publishes_nothing()
     {
         using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out _);
-        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(100));
+        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(Team.Player, 100));
 
         var drained = fixture.Encounter.DequeueEvents();
         fixture.Encounter.Tick(0.016f);
@@ -53,12 +53,26 @@ public class EncounterEventTests
     {
         using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out _);
         using var remover = fixture.Bus.Subscribe<EnemyKilled>(e => fixture.Encounter.Remove(e.Enemy));
-        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(100));
+        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(Team.Player, 100));
 
         fixture.Encounter.Tick(0.016f);
 
         Assert.Equal(2, fixture.Published.Count);
         Assert.False(fixture.Encounter.TryGet(EnemyId, out _));
+    }
+
+    [Fact]
+    public void Ticking_from_an_event_handler_throws()
+    {
+        using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out _);
+        using var ticker = fixture.Bus.Subscribe<DodgeStarted>(_ => fixture.Encounter.Tick(0.016f));
+        _ = fixture.Encounter.TryStartDodge(PlayerId);
+
+        // The debug bus collects handler exceptions and rethrows them together.
+        var exception = Assert.Throws<AggregateException>(() => fixture.Encounter.Tick(0.016f));
+
+        _ = Assert.IsType<InvalidOperationException>(Assert.Single(exception.InnerExceptions));
+        fixture.Encounter.Tick(0.016f);
     }
 
     [Fact]

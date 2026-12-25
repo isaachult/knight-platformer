@@ -16,7 +16,7 @@ public class EncounterStaminaTests
         Assert.True(player.IsDodging);
         Assert.True(player.IsInvulnerable);
         Assert.Equal(DodgeDuration, player.DodgeRemaining, 5);
-        Assert.Equal(HitOutcome.Invulnerable, fixture.Encounter.ResolveHit(EnemyId, PlayerId, new Hit(10)).Outcome);
+        Assert.Equal(HitOutcome.Invulnerable, fixture.Encounter.ResolveHit(EnemyId, PlayerId, new Hit(Team.Enemy, 10)).Outcome);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class EncounterStaminaTests
         Assert.False(fixture.Encounter.TryStartDodge(PlayerId));
 
         Assert.False(fixture.Encounter.TryStartDodge(new CombatantId(99)));
-        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(1_000));
+        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(Team.Player, 1_000));
         Assert.False(fixture.Encounter.TryStartDodge(EnemyId));
     }
 
@@ -155,7 +155,7 @@ public class EncounterStaminaTests
     {
         using var fixture = EncounterFixture.WithPlayerAndEnemy(out var player, out _);
         _ = fixture.Encounter.TrySpendStamina(PlayerId, 50);
-        _ = fixture.Encounter.ResolveHit(EnemyId, PlayerId, new Hit(1_000));
+        _ = fixture.Encounter.ResolveHit(EnemyId, PlayerId, new Hit(Team.Enemy, 1_000));
 
         fixture.Encounter.Tick(10f);
 

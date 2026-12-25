@@ -50,6 +50,33 @@ public class CombatantTests
     }
 
     [Fact]
+    public void Max_health_must_not_go_below_1()
+    {
+        var definitions = Definitions().Select(d => d.Id == CoreStats.MaxHealth ? new StatDefinition(CoreStats.MaxHealth, 100, 0, 9_999) : d);
+
+        var exception = Assert.Throws<ArgumentException>(() => new Combatant(PlayerId, Team.Player, definitions));
+
+        Assert.Contains("stat.max_health", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_timed_max_stamina_buff_expiring_during_a_tick_clamps_stamina()
+    {
+        using var fixture = new EncounterFixture();
+        var player = Player();
+        fixture.Encounter.Add(player);
+        _ = player.Stats.AddGrant(SourceKind.Timed, Curse, [new Modifier(CoreStats.MaxStamina, ModifierOp.Flat, 50)], duration: 2);
+
+        // No regen delay at the start: one second of regen at 50/s fills the larger pool.
+        fixture.Encounter.Tick(1f);
+        Assert.Equal(150, player.Stamina, 3);
+
+        fixture.Encounter.Tick(1.5f);
+        Assert.Equal(MaxStamina, player.MaxStamina);
+        Assert.Equal(MaxStamina, player.Stamina);
+    }
+
+    [Fact]
     public void A_max_health_drop_clamps_health_and_a_rise_keeps_it()
     {
         var combatant = Player();

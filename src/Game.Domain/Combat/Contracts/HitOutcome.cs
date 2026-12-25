@@ -12,12 +12,12 @@ public enum HitOutcome
     /// <summary>Ignored: the target is invulnerable (after a hit, or dodging).</summary>
     Invulnerable = 2,
 
-    /// <summary>Ignored: attacker and target are on one team and friendly fire is off, or they are the same combatant.</summary>
+    /// <summary>Ignored: the hit comes from the target's own team and friendly fire is off, or the target hit itself.</summary>
     SameTeam = 3,
 
     /// <summary>Ignored: the target is already dead.</summary>
     TargetDead = 4,
 
-    /// <summary>Ignored: the attacker or the target isn't in this encounter (e.g. removed this frame).</summary>
+    /// <summary>Ignored: the target isn't in this encounter (e.g. removed this frame).</summary>
     NotInEncounter = 5,
 }

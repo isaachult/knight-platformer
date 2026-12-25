@@ -22,9 +22,13 @@ public sealed class Combatant : IRecordsEvents
 {
     /// <summary>
     /// Stamina within this much of a cost still pays for it (1e-4), so regen summed from frame deltas
-    /// that ends at 24.99999 still pays a cost of 25.
+    /// that ends at 24.99999 still pays a cost of 25. For large values the tolerance grows with them
+    /// (<see cref="StaminaRelativeTolerance"/>), because a float's step grows too.
     /// </summary>
     public const float StaminaEpsilon = 1e-4f;
+
+    /// <summary>The relative part of the stamina tolerance (1e-6 of the larger of stamina and cost).</summary>
+    public const float StaminaRelativeTolerance = 1e-6f;
 
     private static readonly StatId[] RequiredStats =
     [
@@ -47,7 +51,10 @@ public sealed class Combatant : IRecordsEvents
     /// <summary>Creates a combatant at full health and stamina.</summary>
     /// <param name="id">A valid ID, unique among live combatants.</param>
     /// <param name="team">The side it fights on; not <see cref="Team.None"/>.</param>
-    /// <param name="statDefinitions">Its stats. Must include every combat stat in <see cref="CoreStats"/>.</param>
+    /// <param name="statDefinitions">
+    /// Its stats. Must include every combat stat in <see cref="CoreStats"/>, and max health's minimum must be at
+    /// least 1, so no max-health change can kill.
+    /// </param>
     /// <param name="baseValues">Base values that differ from the definitions' defaults (an enemy's max health).</param>
     /// <param name="percentRange">Allowed percent modifier values (from <c>GameConfig</c>).</param>
     public Combatant(
@@ -76,6 +83,11 @@ public sealed class Combatant : IRecordsEvents
             {
                 throw new ArgumentException($"Combatant {id} needs stat {stat}.", nameof(statDefinitions));
             }
+        }
+
+        if (Stats.Definition(CoreStats.MaxHealth).Min < 1)
+        {
+            throw new ArgumentException($"Combatant {id}: {CoreStats.MaxHealth} needs a minimum of at least 1.", nameof(statDefinitions));
         }
 
         Health = MaxHealth;
@@ -137,7 +149,8 @@ public sealed class Combatant : IRecordsEvents
             return HitResult.Ignored(HitOutcome.Invulnerable);
         }
 
-        var damage = QuantityRounding.RoundToInt(hit.Damage);
+        // Huge damage (stacked multipliers) is capped instead of overflowing the rounding.
+        var damage = hit.Damage >= int.MaxValue ? int.MaxValue : QuantityRounding.RoundToInt(hit.Damage);
         Health = damage >= Health ? 0 : Health - damage;
         var killed = Health == 0;
 
@@ -162,7 +175,8 @@ public sealed class Combatant : IRecordsEvents
     /// <summary>Spends stamina if there is enough; spending any restarts the regen delay.</summary>
     internal bool TrySpendStamina(float amount)
     {
-        if (IsDead || Stamina < amount - StaminaEpsilon)
+        var tolerance = Math.Max(StaminaEpsilon, Math.Max(Stamina, amount) * StaminaRelativeTolerance);
+        if (IsDead || Stamina < amount - tolerance)
         {
             return false;
         }

@@ -105,7 +105,7 @@ public class AllocationTests
         encounter.Add(player);
         encounter.Add(CombatTestData.Enemy());
         Assert.True(encounter.TryStartDodge(CombatTestData.PlayerId));
-        _ = encounter.ResolveHit(CombatTestData.PlayerId, CombatTestData.EnemyId, new Hit(1));
+        _ = encounter.ResolveHit(CombatTestData.PlayerId, CombatTestData.EnemyId, new Hit(Team.Player, 1));
         encounter.Tick(0f);
 
         // Tiny steps keep the dodge, the invulnerability and regen all running through the measurement.
