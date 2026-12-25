@@ -186,7 +186,14 @@ public partial class SandboxScene : Node3D, ISceneRoot
         }
 
         var name = at + 1 < args.Length ? args[at + 1] : string.Empty;
-        if (name != SandboxScenario.ScenarioName || _player is null)
+        if (_player is null)
+        {
+            _services.Log.Error("Scenario: the sandbox has no player (see the errors above).");
+            GetTree().Quit(1);
+            return;
+        }
+
+        if (name != SandboxScenario.ScenarioName)
         {
             _services.Log.Error(string.Create(CultureInfo.InvariantCulture, $"Unknown scenario '{name}' (known: {SandboxScenario.ScenarioName})."));
             GetTree().Quit(1);

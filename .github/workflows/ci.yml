@@ -127,7 +127,7 @@ jobs:
       # an enemy, and exits 1 otherwise. timeout guards against a run that never quits (e.g. the scene didn't start).
       - name: Scripted fight (sandbox_smoke)
         run: |
-          timeout 300 godot --headless --path game -- --scenario sandbox_smoke 2>&1 | tee scenario.log
+          timeout -k 10 300 godot --headless --path game -- --scenario sandbox_smoke 2>&1 | tee scenario.log
           if grep -nE '^(ERROR|SCRIPT ERROR|USER ERROR)|Unhandled exception|handle_crash|Process terminated' scenario.log; then
             echo "::error::The scenario reported errors"
             exit 1
