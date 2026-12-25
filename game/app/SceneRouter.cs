@@ -12,13 +12,14 @@ namespace Game.App;
 /// Opens scenes: loads one, binds the services to its root, adds it, makes it the current scene and
 /// frees the old one. Never uses <c>ChangeSceneToFile</c>, so the order is ours (decision 0007).
 /// </summary>
-public partial class SceneRouter : Node
+public partial class SceneRouter : Node, ISceneNavigator
 {
     // The cache keeps every visited scene loaded for the run on purpose (fine for now).
     private readonly Dictionary<string, PackedScene> _cache = new(StringComparer.Ordinal);
     private Services? _services;
     private EventBus? _bus;
     private string? _currentPath;
+    private string? _pendingPath;
 
     /// <summary>Gives the router what it needs; call once before <see cref="GoTo"/>.</summary>
     public void Start(Services services, EventBus bus)
@@ -27,7 +28,10 @@ public partial class SceneRouter : Node
         _bus = bus;
     }
 
-    /// <summary>Opens the scene at <paramref name="path"/> once the current frame's processing is done.</summary>
+    /// <summary>
+    /// Opens the scene at <paramref name="path"/> once the current frame's processing is done. Several calls
+    /// in one frame (a double-tapped restart) open only the last path, once.
+    /// </summary>
     public void GoTo(string path)
     {
         if (_services is null)
@@ -35,7 +39,12 @@ public partial class SceneRouter : Node
             throw new InvalidOperationException("SceneRouter.Start must be called before GoTo.");
         }
 
-        Callable.From(() => Switch(path)).CallDeferred();
+        var alreadyQueued = _pendingPath is not null;
+        _pendingPath = path;
+        if (!alreadyQueued)
+        {
+            Callable.From(SwitchToPending).CallDeferred();
+        }
     }
 
     /// <summary>
@@ -89,17 +98,29 @@ public partial class SceneRouter : Node
         GD.Print(string.Create(CultureInfo.InvariantCulture, $"scene: {Scenes.ErrorScreen} (error screen opened)"));
     }
 
+    // The old scene leaves the tree before the new one enters: its _ExitTree (unsubscribing) runs first, and
+    // the new root keeps its own name instead of being renamed for clashing with the old one (a reload).
     private void Replace(Node next)
     {
         var tree = GetTree();
         var old = tree.CurrentScene;
-        tree.Root.AddChild(next);
-        tree.CurrentScene = next;
-
         if (old is not null)
         {
             old.GetParent()?.RemoveChild(old);
             old.QueueFree();
+        }
+
+        tree.Root.AddChild(next);
+        tree.CurrentScene = next;
+    }
+
+    private void SwitchToPending()
+    {
+        var path = _pendingPath;
+        _pendingPath = null;
+        if (path is not null)
+        {
+            Switch(path);
         }
     }
 

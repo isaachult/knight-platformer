@@ -30,5 +30,6 @@
     <Compile Include="../../game/features/input/AimMath.cs" Link="Linked/AimMath.cs" />
     <Compile Include="../../game/features/input/InputDevice.cs" Link="Linked/InputDevice.cs" />
     <Compile Include="../../game/features/input/InputDeviceTracker.cs" Link="Linked/InputDeviceTracker.cs" />
+    <Compile Include="../../game/features/dev/DevStatsText.cs" Link="Linked/DevStatsText.cs" />
   </ItemGroup>
 </Project>
