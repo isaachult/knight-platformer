@@ -47,7 +47,7 @@ game/                     Godot project: project.godot, Game.csproj (assembly "G
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
 game/content/             Data (.tres): config, camera, input, players/, stats/
-game/features/            Scenes and nodes per feature (camera/, errors/, input/, sandbox/)
+game/features/            Scenes and nodes per feature (camera/, dev/, errors/, input/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
@@ -81,7 +81,10 @@ The player's base stats are content too: `game/content/players/default.tres` (`P
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
   through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety
-  net for code that isn't handed them. Scene paths are constants in `Scenes`.
+  net for code that isn't handed them. Scene paths are constants in `Scenes`; scenes open or reload
+  scenes through `Services.Scenes` (`ISceneNavigator`).
+- Dev tools (`features/dev/DevTools`: `dev_*` hotkeys, the FPS overlay) run only when `Services.IsDebug`;
+  in release builds the node frees itself, so dev actions do nothing. Dev text isn't translated.
 - Communication: signals inside one scene, the event bus across features. Immutable data is a `record`.
   Content is `[GlobalClass]` Resources. Hot-path names are cached `StringName`s and constants classes
   (`Scenes`, `InputActionNames`), never inline strings.

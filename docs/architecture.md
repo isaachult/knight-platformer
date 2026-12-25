@@ -390,8 +390,10 @@ Details: [0007](decisions/0007-composition-root.md).
   use cases and bonus sources by hand into an immutable `Services` record.
 - Scene roots get `Services` through `Bind(Services)`; tests call it with fakes. `GameRoot.Services` is
   only a fallback for a scene root run on its own.
-- `SceneRouter` instantiates the `PackedScene`, calls `Bind(services)`, then `AddChild`, then frees the
-  old scene. Never `ChangeSceneToFile`/`ChangeSceneToPacked`.
+- `SceneRouter` instantiates the `PackedScene`, calls `Bind(services)`, removes and frees the old scene,
+  then `AddChild`s the new one (so the old scene's `_ExitTree` runs first and a reloaded root keeps its
+  name). Never `ChangeSceneToFile`/`ChangeSceneToPacked`. Scenes reach it through `Services.Scenes`
+  (`ISceneNavigator`: `GoTo`, `Reload`).
 - Binding cascades: each bound node binds its children in its own `_EnterTree`, or before `AddChild`
   for instanced children. An unbound component throws.
 - Leaf components never touch `GameRoot`. Audio, music and scene switching are children of `GameRoot`.
@@ -579,6 +581,8 @@ knight-platformer/
     │   ├── combat/              # CombatantNode, Hitbox, Hurtbox, StateMachine
     │   ├── player/
     │   ├── errors/              # ErrorScreen
+    │   ├── dev/                 # DevTools: dev hotkeys and overlay, debug builds only
+    │   ├── sandbox/             # SandboxScene, the POC test arena
     │   ├── enemies/             # AiBrain, behaviours, enemy scenes
     │   ├── lure/
     │   ├── rooms/               # RoomScene, room template scenes
