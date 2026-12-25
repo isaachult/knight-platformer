@@ -185,12 +185,11 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         var stick = Godot.Input.GetVector(InputActionNames.AimLeft, InputActionNames.AimRight, InputActionNames.AimUp, InputActionNames.AimDown);
         var facing = PlayerFacing.Resolve(_devices!.Current, cursorOnGround, cursorPoint, GlobalPosition.ToPlane(), stick, moveInput, Facing);
-        if (_devices.Current != InputDevice.Controller || !AimAssist.Enabled)
+        if (!Input.AimAssist.Applies(_devices.Current, AimAssist, stick, moveInput))
         {
             return facing;
         }
 
-        // Controller only: the mouse aims exactly where the cursor is.
         var assist = new AimAssist(facing, GlobalPosition.ToPlane(), AimAssist);
         for (var i = 0; i < AimTargets.Count; i++)
         {

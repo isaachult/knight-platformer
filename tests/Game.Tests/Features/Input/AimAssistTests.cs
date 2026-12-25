@@ -53,10 +53,30 @@ public class AimAssistTests
         Assert.Equal(Vector2.Right, new AimAssist(Vector2.Right, Vector2.Zero, AimAssistSettings.Off).Result());
     }
 
+    [Fact]
+    public void It_applies_only_on_the_controller_with_direction_input()
+    {
+        Assert.True(AimAssist.Applies(InputDevice.Controller, On, Vector2.Right, Vector2.Zero));
+        Assert.True(AimAssist.Applies(InputDevice.Controller, On, Vector2.Zero, Vector2.Up));
+        Assert.False(AimAssist.Applies(InputDevice.Controller, On, Vector2.Zero, Vector2.Zero));
+        Assert.False(AimAssist.Applies(InputDevice.KeyboardMouse, On, Vector2.Right, Vector2.Zero));
+        Assert.False(AimAssist.Applies(InputDevice.Controller, On with { Enabled = false }, Vector2.Right, Vector2.Zero));
+    }
+
+    [Fact]
+    public void Strength_zero_leaves_the_aim_alone()
+    {
+        var assist = new AimAssist(Vector2.Right, Vector2.Zero, On with { Strength = 0f });
+
+        assist.Consider(Vector2.Right.Rotated(0.1f) * 3f);
+
+        Assert.Equal(Vector2.Right, assist.Result());
+    }
+
     [Theory]
     [InlineData(20f, 10f, 0.5f, true)]
     [InlineData(-1f, 10f, 0.5f, false)]
-    [InlineData(200f, 10f, 0.5f, false)]
+    [InlineData(100f, 10f, 0.5f, false)]
     [InlineData(20f, float.NaN, 0.5f, false)]
     [InlineData(20f, 10f, 1.5f, false)]
     public void Settings_are_checked(float cone, float range, float strength, bool valid)
