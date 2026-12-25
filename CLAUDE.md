@@ -50,7 +50,7 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/content/             Data (.tres): config, camera, combat (hit feedback), enemies/, input, players/, projectiles/, sandbox/, stats/, weapons/
+game/content/             Data (.tres): config, camera, combat (hit feedback), enemies/, input, players/, projectiles/, sandbox/, skills/, stats/, weapons/
 game/features/            Scenes and nodes per feature (camera/, combat/, dev/, enemies/, errors/, hud/, input/, player/, projectiles/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
@@ -111,6 +111,10 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   lifetime, radius, max hits, stops at walls, on-hit effects); see `docs/recipes/how-to-add-a-projectile.md`. A
   `SpawnEffect` naming one makes the room's `ProjectileSpawner` (`features/projectiles/`) build a `Projectile` node, which
   flies a `ProjectileFlight` and runs its effects on hurtboxes that `Encounter.CheckHit` says it may hit.
+- Skills are content: `game/content/skills/<name>.tres` (`SkillResource` → `SkillDefinition`: cooldown, targeting Self or
+  Aim, effects, an animation name as the hook); see `docs/recipes/how-to-add-a-skill.md`. `SkillSlots` (domain) holds
+  `GameConfig.SkillSlotCount` slots with their cooldowns (times `stat.skill_cooldown_factor`) and runs a used skill's
+  effects; `PlayerBody` uses them on `skill_1`/`skill_2`, the sandbox equips its settings' `Skills`.
 - Healing: `HealCharges` (domain) gives the player `GameConfig.HealChargeCount` uses; `use_heal_charge` starts one, which
   takes `stat.heal_charge_seconds` (moving at `stat.heal_move_factor`, no attacks) and then restores
   `stat.heal_charge_amount`. Losing health, a dodge or death interrupts it and the charge is kept. `PlayerBody` drives it.
