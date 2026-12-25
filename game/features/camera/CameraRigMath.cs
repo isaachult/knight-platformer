@@ -23,6 +23,54 @@ public static class CameraRigMath
         return new Vector3(0f, distance * Mathf.Sin(pitch), distance * Mathf.Cos(pitch));
     }
 
+    /// <summary>
+    /// The fraction of the remaining gap to close this frame so that half of it closes every
+    /// <paramref name="halfLifeSeconds"/>, whatever the frame rate. A half-life of 0 or less snaps (1).
+    /// </summary>
+    public static float SmoothingFactor(float halfLifeSeconds, float deltaSeconds)
+    {
+        if (!(halfLifeSeconds > 0f))
+        {
+            return 1f;
+        }
+
+        return deltaSeconds > 0f ? 1f - Mathf.Pow(2f, -deltaSeconds / halfLifeSeconds) : 0f;
+    }
+
+    /// <summary>Moves <paramref name="current"/> toward <paramref name="target"/> with <see cref="SmoothingFactor"/>.</summary>
+    public static Vector3 Follow(Vector3 current, Vector3 target, float halfLifeSeconds, float deltaSeconds) =>
+        current.Lerp(target, SmoothingFactor(halfLifeSeconds, deltaSeconds));
+
+    /// <summary>Moves <paramref name="current"/> toward <paramref name="target"/> with <see cref="SmoothingFactor"/>.</summary>
+    public static Vector2 Follow(Vector2 current, Vector2 target, float halfLifeSeconds, float deltaSeconds) =>
+        current.Lerp(target, SmoothingFactor(halfLifeSeconds, deltaSeconds));
+
+    /// <summary>Adds one message to <paramref name="problems"/> for every follow or shake value that is unusable.</summary>
+    public static void ValidateMotion(
+        float followHalfLife,
+        float aimLead,
+        float aimLeadHalfLife,
+        float shakeMaxOffset,
+        float shakeDecayPerSecond,
+        float shakeFrequency,
+        List<string> problems)
+    {
+        RequireNotNegative(followHalfLife, "follow half-life", problems);
+        RequireNotNegative(aimLead, "aim lead", problems);
+        RequireNotNegative(aimLeadHalfLife, "aim lead half-life", problems);
+        RequireNotNegative(shakeMaxOffset, "shake max offset", problems);
+        RequireNotNegative(shakeDecayPerSecond, "shake decay", problems);
+        RequireNotNegative(shakeFrequency, "shake frequency", problems);
+    }
+
+    private static void RequireNotNegative(float value, string name, List<string> problems)
+    {
+        if (!(float.IsFinite(value) && value >= 0f))
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"Camera {name} {value} must be 0 or more."));
+        }
+    }
+
     /// <summary>Adds one message to <paramref name="problems"/> for every value that is unusable.</summary>
     public static void Validate(
         Camera3D.ProjectionType projection,
