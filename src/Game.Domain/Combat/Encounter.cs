@@ -210,6 +210,29 @@ public sealed class Encounter : IRecordsEvents
         return new EffectsResult(hit, healed, spawned);
     }
 
+    /// <summary>
+    /// Whether a hit from <paramref name="attacker"/> (team <paramref name="attackerTeam"/>) would reach
+    /// <paramref name="target"/> now: <see cref="HitOutcome.Landed"/> if so, else why not (not in the encounter, same
+    /// team, dead, invulnerable or dodging). Changes nothing. A projectile asks before it runs its effects, so
+    /// non-damage effects follow the same rules as damage.
+    /// </summary>
+    public HitOutcome CheckHit(CombatantId attacker, Team attackerTeam, CombatantId target)
+    {
+        if (!_byId.TryGetValue(target, out var victim))
+        {
+            return HitOutcome.NotInEncounter;
+        }
+
+        if (attacker == target || (attackerTeam == victim.Team && !_friendlyFire))
+        {
+            return HitOutcome.SameTeam;
+        }
+
+        return victim.IsDead ? HitOutcome.TargetDead
+            : victim.IsInvulnerable ? HitOutcome.Invulnerable
+            : HitOutcome.Landed;
+    }
+
     /// <summary>Starts a dodge: needs the combatant alive, not dodging, and with stamina for the dodge cost.</summary>
     /// <returns>False if it can't dodge now, or isn't in the encounter.</returns>
     public bool TryStartDodge(CombatantId id) => _byId.TryGetValue(id, out var combatant) && combatant.TryStartDodge();

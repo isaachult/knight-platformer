@@ -175,4 +175,34 @@ public class EncounterEffectTests
         Assert.Equal(1, result.Spawned);
         Assert.True(result.Hit.Landed);
     }
+
+    [Fact]
+    public void CheckHit_says_whether_a_hit_would_land_and_changes_nothing()
+    {
+        using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out var enemy);
+
+        Assert.Equal(HitOutcome.Landed, fixture.Encounter.CheckHit(PlayerId, Team.Player, EnemyId));
+        Assert.Equal(HitOutcome.SameTeam, fixture.Encounter.CheckHit(PlayerId, Team.Enemy, EnemyId));
+        Assert.Equal(HitOutcome.SameTeam, fixture.Encounter.CheckHit(EnemyId, Team.Player, EnemyId));
+        Assert.Equal(HitOutcome.NotInEncounter, fixture.Encounter.CheckHit(PlayerId, Team.Player, SecondEnemyId));
+        Assert.Equal(100, enemy.Health);
+
+        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(Team.Player, 10));
+        Assert.Equal(HitOutcome.Invulnerable, fixture.Encounter.CheckHit(PlayerId, Team.Player, EnemyId));
+
+        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(Team.Player, 500));
+        fixture.Encounter.Tick(5f);
+        _ = fixture.Encounter.ResolveHit(PlayerId, EnemyId, new Hit(Team.Player, 500));
+        Assert.Equal(HitOutcome.TargetDead, fixture.Encounter.CheckHit(PlayerId, Team.Player, EnemyId));
+    }
+
+    [Fact]
+    public void CheckHit_sees_a_dodge_as_invulnerable()
+    {
+        using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out _);
+
+        Assert.True(fixture.Encounter.TryStartDodge(PlayerId));
+
+        Assert.Equal(HitOutcome.Invulnerable, fixture.Encounter.CheckHit(EnemyId, Team.Enemy, PlayerId));
+    }
 }
