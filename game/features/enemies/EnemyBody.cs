@@ -28,6 +28,8 @@ public partial class EnemyBody : CharacterBody3D
     private EnemyDefinition? _enemy;
     private int _configuredSwing;
     private bool _laidDown;
+    private readonly Knockback _knockback = new();
+    private Vector2 _lastPush;
 
     /// <summary>The model: scaled by size, turned toward the facing.</summary>
     [Export]
@@ -45,6 +47,9 @@ public partial class EnemyBody : CharacterBody3D
     [Export]
     public AttackArea Attack { get; set; } = null!;
 
+    /// <summary>How fast knockback fades; set from the hit feedback settings.</summary>
+    public float KnockbackHalfLife { get; set; }
+
     /// <summary>The combatant, once spawned.</summary>
     public Combatant? Combatant => _combatant;
 
@@ -59,6 +64,7 @@ public partial class EnemyBody : CharacterBody3D
         var id = combatant.Id;
         _brain = new EnemyBrain(enemy, cost => encounter.TrySpendStamina(id, cost));
         Hurtbox.Combatant = id;
+        Hurtbox.HitTaken += OnHitTaken;
         Attack.Arm(encounter, id, Team.Enemy);
         ApplySize(enemy.Size);
     }
@@ -77,9 +83,13 @@ public partial class EnemyBody : CharacterBody3D
             return;
         }
 
+        _knockback.Step((float)delta, KnockbackHalfLife);
         if (_combatant.IsDead)
         {
+            // The killing blow's push still slides the body.
             LieDown();
+            Velocity = _knockback.Velocity.FromPlane();
+            MoveAndSlide();
             return;
         }
 
@@ -90,14 +100,16 @@ public partial class EnemyBody : CharacterBody3D
         _brain.Step((float)delta, position, target);
 
         var stats = _combatant.Stats;
+        // Walking works on the body's own velocity, without last frame's knockback push.
         var velocity = PlayerMotion.Step(
-            Velocity.ToPlane(),
+            Velocity.ToPlane() - _lastPush,
             _brain.MoveDirection.ToPlane(),
             stats.Value(CoreStats.MoveSpeed),
             stats.Value(CoreStats.MoveAcceleration),
             stats.Value(CoreStats.MoveDeceleration),
             (float)delta);
-        Velocity = velocity.FromPlane();
+        _lastPush = _knockback.Velocity;
+        Velocity = (velocity + _lastPush).FromPlane();
         MoveAndSlide();
         Velocity = GetRealVelocity().ToPlane().FromPlane();
 
@@ -120,6 +132,8 @@ public partial class EnemyBody : CharacterBody3D
             SetPhysicsProcess(false);
         }
     }
+
+    private void OnHitTaken(HitResult result, Vector2 direction) => _knockback.Add(direction, result.Knockback);
 
     private void ApplySize(float size)
     {
@@ -150,7 +164,6 @@ public partial class EnemyBody : CharacterBody3D
         }
 
         _laidDown = true;
-        Velocity = Vector3.Zero;
         Attack.Show(telegraph: false, active: false);
         Visual.Rotation = new Vector3(DownPitch, Visual.Rotation.Y, 0f);
 

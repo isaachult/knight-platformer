@@ -1,3 +1,4 @@
+using Game.Adapters;
 using Game.App;
 using Game.Domain.Combat;
 using Game.Domain.Combat.Contracts;
@@ -24,6 +25,12 @@ public partial class Hitbox : Area3D
     private Hit _hit;
     private float _repeatSeconds;
     private bool _active = true;
+
+    /// <summary>
+    /// Where knockback pushes away from: the attacker's body. Unset, the hitbox's own centre (a hazard pushes
+    /// out of itself).
+    /// </summary>
+    public Node3D? Source { get; set; }
 
     /// <summary>Whether the hitbox deals hits. Turning it off forgets who was hit (the next swing hits everyone again).</summary>
     public bool Active
@@ -84,6 +91,12 @@ public partial class Hitbox : Area3D
             // allocation-free, and it lands if the target comes back.
             var result = _encounter.ResolveHit(_attacker, target, _hit);
             _targets.Record(i, result.Landed);
+            if (result.Landed)
+            {
+                var hurtbox = _targets[i];
+                var from = (Source ?? this).GlobalPosition;
+                hurtbox.TakeHit(result, (hurtbox.GlobalPosition - from).ToPlane());
+            }
         }
     }
 

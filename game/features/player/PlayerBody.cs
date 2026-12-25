@@ -5,6 +5,7 @@ using Game.Domain.Shared.Stats;
 using Game.Features.Camera;
 using Game.Features.Combat;
 using Game.Features.Input;
+using Game.Domain.Combat.Contracts;
 using Godot;
 
 namespace Game.Features.Player;
@@ -28,10 +29,15 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     private InputDeviceTracker? _devices;
     private Vector2 _dodgeDirection;
     private bool _wasDodging;
+    private readonly Knockback _knockback = new();
+    private Vector2 _lastPush;
 
     /// <summary>The model that turns to face the aim; the collision shape doesn't turn.</summary>
     [Export]
     public Node3D Visual { get; set; } = null!;
+
+    /// <summary>How fast knockback fades; set from the hit feedback settings.</summary>
+    public float KnockbackHalfLife { get; set; }
 
     /// <summary>The player's weapon; optional (no attacks without it).</summary>
     [Export]
@@ -62,6 +68,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         if (Hurtbox is not null)
         {
             Hurtbox.Combatant = combatant.Id;
+            Hurtbox.HitTaken += OnHitTaken;
         }
     }
 
@@ -83,8 +90,11 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         if (_combatant.IsDead)
         {
+            // The killing blow's push still slides the body.
             Weapon?.Stop();
-            Velocity = Vector3.Zero;
+            _knockback.Step((float)delta, KnockbackHalfLife);
+            Velocity = _knockback.Velocity.FromPlane();
+            MoveAndSlide();
             Visual.Rotation = new Vector3(DownPitch, Visual.Rotation.Y, 0f);
             return;
         }
@@ -103,8 +113,10 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         var attacking = sequence is not null && sequence.IsAttacking;
         var moveSpeed = stats.Value(CoreStats.MoveSpeed) * (attacking ? sequence!.Weapon.MoveFactorWhileAttacking : 1f);
 
-        // A finished dodge hands over at no more than walking speed, so it covers dodge_distance, not more.
-        var current = _wasDodging && !dodging ? Velocity.ToPlane().LimitLength(moveSpeed) : Velocity.ToPlane();
+        // Walking works on the body's own velocity, without last frame's knockback push. A finished dodge hands
+        // over at no more than walking speed, so it covers dodge_distance, not more.
+        var own = Velocity.ToPlane() - _lastPush;
+        var current = _wasDodging && !dodging ? own.LimitLength(moveSpeed) : own;
         _wasDodging = dodging;
         var velocity = dodging
             ? _dodgeDirection * PlayerDodge.Speed(stats.Value(CoreStats.DodgeDistance), stats.Value(CoreStats.DodgeDuration))
@@ -115,7 +127,9 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
                 stats.Value(CoreStats.MoveAcceleration),
                 stats.Value(CoreStats.MoveDeceleration),
                 (float)delta);
-        Velocity = velocity.FromPlane();
+        _knockback.Step((float)delta, KnockbackHalfLife);
+        _lastPush = _knockback.Velocity;
+        Velocity = (velocity + _lastPush).FromPlane();
         MoveAndSlide();
 
         // In floating mode MoveAndSlide leaves the part of the velocity that pushed into a wall in Velocity;
@@ -133,6 +147,8 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(Facing), 0f);
     }
+
+    private void OnHitTaken(HitResult result, Vector2 direction) => _knockback.Add(direction, result.Knockback);
 
     private Vector2 ResolveFacing(Vector2 moveInput)
     {

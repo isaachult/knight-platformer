@@ -1,0 +1,256 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Game.Definitions.Combat;
+using Game.Domain.Combat.Contracts;
+using Game.Features.Camera;
+using Godot;
+
+namespace Game.Features.Combat;
+
+/// <summary>
+/// Makes hits on the hurtboxes it watches feel like hits: the model flashes, the game stops for a moment
+/// (hitstop), the camera shakes, and a damage number rises from the target (screen-space labels from a small
+/// pool). Knockback is the bodies' own (<see cref="Knockback"/>). Everything is tuned in <see cref="Settings"/>.
+/// </summary>
+/// <remarks>
+/// Hitstop slows <see cref="Engine.TimeScale"/> and counts real time, so it ends even at time scale 0; leaving
+/// the tree restores the time scale. Allocation-free per hit after warm-up (number texts are cached).
+/// </remarks>
+public partial class HitFeedback : Node
+{
+    // Highest damage whose text is cached; bigger numbers make a string (rare).
+    private const int CachedNumberTexts = 1000;
+
+    private readonly List<Watched> _watched = [];
+    private readonly List<DamageNumber> _numbers = [];
+    private readonly string?[] _numberTexts = new string?[CachedNumberTexts];
+    private StandardMaterial3D? _flashMaterial;
+    private CanvasLayer? _numberLayer;
+    private int _nextNumber;
+    private double _hitstopLeft;
+    private ulong _lastTicks;
+
+    /// <summary>The numbers: <c>res://content/combat/hit_feedback.tres</c>.</summary>
+    [Export]
+    public HitFeedbackSettingsResource Settings { get; set; } = null!;
+
+    /// <summary>The camera to shake; optional.</summary>
+    [Export]
+    public CameraRig? Camera { get; set; }
+
+    /// <summary>
+    /// Gives feedback for hits on <paramref name="hurtbox"/>: <paramref name="model"/>'s meshes flash, and
+    /// <paramref name="isPlayer"/> picks the player's hurt feedback (else the player landed the hit).
+    /// </summary>
+    public void Watch(Hurtbox hurtbox, Node3D model, bool isPlayer)
+    {
+        ArgumentNullException.ThrowIfNull(hurtbox);
+        ArgumentNullException.ThrowIfNull(model);
+        _ = _watched.RemoveAll(w => !IsInstanceValid(w.Hurtbox));
+        var watched = new Watched(hurtbox, isPlayer);
+        CollectMeshes(model, watched.Meshes);
+        hurtbox.HitTaken += (result, _) => OnHit(watched, result);
+        _watched.Add(watched);
+    }
+
+    public override void _Ready()
+    {
+        if (Settings is null)
+        {
+            GD.PushError("HitFeedback: Settings must be set.");
+            SetProcess(false);
+            return;
+        }
+
+        // Hitstop slows the game; the feedback itself runs on real time.
+        ProcessMode = ProcessModeEnum.Always;
+        _flashMaterial = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            AlbedoColor = Settings.FlashColor,
+        };
+        _numberLayer = new CanvasLayer { Name = "DamageNumbers" };
+        AddChild(_numberLayer);
+        for (var i = 0; i < Math.Max(1, Settings.NumberPoolSize); i++)
+        {
+            var label = new Label
+            {
+                AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Visible = false,
+            };
+            label.AddThemeFontSizeOverride("font_size", Settings.NumberFontSize);
+            label.AddThemeConstantOverride("outline_size", Math.Max(1, Settings.NumberFontSize / 6));
+            label.AddThemeColorOverride("font_outline_color", Colors.Black);
+            _numberLayer.AddChild(label);
+            _numbers.Add(new DamageNumber(label));
+        }
+
+        _lastTicks = Time.GetTicksUsec();
+    }
+
+    public override void _Process(double delta)
+    {
+        var now = Time.GetTicksUsec();
+        var real = (float)((now - _lastTicks) / 1_000_000.0);
+        _lastTicks = now;
+        if (_hitstopLeft > 0)
+        {
+            _hitstopLeft -= real;
+            if (_hitstopLeft <= 0)
+            {
+                Engine.TimeScale = 1.0;
+            }
+        }
+
+        foreach (var watched in _watched)
+        {
+            if (watched.FlashLeft > 0f)
+            {
+                watched.FlashLeft -= real;
+                if (watched.FlashLeft <= 0f)
+                {
+                    SetOverlay(watched, null);
+                }
+            }
+        }
+
+        UpdateNumbers(real);
+    }
+
+    public override void _ExitTree()
+    {
+        if (_hitstopLeft > 0)
+        {
+            Engine.TimeScale = 1.0;
+            _hitstopLeft = 0;
+        }
+    }
+
+    private static void CollectMeshes(Node node, List<MeshInstance3D> meshes)
+    {
+        if (node is MeshInstance3D mesh)
+        {
+            meshes.Add(mesh);
+        }
+
+        foreach (var child in node.GetChildren())
+        {
+            CollectMeshes(child, meshes);
+        }
+    }
+
+    private void OnHit(Watched watched, HitResult result)
+    {
+        if (!IsInstanceValid(watched.Hurtbox))
+        {
+            return;
+        }
+
+        if (Settings.FlashSeconds > 0f)
+        {
+            watched.FlashLeft = Settings.FlashSeconds;
+            SetOverlay(watched, _flashMaterial);
+        }
+
+        var stop = watched.IsPlayer ? Settings.HurtHitstopSeconds : Settings.HitstopSeconds;
+        if (stop > 0f)
+        {
+            _hitstopLeft = Math.Max(_hitstopLeft, stop);
+            Engine.TimeScale = Settings.HitstopTimeScale;
+        }
+
+        Camera?.AddShake(watched.IsPlayer ? Settings.HurtShake : Settings.HitShake);
+        ShowNumber(watched, result.Damage);
+    }
+
+    private static void SetOverlay(Watched watched, Material? material)
+    {
+        foreach (var mesh in watched.Meshes)
+        {
+            if (IsInstanceValid(mesh))
+            {
+                mesh.MaterialOverlay = material;
+            }
+        }
+    }
+
+    private void ShowNumber(Watched watched, int damage)
+    {
+        if (_numbers.Count == 0)
+        {
+            return;
+        }
+
+        var number = _numbers[_nextNumber];
+        _nextNumber = (_nextNumber + 1) % _numbers.Count;
+        number.Point = watched.Hurtbox.GlobalPosition + (Vector3.Up * Settings.NumberHeight);
+        number.Age = 0f;
+        number.Label.Text = NumberText(damage);
+        number.Label.AddThemeColorOverride("font_color", watched.IsPlayer ? Settings.HurtNumberColor : Settings.NumberColor);
+        number.Label.ResetSize();
+        number.Label.Visible = true;
+    }
+
+    private void UpdateNumbers(float real)
+    {
+        var camera = GetViewport().GetCamera3D();
+        var life = Math.Max(Settings.NumberSeconds, 0.01f);
+        foreach (var number in _numbers)
+        {
+            if (!number.Label.Visible)
+            {
+                continue;
+            }
+
+            number.Age += real;
+            var t = number.Age / life;
+            if (t >= 1f || camera is null)
+            {
+                number.Label.Visible = false;
+                continue;
+            }
+
+            var point = number.Point + (Vector3.Up * (Settings.NumberRise * t));
+            var label = number.Label;
+            label.Visible = !camera.IsPositionBehind(point);
+            label.Position = camera.UnprojectPosition(point) - (label.Size / 2f);
+
+            // Fade out over the last half of its life.
+            label.Modulate = new Color(1f, 1f, 1f, Math.Clamp(2f * (1f - t), 0f, 1f));
+        }
+    }
+
+    private string NumberText(int damage)
+    {
+        if (damage is < 0 or >= CachedNumberTexts)
+        {
+            return damage.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return _numberTexts[damage] ??= damage.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private sealed class Watched(Hurtbox hurtbox, bool isPlayer)
+    {
+        public Hurtbox Hurtbox { get; } = hurtbox;
+
+        public bool IsPlayer { get; } = isPlayer;
+
+        public List<MeshInstance3D> Meshes { get; } = [];
+
+        public float FlashLeft { get; set; }
+    }
+
+    private sealed class DamageNumber(Label label)
+    {
+        public Label Label { get; } = label;
+
+        public Vector3 Point { get; set; }
+
+        public float Age { get; set; }
+    }
+}

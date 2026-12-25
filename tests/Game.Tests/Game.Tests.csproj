@@ -36,5 +36,6 @@
     <Compile Include="../../game/features/player/PlayerFacing.cs" Link="Linked/PlayerFacing.cs" />
     <Compile Include="../../game/features/player/PlayerDodge.cs" Link="Linked/PlayerDodge.cs" />
     <Compile Include="../../game/features/combat/HitTracker.cs" Link="Linked/HitTracker.cs" />
+    <Compile Include="../../game/features/combat/Knockback.cs" Link="Linked/Knockback.cs" />
   </ItemGroup>
 </Project>
