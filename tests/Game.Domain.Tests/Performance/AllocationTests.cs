@@ -198,4 +198,17 @@ public class AllocationTests
         Assert.Equal(0, Allocations.Measure(run, Warmup));
         Assert.Equal(0, landed);
     }
+
+    [Fact]
+    public void Flying_a_projectile_allocates_nothing()
+    {
+        var flight = new Game.Domain.Combat.Projectiles.ProjectileFlight(
+            Combat.Projectiles.ProjectileTests.Bolt(speed: 1f, lifetime: 1e6f, maxHits: int.MaxValue),
+            System.Numerics.Vector2.Zero,
+            System.Numerics.Vector2.UnitX);
+        Action step = () => flight.Step(1f / 60f);
+
+        Assert.Equal(0, Allocations.Measure(step, Warmup));
+        Assert.False(flight.IsDone);
+    }
 }

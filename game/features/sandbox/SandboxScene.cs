@@ -15,6 +15,7 @@ using Game.Features.Dev;
 using Game.Features.Enemies;
 using Game.Features.Hud;
 using Game.Features.Player;
+using Game.Features.Projectiles;
 using Godot;
 
 namespace Game.Features.Sandbox;
@@ -66,6 +67,9 @@ public partial class SandboxScene : Node3D, ISceneRoot
     [Export]
     public GameHud Hud { get; set; } = null!;
 
+    /// <summary>Builds the projectiles that effects ask for (<see cref="SpawnRequested"/>).</summary>
+    public ProjectileSpawner Projectiles { get; private set; } = null!;
+
     /// <summary>The scene's camera.</summary>
     [Export]
     public CameraRig Camera { get; set; } = null!;
@@ -75,6 +79,12 @@ public partial class SandboxScene : Node3D, ISceneRoot
 
     public override void _EnterTree()
     {
+        if (Projectiles is null)
+        {
+            Projectiles = new ProjectileSpawner { Name = "Projectiles" };
+            AddChild(Projectiles);
+        }
+
         // Not bound when the scene runs alone (F6): fall back to the composition root's services.
         _services ??= GameRoot.Services;
         _playerDied = _services?.Events.Subscribe<PlayerDied>(OnPlayerDied);
@@ -132,6 +142,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
         var combatant = CombatantFactory.CreatePlayer(PlayerCombatantId, definition, services.Content, services.Config);
         _encounter = new Encounter(services.Config, services.Events);
         _encounter.Add(combatant);
+        Projectiles.Bind(_encounter, services.Content, services.Events);
         _player = combatant;
         Player.Attach(combatant, _encounter, services.InputDevices);
         Player.AimAssist = services.AimAssist;
