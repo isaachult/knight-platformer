@@ -50,6 +50,7 @@ public partial class GameRoot : Node
         var log = new GodotGameLog();
         var errorLines = new List<string>();
         Translation? english = null;
+        var translationErrors = 0;
         foreach (var path in TranslationPaths)
         {
             if (ResourceLoader.Load(path) is Translation translation)
@@ -62,6 +63,7 @@ public partial class GameRoot : Node
                 var text = string.Create(CultureInfo.InvariantCulture, $"{path}: translation failed to load (run an import).");
                 log.Error(text);
                 errorLines.Add(text);
+                translationErrors++;
             }
         }
 
@@ -98,7 +100,7 @@ public partial class GameRoot : Node
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), ValidateFlag) >= 0)
         {
             var count = result.Content?.Registry.Count ?? 0;
-            var errors = result.ErrorCount + missingKeys + (inputSettingsValid ? 0 : 1);
+            var errors = result.ErrorCount + translationErrors + missingKeys + (inputSettingsValid ? 0 : 1);
             GD.Print(string.Create(CultureInfo.InvariantCulture, $"content: {count} items, {errors} errors, {result.WarningCount} warnings"));
             GetTree().Quit(errors > 0 ? 1 : 0);
             return;
@@ -125,16 +127,19 @@ public partial class GameRoot : Node
     // Every item of a shown content type needs `<id>.name` and `<id>.desc` in the English translation.
     private static int CheckShownContentKeys(ContentRegistry registry, Translation english, GodotGameLog log, List<string> errorLines)
     {
+        var shownPrefixes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var type in ContentTypes.All)
+        {
+            if (type.IsShown)
+            {
+                shownPrefixes.Add(type.Folder.TypePrefix);
+            }
+        }
+
         var missing = 0;
         foreach (var key in registry.Keys)
         {
-            var shown = false;
-            foreach (var type in ContentTypes.All)
-            {
-                shown |= type.IsShown && string.Equals(type.Folder.TypePrefix, key.Type, StringComparison.Ordinal);
-            }
-
-            if (!shown)
+            if (!shownPrefixes.Contains(key.Type))
             {
                 continue;
             }

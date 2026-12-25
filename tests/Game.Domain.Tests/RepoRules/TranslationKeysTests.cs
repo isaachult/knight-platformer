@@ -21,10 +21,17 @@ public partial class TranslationKeysTests
     [GeneratedRegex(@"^\[node name=""(?<name>[^""]*)""")]
     private static partial Regex NodeHeader();
 
-    [GeneratedRegex(@"^(?<property>[a-z_]+) = ""(?<value>(?:[^""\\]|\\.)*)""$")]
-    private static partial Regex StringProperty();
+    [GeneratedRegex(@" parent=""(?<parent>[^""]*)""")]
+    private static partial Regex ParentAttribute();
 
-    [GeneratedRegex(@"\b(?:Text|TooltipText|PlaceholderText)\s*=\s*\$?@?""")]
+    [GeneratedRegex(@"^(?<property>[a-z_]+) = ""(?<rest>.*)$")]
+    private static partial Regex StringPropertyStart();
+
+    [GeneratedRegex(@"^auto_translate_mode = (?<mode>\d)$")]
+    private static partial Regex AutoTranslateMode();
+
+    // A string literal assigned to a control's text. Known gaps (no data flow): `+=`, `?:`, string.Format, SetText.
+    [GeneratedRegex(@"\b(?:Text|TooltipText|PlaceholderText)\s*=\s*(?<literal>(?<prefix>[$@]*)""(?<value>[^""]*)"")")]
     private static partial Regex LiteralTextAssignment();
 
     [GeneratedRegex(@"""(?<key>ui\.[a-z0-9_.]+)""")]
@@ -81,9 +88,17 @@ public partial class TranslationKeysTests
         var problems = new List<string>();
         foreach (var (file, number, line) in CodeLines())
         {
-            if (LiteralTextAssignment().IsMatch(line))
+            foreach (Match match in LiteralTextAssignment().Matches(line))
             {
-                problems.Add($"{file}:{number}: a string literal is assigned to a control's text; use a translation key (Tr) or a node with auto-translate disabled for developer text.");
+                var value = match.Groups["value"].Value;
+                if (match.Groups["prefix"].Length > 0 || (value.Length > 0 && !KeyPattern().IsMatch(value)))
+                {
+                    problems.Add($"{file}:{number}: display text is assigned to a control's text; assign a translation key (or Tr(key)), or use a node with auto-translate disabled for developer text.");
+                }
+                else if (value.Length > 0 && !keys.Contains(value))
+                {
+                    problems.Add($"{file}:{number}: '{value}' is not in en.csv.");
+                }
             }
 
             foreach (Match match in UiKeyLiteral().Matches(line))
@@ -103,9 +118,12 @@ public partial class TranslationKeysTests
     public void En_csv_has_no_unused_keys()
     {
         var used = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (_, _, _, value, _) in SceneTexts())
+        foreach (var (_, _, _, value, translated) in SceneTexts())
         {
-            used.Add(value);
+            if (translated)
+            {
+                used.Add(value);
+            }
         }
 
         foreach (var (_, _, line) in CodeLines())
@@ -113,6 +131,11 @@ public partial class TranslationKeysTests
             foreach (Match match in UiKeyLiteral().Matches(line))
             {
                 used.Add(match.Groups["key"].Value);
+            }
+
+            foreach (Match match in LiteralTextAssignment().Matches(line))
+            {
+                used.Add(match.Groups["value"].Value);
             }
         }
 
@@ -134,9 +157,38 @@ public partial class TranslationKeysTests
     {
         Assert.DoesNotMatch(KeyPattern(), "The Hub");
         Assert.Matches(KeyPattern(), "ui.pause.resume");
-        Assert.Matches(LiteralTextAssignment(), "label.Text = \"Hello\";");
-        Assert.Matches(LiteralTextAssignment(), "TooltipText = $\"{x}\"");
+        Assert.Equal(string.Empty, LiteralTextAssignment().Match("label.Text = \"Hello\";").Groups["prefix"].Value);
+        Assert.Equal("$", LiteralTextAssignment().Match("TooltipText = $\"{x}\"").Groups["prefix"].Value);
         Assert.DoesNotMatch(LiteralTextAssignment(), "label.Text = Tr(Keys.Title);");
+    }
+
+    [Fact]
+    public void The_scene_parser_reads_multi_line_text_and_inherited_auto_translate()
+    {
+        string[] scene =
+        [
+            "[gd_scene format=3]",
+            "",
+            "[node name=\"Root\" type=\"Control\"]",
+            "",
+            "[node name=\"Dev\" type=\"VBoxContainer\" parent=\".\"]",
+            "auto_translate_mode = 2",
+            "",
+            "[node name=\"Line\" type=\"Label\" parent=\"Dev\"]",
+            "text = \"fps\"",
+            "",
+            "[node name=\"Title\" type=\"RichTextLabel\" parent=\".\"]",
+            "text = \"Press a key",
+            "[b]to start[/b] \\\"now\\\"\"",
+            "tooltip_text = \"ui.title.hint\"",
+        ];
+
+        var texts = ParseScene("test.tscn", scene).ToList();
+
+        Assert.Equal(3, texts.Count);
+        Assert.Equal(("Line", "fps", false), (texts[0].Node, texts[0].Value, texts[0].Translated));
+        Assert.Equal(("Title", "Press a key\n[b]to start[/b] \\\"now\\\"", true), (texts[1].Node, texts[1].Value, texts[1].Translated));
+        Assert.Equal(("Title", "tooltip_text", "ui.title.hint"), (texts[2].Node, texts[2].Property, texts[2].Value));
     }
 
     private static bool IsContent(string path) =>
@@ -202,46 +254,94 @@ public partial class TranslationKeysTests
         return fields;
     }
 
-    // Each text property in each .tscn node, with whether the node translates it (auto_translate_mode = 2 is Disabled).
-    private static IEnumerable<(string File, string Node, string Property, string Value, bool Translated)> SceneTexts()
+    private static IEnumerable<(string File, string Node, string Property, string Value, bool Translated)> SceneTexts() =>
+        RepoFiles.Matching(Root, "*.tscn")
+            .SelectMany(file => ParseScene(Path.GetRelativePath(Root, file).Replace('\\', '/'), File.ReadAllLines(file)));
+
+    // Each text property of each [node] in a .tscn, with whether it is translated. Strings may span lines (Godot
+    // writes newlines as real line breaks inside the quotes), so a '[' inside one isn't a section header.
+    // auto_translate_mode: 0 Inherit (the default; the root inherits "translated"), 1 Always, 2 Disabled. Nodes of
+    // an instanced scene that this file doesn't define are taken as translated.
+    internal static IEnumerable<(string File, string Node, string Property, string Value, bool Translated)> ParseScene(string file, string[] lines)
     {
-        foreach (var file in RepoFiles.Matching(Root, "*.tscn"))
+        var translatedByPath = new Dictionary<string, bool>(StringComparer.Ordinal);
+        string? node = null;
+        string? path = null;
+        string? parent = null;
+        var mode = 0;
+        var texts = new List<(string Property, string Value)>();
+        for (var i = 0; i <= lines.Length; i++)
         {
-            var relative = Path.GetRelativePath(Root, file).Replace('\\', '/');
-            string? node = null;
-            var texts = new List<(string Property, string Value)>();
-            var translated = true;
-            foreach (var line in File.ReadLines(file).Append("[end]"))
+            var line = i < lines.Length ? lines[i] : "[end]";
+            if (line.StartsWith('['))
             {
-                if (line.StartsWith('['))
+                if (node is not null && path is not null)
                 {
-                    if (node is not null)
+                    var translated = mode switch
                     {
-                        foreach (var (property, value) in texts)
-                        {
-                            yield return (relative, node, property, value, translated);
-                        }
+                        1 => true,
+                        2 => false,
+                        _ => parent is null || translatedByPath.GetValueOrDefault(parent, true),
+                    };
+                    translatedByPath[path] = translated;
+                    foreach (var (property, value) in texts)
+                    {
+                        yield return (file, node, property, value, translated);
                     }
-
-                    var header = NodeHeader().Match(line);
-                    node = header.Success ? header.Groups["name"].Value : null;
-                    texts.Clear();
-                    translated = true;
-                    continue;
                 }
 
-                if (line == "auto_translate_mode = 2")
-                {
-                    translated = false;
-                }
+                var header = NodeHeader().Match(line);
+                node = header.Success ? header.Groups["name"].Value : null;
+                var parentMatch = ParentAttribute().Match(line);
+                parent = parentMatch.Success ? parentMatch.Groups["parent"].Value : null;
+                path = node is null ? null : parent is null ? "." : parent == "." ? node : parent + "/" + node;
+                mode = 0;
+                texts.Clear();
+                continue;
+            }
 
-                var match = StringProperty().Match(line);
-                if (match.Success && SceneTextProperties.Contains(match.Groups["property"].Value, StringComparer.Ordinal))
-                {
-                    texts.Add((match.Groups["property"].Value, match.Groups["value"].Value));
-                }
+            var modeMatch = AutoTranslateMode().Match(line);
+            if (modeMatch.Success)
+            {
+                mode = modeMatch.Groups["mode"].Value[0] - '0';
+                continue;
+            }
+
+            var start = StringPropertyStart().Match(line);
+            if (!start.Success)
+            {
+                continue;
+            }
+
+            var raw = start.Groups["rest"].Value;
+            while (!EndsString(raw) && i + 1 < lines.Length)
+            {
+                raw += "\n" + lines[++i];
+            }
+
+            var propertyName = start.Groups["property"].Value;
+            if (SceneTextProperties.Contains(propertyName, StringComparer.Ordinal) && EndsString(raw))
+            {
+                texts.Add((propertyName, raw[..^1]));
             }
         }
+    }
+
+    // Whether the text ends with the string's closing quote (one not escaped by an odd number of backslashes).
+    private static bool EndsString(string text)
+    {
+        if (text.Length == 0 || text[^1] != '"')
+        {
+            return false;
+        }
+
+        var backslashes = 0;
+        for (var i = text.Length - 2; i >= 0 && text[i] == '\\'; i--)
+        {
+            backslashes++;
+        }
+
+        return backslashes % 2 == 0;
     }
 
     private static IEnumerable<(string File, int Number, string Line)> CodeLines()
