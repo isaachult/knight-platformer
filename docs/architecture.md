@@ -212,7 +212,11 @@ Details and alternatives: [0004](decisions/0004-domain-godot-boundary.md).
 | Translation lookup (`Tr()`) | Translation **keys** only, never display text |
 
 Movement speed, dodge length and similar values are read from the combatant's `StatSheet`, so
-modifiers apply to them too.
+modifiers apply to them too. The player's body (`features/player/PlayerBody`, a `CharacterBody3D`) reads
+`stat.move_speed`, `stat.move_acceleration` and `stat.move_deceleration` every physics frame; its
+combatant comes from `CombatantFactory.CreatePlayer` (the player content's base stats over every stat's
+default). Facing follows the cursor's point on the ground with keyboard and mouse, and the right stick
+(else the movement direction) with a controller.
 
 The game is drawn in 3D with gameplay on the ground plane ([0012](decisions/0012-3d-on-a-ground-plane.md)):
 bodies move on X/Z with Y locked at 0, Y is up and 1 unit is 1 metre. The domain works in 2D on that
@@ -301,7 +305,8 @@ WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
   `ContentIssue`s with kinds such as `DuplicateId`, `DanglingReference`, `DependsOnInvalid`, `RequiredMissing`).
 - One table (`game/definitions/ContentTypes.cs`) lists each content type with
   `ContentType.Of<TResource, TDefinition>("folder")`: folder, ID prefix (from `TDefinition.TypePrefix`),
-  Resource class. Single-item resources (`content/config`, `content/camera`) are not in it.
+  Resource class. Single-item resources (`content/config`, `content/camera`, `content/input`, `content/sandbox`)
+  are not in it.
 - Polymorphic content (effects, conditions, generation rules) uses Resource subclasses mapped to
   polymorphic domain records.
 
@@ -575,11 +580,12 @@ knight-platformer/
     │   ├── config/game_config.tres
     │   ├── camera/camera_settings.tres
     │   ├── players/default.tres
+    │   ├── sandbox/sandbox_settings.tres   # what the POC test arena spawns (dev only)
     │   └── stats/*.tres
     ├── features/
     │   ├── camera/              # CameraRig, CameraRigMath
     │   ├── combat/              # CombatantNode, Hitbox, Hurtbox, StateMachine
-    │   ├── player/
+    │   ├── player/              # PlayerBody (moves, collides, faces the aim), PlayerMotion, PlayerFacing
     │   ├── errors/              # ErrorScreen
     │   ├── dev/                 # DevTools: dev hotkeys and overlay, debug builds only
     │   ├── sandbox/             # SandboxScene, the POC test arena
