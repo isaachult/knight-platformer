@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PlayerResource" format=3]
+
+[ext_resource type="Script" uid="uid://clj7igumnf64y" path="res://definitions/stats/StatValueResource.cs" id="1_q0vpj"]
+[ext_resource type="Resource" path="res://content/stats/hit_invulnerability.tres" id="2_5ierl"]
+[ext_resource type="Script" uid="uid://gvipuh0ghwvy" path="res://definitions/players/PlayerResource.cs" id="3_8samg"]
+
+[sub_resource type="Resource" id="Resource_ndkcw"]
+script = ExtResource("1_q0vpj")
+Stat = ExtResource("2_5ierl")
+Value = 0.5
+
+[resource]
+script = ExtResource("3_8samg")
+Id = "player.default"
+BaseStats = Array[ExtResource("1_q0vpj")]([SubResource("Resource_ndkcw")])
