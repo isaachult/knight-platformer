@@ -24,6 +24,7 @@ public partial class GameRoot : Node
     // under [internationalization] in project.godot: on a fresh checkout the first import reads that
     // setting before the file exists and logs errors.
     private static readonly string[] TranslationPaths = ["res://localization/en.en.translation"];
+    private static readonly string[] TextKeySuffixes = [".name", ".desc"];
 
     private SceneRouter? _router;
     private EventBus? _bus;
@@ -48,11 +49,13 @@ public partial class GameRoot : Node
 
         var log = new GodotGameLog();
         var errorLines = new List<string>();
+        Translation? english = null;
         foreach (var path in TranslationPaths)
         {
             if (ResourceLoader.Load(path) is Translation translation)
             {
                 TranslationServer.AddTranslation(translation);
+                english ??= translation;
             }
             else
             {
@@ -77,6 +80,8 @@ public partial class GameRoot : Node
             }
         }
 
+        var missingKeys = result.Content is null || english is null ? 0 : CheckShownContentKeys(result.Content.Registry, english, log, errorLines);
+
         // ResourceLoader + `as`, not GD.Load<T>: a stale script uid would make the generic cast throw.
         var inputSettings = ResourceLoader.Load(InputSettingsPath) as InputSettingsResource;
         var inputSettingsValid = inputSettings is not null
@@ -93,13 +98,13 @@ public partial class GameRoot : Node
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), ValidateFlag) >= 0)
         {
             var count = result.Content?.Registry.Count ?? 0;
-            var errors = result.ErrorCount + (inputSettingsValid ? 0 : 1);
+            var errors = result.ErrorCount + missingKeys + (inputSettingsValid ? 0 : 1);
             GD.Print(string.Create(CultureInfo.InvariantCulture, $"content: {count} items, {errors} errors, {result.WarningCount} warnings"));
             GetTree().Quit(errors > 0 ? 1 : 0);
             return;
         }
 
-        if (result.Content is null || (OS.IsDebugBuild() && result.HasErrors) || !inputSettingsValid)
+        if (result.Content is null || (OS.IsDebugBuild() && (result.HasErrors || missingKeys > 0)) || !inputSettingsValid)
         {
             log.Error("Content is invalid; refusing to start. Fix the errors above.");
             _startupErrors = [.. errorLines];
@@ -115,6 +120,39 @@ public partial class GameRoot : Node
         // Created here so Services can hold it; it joins the tree in _Ready.
         _router = new SceneRouter();
         Services = new Services(result.Content.Config, result.Content.Registry, log, _bus, devices, inputSettings!.AimAssist, _router, isDebug);
+    }
+
+    // Every item of a shown content type needs `<id>.name` and `<id>.desc` in the English translation.
+    private static int CheckShownContentKeys(ContentRegistry registry, Translation english, GodotGameLog log, List<string> errorLines)
+    {
+        var missing = 0;
+        foreach (var key in registry.Keys)
+        {
+            var shown = false;
+            foreach (var type in ContentTypes.All)
+            {
+                shown |= type.IsShown && string.Equals(type.Folder.TypePrefix, key.Type, StringComparison.Ordinal);
+            }
+
+            if (!shown)
+            {
+                continue;
+            }
+
+            foreach (var suffix in TextKeySuffixes)
+            {
+                var textKey = key.Value + suffix;
+                if (english.GetMessage(textKey).IsEmpty)
+                {
+                    var text = string.Create(CultureInfo.InvariantCulture, $"{key.Value}: translation key '{textKey}' is missing from localization/en.csv.");
+                    log.Error(text);
+                    errorLines.Add(text);
+                    missing++;
+                }
+            }
+        }
+
+        return missing;
     }
 
     public override void _Ready()

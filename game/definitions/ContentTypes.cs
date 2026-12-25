@@ -16,13 +16,15 @@ namespace Game.Definitions;
 /// <param name="Folder">The folder below <c>res://content/</c> and the ID type prefix.</param>
 /// <param name="ResourceType">The <c>[GlobalClass]</c> Resource class of the files in that folder.</param>
 /// <param name="DefinitionType">The domain definition those files must map to.</param>
-public sealed record ContentType(ContentFolder Folder, Type ResourceType, Type DefinitionType)
+/// <param name="IsShown">Whether the player sees its items: each then needs the translation keys
+/// <c>&lt;id&gt;.name</c> and <c>&lt;id&gt;.desc</c> (checked at startup).</param>
+public sealed record ContentType(ContentFolder Folder, Type ResourceType, Type DefinitionType, bool IsShown)
 {
     /// <summary>Describes a content type; the ID prefix comes from the definition's <c>TypePrefix</c>.</summary>
-    public static ContentType Of<TResource, TDefinition>(string folder)
+    public static ContentType Of<TResource, TDefinition>(string folder, bool shown)
         where TResource : Resource, IContentResource
         where TDefinition : class, IContentDefinition<TDefinition> =>
-        new(new ContentFolder(folder, TDefinition.TypePrefix), typeof(TResource), typeof(TDefinition));
+        new(new ContentFolder(folder, TDefinition.TypePrefix), typeof(TResource), typeof(TDefinition), shown);
 }
 
 /// <summary>
@@ -33,14 +35,15 @@ public static class ContentTypes
 {
     /// <summary>
     /// The list. To add a content type, follow its recipe in <c>docs/recipes/</c> and add
-    /// <c>ContentType.Of&lt;WeaponResource, WeaponDefinition&gt;("weapons")</c> here.
+    /// <c>ContentType.Of&lt;WeaponResource, WeaponDefinition&gt;("weapons", shown: true)</c> here. Shown types need
+    /// <c>&lt;id&gt;.name</c> and <c>&lt;id&gt;.desc</c> in <c>en.csv</c>.
     /// </summary>
     public static IReadOnlyList<ContentType> All { get; } =
     [
-        ContentType.Of<StatResource, StatDefinition>("stats"),
-        ContentType.Of<PlayerResource, PlayerDefinition>("players"),
-        ContentType.Of<WeaponResource, WeaponDefinition>("weapons"),
-        ContentType.Of<EnemyResource, EnemyDefinition>("enemies"),
+        ContentType.Of<StatResource, StatDefinition>("stats", shown: false),
+        ContentType.Of<PlayerResource, PlayerDefinition>("players", shown: true),
+        ContentType.Of<WeaponResource, WeaponDefinition>("weapons", shown: true),
+        ContentType.Of<EnemyResource, EnemyDefinition>("enemies", shown: true),
     ];
 
     /// <summary>
