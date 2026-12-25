@@ -22,6 +22,9 @@ namespace Game.Features.Enemies;
 public partial class EnemyBody : CharacterBody3D, IAimTarget
 {
     private const float DownPitch = Mathf.Pi / 2f;
+
+    // "Blocked": moving at less than this share of the speed it tried to walk at (a detection threshold, not tuning).
+    private const float BlockedSpeedShare = 0.25f;
     private static readonly NodePath HurtboxShapeName = "Shape";
 
     private Combatant? _combatant;
@@ -29,8 +32,6 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
     private Node3D? _target;
     private EnemyBrain? _brain;
     private EnemyDefinition? _enemy;
-    private const float BlockedSpeedShare = 0.25f;
-
     private int _configuredSwing;
     private int _firedShot;
     private Encounter? _encounter;
@@ -178,7 +179,7 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
             {
                 _encounter.ApplyEffects(
                     _shot,
-                    new EffectContext(_combatant.Id, Team.Enemy, _enemy.Key, _combatant.Id, GlobalPosition.ToNumerics(), _brain.Facing));
+                    new EffectContext(_combatant.Id, Team.Enemy, _enemy.Key, default, GlobalPosition.ToNumerics(), _brain.Facing));
             }
         }
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(facing), 0f);
@@ -208,12 +209,13 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         Velocity = (_ownVelocity + _knockback.Velocity).FromPlane();
     }
 
-    // Blocked: it tried to walk (at least a quarter of its top speed) but moved less than a quarter of that. Floating
-    // bodies count the floor as a wall, so IsOnWall() can't tell; the real velocity can. A detection threshold, not tuning.
+    // Blocked: it tried to walk but moved less than a quarter of that speed. Floating bodies count the floor as a wall,
+    // so IsOnWall() can't tell; the real velocity can. No minimum speed: pressed into a wall, BlockAtWalls zeroes the
+    // walk each frame, so the attempt never gets past the first frame's acceleration.
     private bool IsBlocked(Vector2 intended)
     {
         var speed = intended.Length();
-        if (speed < BlockedSpeedShare * _combatant!.Stats.Value(CoreStats.MoveSpeed))
+        if (speed < 1e-3f)
         {
             return false;
         }

@@ -11,7 +11,7 @@ Position = Vector2(-5, -4)
 [sub_resource type="Resource" id="Resource_rng01"]
 script = ExtResource("1_hdofo")
 Enemy = "enemy.hairball_cat"
-Position = Vector2(7, -4)
+Position = Vector2(9, -5)
 
 [resource]
 script = ExtResource("1_elytp")
