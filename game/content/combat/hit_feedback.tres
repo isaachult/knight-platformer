@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HitFeedbackSettingsResource" format=3 uid="uid://db8gj8utttmee"]
+
+[ext_resource type="Script" uid="uid://d24ua8igplt0j" path="res://definitions/combat/HitFeedbackSettingsResource.cs" id="1_yrcdj"]
+
+[resource]
+script = ExtResource("1_yrcdj")
+KnockbackHalfLife = 0.08
+FlashSeconds = 0.08
+FlashColor = Color(1, 1, 1, 0.85)
+HitstopSeconds = 0.05
+HurtHitstopSeconds = 0.08
+HitstopTimeScale = 0.05
+HitShake = 0.25
+HurtShake = 0.5
+NumberPoolSize = 16
+NumberSeconds = 0.7
+NumberHeight = 1.4
+NumberRise = 0.8
+NumberFontSize = 28
+NumberColor = Color(1, 0.95, 0.8, 1)
+HurtNumberColor = Color(1, 0.35, 0.3, 1)

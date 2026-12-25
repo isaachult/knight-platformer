@@ -1,11 +1,11 @@
 using Game.Adapters;
 using Game.App;
 using Game.Domain.Combat;
+using Game.Domain.Combat.Contracts;
 using Game.Domain.Shared.Stats;
 using Game.Features.Camera;
 using Game.Features.Combat;
 using Game.Features.Input;
-using Game.Domain.Combat.Contracts;
 using Godot;
 
 namespace Game.Features.Player;

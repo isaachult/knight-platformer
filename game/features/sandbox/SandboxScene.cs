@@ -52,6 +52,10 @@ public partial class SandboxScene : Node3D, ISceneRoot
     [Export]
     public PackedScene EnemyScene { get; set; } = null!;
 
+    /// <summary>Hit flash, hitstop, shake and damage numbers for the player and the enemies.</summary>
+    [Export]
+    public HitFeedback Feedback { get; set; } = null!;
+
     /// <summary>The scene's camera.</summary>
     [Export]
     public CameraRig Camera { get; set; } = null!;
@@ -98,6 +102,18 @@ public partial class SandboxScene : Node3D, ISceneRoot
         _encounter.Add(combatant);
         _player = combatant;
         Player.Attach(combatant, _encounter, services.InputDevices);
+        if (Feedback?.Settings is { } feedback)
+        {
+            Player.KnockbackHalfLife = feedback.KnockbackHalfLife;
+            if (Player.Hurtbox is not null)
+            {
+                Feedback.Watch(Player.Hurtbox, Player.Visual, isPlayer: true);
+            }
+        }
+        else
+        {
+            services.Log.Error("Sandbox: Feedback (with its settings) is not set; hits have no feedback.");
+        }
         EquipWeapon(services, combatant);
 
         // A dev tool like DevTools: release builds don't get it.
@@ -165,6 +181,11 @@ public partial class SandboxScene : Node3D, ISceneRoot
             var combatant = CombatantFactory.CreateEnemy(new CombatantId(_nextEnemyId++), enemy, services.Content, services.Config);
             _encounter.Add(combatant);
             body.Spawn(combatant, enemy, _encounter);
+            if (Feedback?.Settings is { } feedback)
+            {
+                body.KnockbackHalfLife = feedback.KnockbackHalfLife;
+                Feedback.Watch(body.Hurtbox, body.Visual, isPlayer: false);
+            }
 
             // After Spawn: sizing moves the model and shapes, which shouldn't be interpolated.
             body.ResetPhysicsInterpolation();

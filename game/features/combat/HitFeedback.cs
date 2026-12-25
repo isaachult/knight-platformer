@@ -22,6 +22,12 @@ public partial class HitFeedback : Node
     // Highest damage whose text is cached; bigger numbers make a string (rare).
     private const int CachedNumberTexts = 1000;
 
+    // Theme names, cached (a string literal would make a new StringName per call).
+    private static readonly StringName FontSize = "font_size";
+    private static readonly StringName FontColor = "font_color";
+    private static readonly StringName OutlineSize = "outline_size";
+    private static readonly StringName OutlineColor = "font_outline_color";
+
     private readonly List<Watched> _watched = [];
     private readonly List<DamageNumber> _numbers = [];
     private readonly string?[] _numberTexts = new string?[CachedNumberTexts];
@@ -82,9 +88,9 @@ public partial class HitFeedback : Node
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Visible = false,
             };
-            label.AddThemeFontSizeOverride("font_size", Settings.NumberFontSize);
-            label.AddThemeConstantOverride("outline_size", Math.Max(1, Settings.NumberFontSize / 6));
-            label.AddThemeColorOverride("font_outline_color", Colors.Black);
+            label.AddThemeFontSizeOverride(FontSize, Settings.NumberFontSize);
+            label.AddThemeConstantOverride(OutlineSize, Math.Max(1, Settings.NumberFontSize / 6));
+            label.AddThemeColorOverride(OutlineColor, Colors.Black);
             _numberLayer.AddChild(label);
             _numbers.Add(new DamageNumber(label));
         }
@@ -190,7 +196,7 @@ public partial class HitFeedback : Node
         number.Point = watched.Hurtbox.GlobalPosition + (Vector3.Up * Settings.NumberHeight);
         number.Age = 0f;
         number.Label.Text = NumberText(damage);
-        number.Label.AddThemeColorOverride("font_color", watched.IsPlayer ? Settings.HurtNumberColor : Settings.NumberColor);
+        number.Label.AddThemeColorOverride(FontColor, watched.IsPlayer ? Settings.HurtNumberColor : Settings.NumberColor);
         number.Label.ResetSize();
         number.Label.Visible = true;
     }

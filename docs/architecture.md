@@ -582,11 +582,12 @@ knight-platformer/
     │   ├── players/default.tres
     │   ├── weapons/needle_sword.tres
     │   ├── enemies/mad_catter.tres
+    │   ├── combat/hit_feedback.tres
     │   ├── sandbox/sandbox_settings.tres   # what the POC test arena spawns (dev only)
     │   └── stats/*.tres
     ├── features/
     │   ├── camera/              # CameraRig (follow, aim lean, shake, presets), CameraRigMath, ScreenShake
-    │   ├── combat/              # Hitbox, Hurtbox, HitTracker, AttackArea
+    │   ├── combat/              # Hitbox, Hurtbox, HitTracker, AttackArea, Knockback, HitFeedback
     │   ├── player/              # PlayerBody (moves, collides, faces the aim), PlayerMotion, PlayerFacing, PlayerDodge, PlayerWeapon
     │   ├── errors/              # ErrorScreen
     │   ├── dev/                 # DevTools: dev hotkeys and overlay, debug builds only

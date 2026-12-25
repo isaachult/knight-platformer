@@ -46,7 +46,7 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/content/             Data (.tres): config, camera, enemies/, input, players/, sandbox/, stats/, weapons/
+game/content/             Data (.tres): config, camera, combat (hit feedback), enemies/, input, players/, sandbox/, stats/, weapons/
 game/features/            Scenes and nodes per feature (camera/, combat/, dev/, enemies/, errors/, input/, player/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
@@ -96,6 +96,11 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   attack, notice and attack range); see `docs/recipes/how-to-add-an-enemy.md`. Behaviour is `EnemyBrain` in the domain
   (idle, approach, telegraphed wind-up, active, recovery); `EnemyBody` (`features/enemies/enemy.tscn`, one scene scaled
   by size) follows it. The sandbox spawns the enemies in `sandbox_settings.tres`; `dev_respawn` (F6) spawns them again.
+- Hit feedback: a landed hit calls `Hurtbox.TakeHit` (event `HitTaken`, with a push direction away from the
+  `Hitbox.Source`). Bodies apply knockback (`Knockback`: a hit's knockback strength is the push's starting speed in m/s,
+  fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,
+  counted in real time, restored on exit), shakes the camera and shows pooled damage numbers. All numbers are in
+  `game/content/combat/hit_feedback.tres` (`HitFeedbackSettingsResource`).
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
   through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety
