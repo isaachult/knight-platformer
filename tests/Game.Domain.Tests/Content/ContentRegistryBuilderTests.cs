@@ -363,6 +363,35 @@ public class ContentRegistryBuilderTests
         {
         }
     }
+    [Fact]
+    public void Content_the_config_does_not_allow_is_rejected_and_so_is_content_that_references_it()
+    {
+        var builder = NewBuilder();
+        builder.Add(Items, "fine.tres", new PercentItem("item.fine", 0.5f));
+        builder.Add(Items, "wild.tres", new PercentItem("item.wild", -50f));
+        builder.Add(Parts, "stem.tres", new TestPart("part.stem", "item.wild"));
+
+        var result = builder.Build();
+
+        Assert.NotNull(result.Content);
+        Assert.Equal(1, result.Content.Registry.Count);
+        var outside = Assert.Single(result.Issues, i => i.Kind == ContentIssueKind.OutsideConfig);
+        Assert.Equal("percent out of range", outside.Message);
+        Assert.Contains(result.Issues, i => i.Kind == ContentIssueKind.DependsOnInvalid);
+        Assert.DoesNotContain(result.Issues, i => i.Message.Contains("item.fine", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Content_within_the_config_loads()
+    {
+        var builder = NewBuilder();
+        builder.Add(Items, "fine.tres", new PercentItem("item.fine", 0.5f));
+
+        var result = builder.Build();
+
+        Assert.Empty(result.Issues);
+        Assert.NotNull(result.Content);
+    }
 }
 
 public class StatContentBuilderTests
@@ -428,4 +457,5 @@ public class StatContentBuilderTests
         Assert.Null(result.Content);
         Assert.Contains(ContentIssueKind.RequiredMissing, result.Issues.Select(i => i.Kind));
     }
+
 }

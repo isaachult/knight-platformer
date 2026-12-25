@@ -38,13 +38,26 @@ you kept → spend it on crafting, the skill tree and upgrades → next run.
 
 - **Top-down, twin-stick style.** 8-direction movement; aim with the mouse cursor or the right stick
   (light aim assist on controller).
-- **Stamina** powers the dodge roll (with brief invulnerability) and possibly heavy attacks. *(Open: #42)*
+- **Stamina** pays for the dodge roll (with brief invulnerability) and the heavy attack; light attacks are
+  free. Skills run on cooldowns, not stamina, and there is no sprint. Running out has no extra penalty: you
+  just can't dodge or heavy-attack until it refills (a short delay, then a steady regen). *(Decided: #42;
+  the costs and regen are content numbers, Draft)*
 - **Weapon:** a short, deliberate combo plus a heavy attack. First weapon: a sewing-needle sword.
 - **Two skills/spells**, chosen before the run, on cooldowns. Each does something clearly different
   (for example a dash strike, a projectile, a defensive move). Unlocked in the skill tree.
 - **Laser pointer**, which every knight has: cat enemies fixate on the dot and chase it. It pulls cats
-  apart, lures them into hazards and breaks boss patterns. It's weak against non-cats; the skill
-  tree adds modifiers. *(Open: exact rules, #41)*
+  apart, lures them into hazards and breaks boss patterns. The skill tree adds modifiers.
+  - **Hold to shine.** While the button is held, the dot sits where you aim (the cursor's ground point,
+    or along the right stick), up to a maximum range from the knight, and follows your aim. *(Decided: #41)*
+  - **A battery meter** drains while shining and refills after a short pause once you let go. An empty
+    meter switches the laser off until it has refilled partway, so it can't be held forever. *(Decided: #41)*
+  - **Cats** within a radius of the dot stop attacking and chase it; when the dot goes out they are
+    briefly distracted before going back to the knight. **Non-cats ignore it.** *(Decided: #41)*
+  - Starting numbers *(Draft, in data)*: range 10 m, chase radius 6 m, about 4 s of battery, refill after
+    1 s at about 0.5 of the meter per second, restart at 25 %, 0.5 s distracted.
+  - **Bosses:** decided per boss when the first one is built. *(Open)*
+  - Skill-tree ideas *(Draft)*: a bigger battery, a wider chase radius, a dot that also slows cats,
+    cats that bump into each other while chasing, a short burst that stuns cats when the laser starts.
 - **Cheese instead of potions:** a few wedges per run; eating takes a moment and can be interrupted.
   Upgraded at the cheesemonger.
 
