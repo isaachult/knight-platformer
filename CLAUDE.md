@@ -47,7 +47,7 @@ game/                     Godot project: project.godot, Game.csproj (assembly "G
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
 game/content/             Data (.tres): config, camera, input, players/, sandbox/, stats/
-game/features/            Scenes and nodes per feature (camera/, dev/, errors/, input/, player/, sandbox/)
+game/features/            Scenes and nodes per feature (camera/, combat/, dev/, errors/, input/, player/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
@@ -80,6 +80,12 @@ The player's base stats are content too: `game/content/players/default.tres` (`P
 `docs/recipes/how-to-add-a-player.md`. `CombatantFactory.CreatePlayer` builds the player's combatant from it;
 `PlayerBody` (`features/player/`) reads the `stat.move_*` stats every physics frame, so modifiers apply.
 The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tres` (dev only).
+- Combat in the scene: a `Hurtbox` (`features/combat/`, an `Area3D` on physics layer 4) says which combatant
+  gets hit; a `Hitbox` (layer 3, masks 4) sends its `Hit` through `Encounter.ResolveHit`, which applies teams,
+  invulnerability and death. Each target is hit once per entry, or every `repeatSeconds` while inside; a hit
+  on an invulnerable target doesn't count, so it lands when the invulnerability ends. Layer bits are in
+  `PhysicsLayers` (`game/app/`), named in `project.godot` `[layer_names]`; keep both in step.
+  The dodge action calls `Encounter.TryStartDodge`; `PlayerBody` then moves at `dodge_distance / dodge_duration`.
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
   through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety
