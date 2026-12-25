@@ -54,4 +54,18 @@ public class KnockbackTests
 
         Assert.Equal(new Vector2(2, 2), knockback.Velocity);
     }
+
+    [Fact]
+    public void A_wall_drops_only_the_part_going_into_it()
+    {
+        var normal = Vector2.Right;
+
+        Assert.Equal(new Vector2(0, 3), Knockback.WithoutInto(new Vector2(-2, 3), normal));
+        Assert.Equal(new Vector2(2, 3), Knockback.WithoutInto(new Vector2(2, 3), normal));
+
+        var knockback = new Knockback();
+        knockback.Add(Vector2.Left, 4f);
+        knockback.Block(normal);
+        Assert.Equal(Vector2.Zero, knockback.Velocity);
+    }
 }

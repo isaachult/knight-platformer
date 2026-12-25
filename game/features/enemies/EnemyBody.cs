@@ -30,7 +30,7 @@ public partial class EnemyBody : CharacterBody3D
     private int _configuredSwing;
     private bool _laidDown;
     private readonly Knockback _knockback = new();
-    private Vector2 _lastPush;
+    private Vector2 _ownVelocity;
 
     /// <summary>The model: scaled by size, turned toward the facing.</summary>
     [Export]
@@ -84,7 +84,8 @@ public partial class EnemyBody : CharacterBody3D
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_combatant is null || _brain is null || _enemy is null)
+        // A zero step (hitstop at time scale 0) moves nothing; MoveAndSlide would divide by it.
+        if (_combatant is null || _brain is null || _enemy is null || delta <= 0)
         {
             return;
         }
@@ -94,8 +95,10 @@ public partial class EnemyBody : CharacterBody3D
         {
             // The killing blow's push still slides the body.
             LieDown();
+            _ownVelocity = Vector2.Zero;
             Velocity = _knockback.Velocity.FromPlane();
             MoveAndSlide();
+            BlockAtWalls();
             return;
         }
 
@@ -106,18 +109,18 @@ public partial class EnemyBody : CharacterBody3D
         _brain.Step((float)delta, position, target);
 
         var stats = _combatant.Stats;
-        // Walking works on the body's own velocity, without last frame's knockback push.
+        // Walking works on the body's own velocity, kept apart from the knockback push.
         var velocity = PlayerMotion.Step(
-            Velocity.ToPlane() - _lastPush,
+            _ownVelocity,
             _brain.MoveDirection.ToPlane(),
             stats.Value(CoreStats.MoveSpeed),
             stats.Value(CoreStats.MoveAcceleration),
             stats.Value(CoreStats.MoveDeceleration),
             (float)delta);
-        _lastPush = _knockback.Velocity;
-        Velocity = (velocity + _lastPush).FromPlane();
+        Velocity = (velocity + _knockback.Velocity).FromPlane();
         MoveAndSlide();
-        Velocity = GetRealVelocity().ToPlane().FromPlane();
+        _ownVelocity = velocity;
+        BlockAtWalls();
 
         var facing = _brain.Facing.ToPlane();
         if (_brain.SwingNumber != _configuredSwing)
@@ -140,6 +143,19 @@ public partial class EnemyBody : CharacterBody3D
     }
 
     private void OnHitTaken(HitResult result, Vector2 direction) => _knockback.Add(direction, result.Knockback);
+
+    // What a wall stopped is gone, from both the body's own velocity and the push (see PlayerBody).
+    private void BlockAtWalls()
+    {
+        if (IsOnWall())
+        {
+            var normal = GetWallNormal().ToPlane().Normalized();
+            _ownVelocity = Knockback.WithoutInto(_ownVelocity, normal);
+            _knockback.Block(normal);
+        }
+
+        Velocity = (_ownVelocity + _knockback.Velocity).FromPlane();
+    }
 
     private void ApplySize(float size)
     {

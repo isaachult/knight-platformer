@@ -35,6 +35,19 @@ public sealed class Knockback
         }
     }
 
+    /// <summary>A wall with outward <paramref name="normal"/> (unit length) stopped the body: drops the part of the push into it.</summary>
+    public void Block(Vector2 normal) => Velocity = WithoutInto(Velocity, normal);
+
+    /// <summary>
+    /// <paramref name="velocity"/> without its part going into a wall with outward <paramref name="normal"/> (unit
+    /// length); velocity along or away from the wall is kept.
+    /// </summary>
+    public static Vector2 WithoutInto(Vector2 velocity, Vector2 normal)
+    {
+        var into = velocity.Dot(normal);
+        return into < 0f ? velocity - (normal * into) : velocity;
+    }
+
     /// <summary>Ends the push.</summary>
     public void Clear() => Velocity = Vector2.Zero;
 }
