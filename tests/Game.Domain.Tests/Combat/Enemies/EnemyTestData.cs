@@ -1,4 +1,5 @@
 using Game.Domain.Content;
+using Game.Domain.Shared;
 using static Game.Domain.Tests.Combat.Weapons.WeaponTestData;
 
 namespace Game.Domain.Tests.Combat.Enemies;
@@ -14,13 +15,15 @@ internal static class EnemyTestData
             ? enemy
             : throw new InvalidOperationException(string.Join(" ", problems));
 
+    public static readonly ContentKey Shot = ContentKey.Parse("projectile.test_shot");
+
     public const float KeepDistance = 4f;
     public const float RangedAttackRange = 7f;
     public const float LeapDistance = 3f;
 
     /// <summary>Keeps 4 m away and shoots from 7 m.</summary>
     public static EnemyDefinition Ranged() =>
-        EnemyDefinition.TryCreate("enemy.shooter", [], 1f, Step(), NoticeRange, RangedAttackRange, out var enemy, out var problems, new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: KeepDistance))
+        EnemyDefinition.TryCreate("enemy.shooter", [], 1f, Step(), NoticeRange, RangedAttackRange, out var enemy, out var problems, new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: KeepDistance, Projectile: Shot))
             ? enemy
             : throw new InvalidOperationException(string.Join(" ", problems));
 

@@ -79,6 +79,12 @@ public sealed class EnemyBrain
     /// <summary>Counts attacks started; a change means a new swing (each swing hits a target at most once).</summary>
     public int SwingNumber { get; private set; }
 
+    /// <summary>
+    /// Ranged only: counts shots, one each time an attack goes active; a change means "shoot now", along
+    /// <see cref="Facing"/> (locked since the wind-up started, so the telegraph shows where it goes).
+    /// </summary>
+    public int ShotNumber { get; private set; }
+
     /// <summary>True while the attack's hitbox should be out.</summary>
     public bool IsHitboxActive => State == EnemyState.Active;
 
@@ -100,8 +106,8 @@ public sealed class EnemyBrain
     /// <param name="target">The target's position, or null when there is no live target.</param>
     /// <param name="lure">A lure pulling this enemy this frame, or null.</param>
     /// <param name="blocked">
-    /// The body hit a wall last frame. A ranged enemy that can't back away any further then fights back from
-    /// inside its keep distance instead of pressing into the wall.
+    /// The body moved much less than it tried to last frame (a wall or another body in the way). A ranged enemy that
+    /// can't back away any further then fights back from inside its keep distance instead of pressing into it.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="deltaSeconds"/> is negative or not finite, or the lure's point or distract time isn't finite.
@@ -227,6 +233,11 @@ public sealed class EnemyBrain
                     // Stop here, so the active phase is seen for at least one tick; the leftover still counts.
                     State = EnemyState.Active;
                     _phaseRemaining = attack.ActiveSeconds - seconds;
+                    if (_enemy.Behaviour.Kind == EnemyBehaviourKind.Ranged)
+                    {
+                        ShotNumber++;
+                    }
+
                     return;
                 case EnemyState.Active:
                     State = EnemyState.Recovery;
