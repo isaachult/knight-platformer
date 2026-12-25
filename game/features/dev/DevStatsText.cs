@@ -7,7 +7,8 @@ namespace Game.Features.Dev;
 /// doesn't build a string per frame. Plain C# (no engine objects), so it is unit-tested.
 /// </summary>
 /// <param name="restartKey">The key bound to <c>dev_restart</c>, as shown to the developer.</param>
-public sealed class DevStatsText(string restartKey)
+/// <param name="cameraPresetKey">The key bound to <c>dev_camera_preset</c>.</param>
+public sealed class DevStatsText(string restartKey, string cameraPresetKey)
 {
     /// <summary>Seconds between refreshes. A dev-tool setting, not game tuning.</summary>
     public const double RefreshSeconds = 0.5;
@@ -16,6 +17,9 @@ public sealed class DevStatsText(string restartKey)
 
     /// <summary>The current text; empty until the first refresh.</summary>
     public string Text { get; private set; } = string.Empty;
+
+    /// <summary>The camera preset's name to show; empty hides the camera line. Shown from the next refresh.</summary>
+    public string CameraPreset { get; set; } = string.Empty;
 
     /// <summary>
     /// Advances the refresh timer. Returns true, with <see cref="Text"/> rebuilt, on the first call and then
@@ -32,7 +36,9 @@ public sealed class DevStatsText(string restartKey)
         }
 
         _sinceRefresh = 0;
-        Text = string.Create(CultureInfo.InvariantCulture, $"FPS {framesPerSecond:0}\n[{restartKey}] restart");
+        Text = CameraPreset.Length == 0
+            ? string.Create(CultureInfo.InvariantCulture, $"FPS {framesPerSecond:0}\n[{restartKey}] restart")
+            : string.Create(CultureInfo.InvariantCulture, $"FPS {framesPerSecond:0}\n[{restartKey}] restart\n[{cameraPresetKey}] camera: {CameraPreset}");
         return true;
     }
 }
