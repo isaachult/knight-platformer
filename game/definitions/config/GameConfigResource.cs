@@ -9,7 +9,7 @@ namespace Game.Definitions.Config;
 /// <c>res://content/config/game_config.tres</c>. Edit numbers there, not in code.
 /// </summary>
 /// <remarks>
-/// Properties are left at C# defaults (0). Godot writes every non-zero value into the .tres and leaves
+/// Properties are left at C# defaults (0, false). Godot writes every non-zero value into the .tres and leaves
 /// out zero ones, so a missing line means 0. The file alone decides the game's numbers. The range hints
 /// only guide the inspector; <see cref="GameConfig.Validate"/> is the authority. Field documentation lives on
 /// <see cref="GameConfig"/>.
@@ -40,6 +40,9 @@ public partial class GameConfigResource : Resource
     [Export(PropertyHint.Range, "1024,67108864,1024,suffix:B")]
     public int MaxSaveBytes { get; set; }
 
+    [Export]
+    public bool FriendlyFire { get; set; }
+
     /// <summary>
     /// Maps to the domain record and validates it. <paramref name="config"/> is null when
     /// <paramref name="errors"/> is not empty, so the game only ever gets a valid config.
@@ -54,6 +57,7 @@ public partial class GameConfigResource : Resource
             MaxTriggerDepth = MaxTriggerDepth,
             ModifierPercentRange = new PercentRange(ModifierPercentMin, ModifierPercentMax),
             MaxSaveBytes = MaxSaveBytes,
+            FriendlyFire = FriendlyFire,
         };
         errors = candidate.Validate();
         config = errors.Count == 0 ? candidate : null;

@@ -46,6 +46,7 @@ public sealed record GameConfig
         MaxTriggerDepth = 8,
         ModifierPercentRange = new PercentRange(-1, 10),
         MaxSaveBytes = 4 * 1024 * 1024,
+        FriendlyFire = false,
     };
 
     /// <summary>Skills/spells the player equips in the loadout before a run (design: two). 1 to <see cref="MaxSkillSlots"/>.</summary>
@@ -77,6 +78,12 @@ public sealed record GameConfig
     /// refused before parsing. <see cref="MinSaveBytes"/> to <see cref="MaxSaveBytesLimit"/>.
     /// </summary>
     public required int MaxSaveBytes { get; init; }
+
+    /// <summary>
+    /// Whether hits between combatants of one team land. Off: they are ignored (<c>HitOutcome.SameTeam</c>).
+    /// A combatant never hits itself either way.
+    /// </summary>
+    public required bool FriendlyFire { get; init; }
 
     /// <summary>Checks every setting against its bounds. Returns an empty list when valid; never throws.</summary>
     public IReadOnlyList<ConfigError> Validate()
