@@ -47,7 +47,7 @@ game/                     Godot project: project.godot, Game.csproj (assembly "G
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
 game/content/             Data (.tres): config, camera, combat (hit feedback), enemies/, input, players/, sandbox/, stats/, weapons/
-game/features/            Scenes and nodes per feature (camera/, combat/, dev/, enemies/, errors/, input/, player/, sandbox/)
+game/features/            Scenes and nodes per feature (camera/, combat/, dev/, enemies/, errors/, hud/, input/, player/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
@@ -101,6 +101,10 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,
   counted in real time, restored on exit), shakes the camera and shows pooled damage numbers. All numbers are in
   `game/content/combat/hit_feedback.tres` (`HitFeedbackSettingsResource`).
+- HUD: `GameHud` (`features/hud/hud.tscn`, a `CanvasLayer` of `Control` nodes, top left) shows the tracked
+  combatant's health (bar and numbers) and stamina (bar), and `ui.hud.defeated` when it is dead; captions are
+  translation keys. The dev overlay sits top right. When the player dies (`PlayerDied` on the bus), the sandbox
+  restarts after `RestartDelaySeconds` in `sandbox_settings.tres`.
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
   through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety
