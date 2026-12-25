@@ -42,6 +42,7 @@ internal static class CombatTestData
         new(CoreStats.HealChargeAmount, HealChargeAmount, 0, 9_999),
         new(CoreStats.HealChargeSeconds, HealChargeSeconds, 0.05f, 10),
         new(CoreStats.HealMoveFactor, 0.4f, 0, 1),
+        new(CoreStats.SkillCooldownFactor, 1, 0.1f, 10),
     ];
 
     public static Combatant Player(IReadOnlyDictionary<StatId, float>? baseValues = null) =>

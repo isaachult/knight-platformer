@@ -58,6 +58,9 @@ public static class CoreStats
     /// <summary>The share of movement speed left while using a heal charge (0 stands still, 1 full speed).</summary>
     public static readonly StatId HealMoveFactor = StatId.Parse("stat.heal_move_factor");
 
+    /// <summary>Multiplies every skill's cooldown when it is used (1 = as written, 0.8 = 20 % shorter).</summary>
+    public static readonly StatId SkillCooldownFactor = StatId.Parse("stat.skill_cooldown_factor");
+
     /// <summary>
     /// Every stat the code reads. Add new ones here too. Keep this last: static fields initialise in
     /// order, so the fields above must come first or <c>All</c> would hold default IDs.
@@ -80,5 +83,6 @@ public static class CoreStats
         HealChargeAmount,
         HealChargeSeconds,
         HealMoveFactor,
+        SkillCooldownFactor,
     ];
 }

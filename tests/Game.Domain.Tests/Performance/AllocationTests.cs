@@ -211,6 +211,28 @@ public class AllocationTests
     }
 
     [Fact]
+    public void Ticking_and_using_skills_allocates_nothing()
+    {
+        using var fixture = Combat.EncounterFixture.WithPlayerAndEnemy(out var player, out _);
+        var slots = new Game.Domain.Combat.SkillSlots(player, fixture.Encounter, 2);
+        slots.Equip(0, Combat.Skills.SkillTestData.Create(
+            "skill.test_restore",
+            1e-3f,
+            Game.Domain.Content.SkillTargeting.Self,
+            [new RestoreStaminaEffect(1)],
+            null));
+        var used = 0;
+        Action step = () =>
+        {
+            slots.Tick(1f / 60f);
+            used += slots.TryUse(0, System.Numerics.Vector2.Zero, System.Numerics.Vector2.UnitX) ? 1 : 0;
+        };
+
+        Assert.Equal(0, Allocations.Measure(step, Warmup));
+        Assert.True(used > 0);
+    }
+
+    [Fact]
     public void Flying_a_projectile_allocates_nothing()
     {
         var flight = new Game.Domain.Combat.Projectiles.ProjectileFlight(
