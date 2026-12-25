@@ -106,6 +106,9 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   (`game/definitions/effects/`), embedded in other content; see `docs/recipes/how-to-add-an-effect.md`. Content that
   holds effects passes on `EffectList.CollectReferences` and `CheckConfig` (`IConfigCheckedContent`: content checked
   against the game config at load). Statuses and triggers come with #168.
+- Healing: `HealCharges` (domain) gives the player `GameConfig.HealChargeCount` uses; `use_heal_charge` starts one, which
+  takes `stat.heal_charge_seconds` (moving at `stat.heal_move_factor`, no attacks) and then restores
+  `stat.heal_charge_amount`. Damage, a dodge or death interrupts it and the charge is kept. `PlayerBody` drives it.
 - Hit feedback: a landed hit calls `Hurtbox.TakeHit` (event `HitTaken`, with a push direction away from the
   `Hitbox.Source`). Bodies apply knockback (`Knockback`: a hit's knockback strength is the push's starting speed in m/s,
   fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,
