@@ -88,6 +88,10 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
         else
         {
             attack.Validate("Attack", found);
+            if (float.IsFinite(attackRange) && float.IsFinite(attack.Reach) && attackRange > attack.Reach)
+            {
+                found.Add(Invariant($"The attack range ({attackRange}) must not exceed the attack's reach ({attack.Reach}), or the attack starts out of reach."));
+            }
         }
 
         problems = found;

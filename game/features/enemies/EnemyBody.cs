@@ -20,6 +20,7 @@ namespace Game.Features.Enemies;
 public partial class EnemyBody : CharacterBody3D
 {
     private const float DownPitch = Mathf.Pi / 2f;
+    private static readonly NodePath HurtboxShapeName = "Shape";
 
     private Combatant? _combatant;
     private Combatant? _targetCombatant;
@@ -54,6 +55,11 @@ public partial class EnemyBody : CharacterBody3D
         ArgumentNullException.ThrowIfNull(combatant);
         ArgumentNullException.ThrowIfNull(enemy);
         ArgumentNullException.ThrowIfNull(encounter);
+        if (Visual is null || Shape is null || Hurtbox is null || Attack is null)
+        {
+            return;
+        }
+
         _combatant = combatant;
         _enemy = enemy;
         var id = combatant.Id;
@@ -108,7 +114,7 @@ public partial class EnemyBody : CharacterBody3D
             Attack.BeginSwing(_enemy.Attack, facing);
         }
 
-        Attack.Show(_brain.IsTelegraphing, _brain.IsHitboxActive);
+        Attack.ShowPhase(_brain.IsTelegraphing, _brain.IsHitboxActive);
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(facing), 0f);
     }
 
@@ -132,14 +138,30 @@ public partial class EnemyBody : CharacterBody3D
             Shape.Position *= size;
         }
 
-        var hurtShape = Hurtbox.GetNodeOrNull<CollisionShape3D>("Shape");
-        if (hurtShape?.Shape?.Duplicate() is CylinderShape3D cylinder)
+        var hurtShape = Hurtbox.GetNodeOrNull<CollisionShape3D>(HurtboxShapeName);
+        if (hurtShape is null)
+        {
+            GD.PushError("EnemyBody: the hurtbox has no 'Shape' child to scale.");
+        }
+        else if (hurtShape.Shape?.Duplicate() is CylinderShape3D cylinder)
         {
             cylinder.Radius *= size;
             cylinder.Height *= size;
             hurtShape.Shape = cylinder;
             hurtShape.Position *= size;
         }
+    }
+
+    /// <summary>Takes the enemy out at once, before it is freed: no more moving, hitting or blocking.</summary>
+    public void Despawn()
+    {
+        if (Attack is not null)
+        {
+            Attack.ShowPhase(telegraph: false, active: false);
+        }
+
+        CollisionLayer = 0;
+        ProcessMode = ProcessModeEnum.Disabled;
     }
 
     private void LieDown()
@@ -151,7 +173,7 @@ public partial class EnemyBody : CharacterBody3D
 
         _laidDown = true;
         Velocity = Vector3.Zero;
-        Attack.Show(telegraph: false, active: false);
+        Attack.ShowPhase(telegraph: false, active: false);
         Visual.Rotation = new Vector3(DownPitch, Visual.Rotation.Y, 0f);
 
         // Bodies walk over it; walls still hold it.

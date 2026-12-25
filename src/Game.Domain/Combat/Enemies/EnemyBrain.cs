@@ -55,8 +55,8 @@ public sealed class EnemyBrain
     /// <summary>Where to move this frame: a unit vector, or zero to stand still.</summary>
     public Vector2 MoveDirection { get; private set; }
 
-    /// <summary>Where the enemy faces: a unit vector (+x until it first sees a target).</summary>
-    public Vector2 Facing { get; private set; } = Vector2.UnitX;
+    /// <summary>Where the enemy faces: a unit vector (+y, toward the camera, until it first sees a target).</summary>
+    public Vector2 Facing { get; private set; } = Vector2.UnitY;
 
     /// <summary>Counts attacks started; a change means a new swing (each swing hits a target at most once).</summary>
     public int SwingNumber { get; private set; }

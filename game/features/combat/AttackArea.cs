@@ -11,7 +11,7 @@ namespace Game.Features.Combat;
 /// The scene side of one attacker's attacks: a <see cref="Hitbox"/> whose box is resized to each attack and
 /// placed in front of the attacker along the swing's facing, a mesh showing the swing while the hitbox is out,
 /// and optionally a telegraph mesh shown during the wind-up. The rules (timing, combos, behaviour) live in the
-/// domain; whoever owns this calls <see cref="BeginSwing"/> when a new swing starts and <see cref="Show"/>
+/// domain; whoever owns this calls <see cref="BeginSwing"/> when a new swing starts and <see cref="ShowPhase"/>
 /// every physics frame.
 /// </summary>
 /// <remarks>Reach is measured from the attacker's centre. Each swing forgets who the last one hit.</remarks>
@@ -59,7 +59,7 @@ public partial class AttackArea : Node3D
         HitboxShape.Shape = _shape;
         OwnMesh(SwingMesh);
         OwnMesh(TelegraphMesh);
-        Show(telegraph: false, active: false);
+        ShowPhase(telegraph: false, active: false);
     }
 
     /// <summary>Starts a new swing of <paramref name="attack"/> toward <paramref name="facing"/> (a unit vector on the plane).</summary>
@@ -83,7 +83,7 @@ public partial class AttackArea : Node3D
     }
 
     /// <summary>Shows the telegraph during the wind-up and turns the hitbox on while the attack is active.</summary>
-    public void Show(bool telegraph, bool active)
+    public void ShowPhase(bool telegraph, bool active)
     {
         Hitbox.Active = active;
         if (SwingMesh is not null)

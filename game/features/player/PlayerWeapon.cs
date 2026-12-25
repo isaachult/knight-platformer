@@ -63,7 +63,7 @@ public partial class PlayerWeapon : AttackArea
             BeginSwing(attack, aim);
         }
 
-        Show(telegraph: false, active: _sequence.IsHitboxActive);
+        ShowPhase(telegraph: false, active: _sequence.IsHitboxActive);
     }
 
     /// <summary>Stops any attack at once (death, or a dodge during recovery).</summary>
@@ -75,6 +75,6 @@ public partial class PlayerWeapon : AttackArea
         }
 
         _sequence.Cancel();
-        Show(telegraph: false, active: false);
+        ShowPhase(telegraph: false, active: false);
     }
 }

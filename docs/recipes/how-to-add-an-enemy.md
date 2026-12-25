@@ -22,7 +22,7 @@ Every kind uses the same body scene (`game/features/enemies/enemy.tscn`), scaled
 | `Size` | Body size as a multiple of the player-sized body; scales the model, collision and hurtbox. | 2 |
 | `Attack` | An `AttackResource`, the same as a weapon's (see `how-to-add-a-weapon.md`). Reach is from the body's centre, so a big enemy needs more. The wind-up is the telegraph: make it readable. | 20 damage, 0.6 s wind-up, 2.4 m reach |
 | `NoticeRange` | How close the target must come before the enemy notices it (metres, centre to centre). | 9 |
-| `AttackRange` | How close it gets before it starts the attack. Keep it below `Attack.Reach`. | 2 |
+| `AttackRange` | How close it gets before it starts the attack; at most `Attack.Reach`. Bodies collide, so a big enemy can't get closer than its radius plus the target's: keep the range above that. | 2 |
 
 ## Behaviour
 `EnemyBrain` (`src/Game.Domain/Combat/Enemies/`) is a small state machine, the same for every melee enemy:
@@ -39,7 +39,7 @@ Once noticed, a target is chased until it dies. A new behaviour (ranged, chargin
 next to `EnemyBrain` with its own tests, and a field that says which one an enemy uses.
 
 ## Rules
-- Size, notice range and attack range must be greater than 0; the attack follows the weapon attack rules;
+- Size, notice range and attack range must be greater than 0, and the attack range at most the reach; the attack follows the weapon attack rules;
   base stats follow the player rules (each stat once, finite values, the stat file must exist).
 - Design numbers live only in the `.tres`.
 - Dead enemies lie down and stop blocking bodies. Drops come in POC 3.
