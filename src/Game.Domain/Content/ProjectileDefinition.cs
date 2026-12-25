@@ -15,6 +15,12 @@ namespace Game.Domain.Content;
 /// </summary>
 public sealed record ProjectileDefinition : IContentDefinition<ProjectileDefinition>, IConfigCheckedContent
 {
+    /// <summary>
+    /// Physics frames per second (decision 0012). Overlaps are checked once per frame with no sweep, so a projectile
+    /// may move at most its own diameter per frame, or it could skip thin walls and small targets.
+    /// </summary>
+    public const float PhysicsFramesPerSecond = 60f;
+
     private ProjectileDefinition(
         ContentId<ProjectileDefinition> id,
         float speed,
@@ -91,6 +97,11 @@ public sealed record ProjectileDefinition : IContentDefinition<ProjectileDefinit
         RequirePositive(speed, "speed", found);
         RequirePositive(lifetimeSeconds, "lifetime", found);
         RequirePositive(radius, "radius", found);
+        if (float.IsFinite(speed) && float.IsFinite(radius) && radius > 0f && speed / PhysicsFramesPerSecond > radius * 2f)
+        {
+            found.Add(Invariant($"The speed ({speed} m/s) moves it more than its diameter ({radius * 2f} m) per physics frame, so it could pass through thin walls and small targets: at most {radius * 2f * PhysicsFramesPerSecond} m/s for this radius."));
+        }
+
         if (maxHits < 1)
         {
             found.Add(Invariant($"The max hits ({maxHits}) must be 1 or more."));

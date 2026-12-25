@@ -19,16 +19,16 @@ public partial class ProjectileResource : Resource, IContentResource
     [Export]
     public string Id { get; set; } = string.Empty;
 
-    /// <summary>Flight speed.</summary>
-    [Export(PropertyHint.Range, "0.5,60,0.5,suffix:m/s")]
+    /// <summary>Flight speed; at most 120 × radius (its diameter per physics frame).</summary>
+    [Export(PropertyHint.Range, "0.5,40,0.5,suffix:m/s")]
     public float Speed { get; set; }
 
     /// <summary>How long it flies; its range is speed times lifetime.</summary>
     [Export(PropertyHint.Range, "0.05,10,0.05,suffix:s")]
     public float LifetimeSeconds { get; set; }
 
-    /// <summary>Collision radius.</summary>
-    [Export(PropertyHint.Range, "0.05,3,0.05,suffix:m")]
+    /// <summary>Collision radius; below the spawner's flight height (0.5 m), or it touches the floor.</summary>
+    [Export(PropertyHint.Range, "0.05,0.45,0.05,suffix:m")]
     public float Radius { get; set; }
 
     /// <summary>How many targets it hits before it is gone (more than 1 pierces).</summary>

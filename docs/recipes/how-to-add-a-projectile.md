@@ -15,16 +15,18 @@ Projectiles aren't shown to the player as items, so they need no translation key
 | Field | Meaning | Example |
 |---|---|---|
 | `Id` | `projectile.<name>`, matching the file name | `projectile.hairball` |
-| `Speed` | Flight speed (m/s). | 9 |
+| `Speed` | Flight speed (m/s); at most its diameter per physics frame (120 × radius), since overlaps aren't swept. | 9 |
 | `LifetimeSeconds` | How long it flies; its range is speed × lifetime (exact, whatever the frame rate). | 1.2 |
 | `Radius` | Collision radius (m). Keep it below the spawner's `FlightHeight` (0.5 m), or it touches the floor. | 0.2 |
-| `MaxHits` | Targets it hits before it is gone; more than 1 pierces. Each target is hit at most once. | 1 |
+| `MaxHits` | Targets it hits before it is gone; more than 1 pierces. Each target is hit at most once in its life. | 1 |
 | `StopsAtWalls` | Whether static geometry (walls, pillars) stops it. Characters never stop it; it hits them through their hurtboxes. | on |
 | `OnHit` | The effects, in order, run on each target it hits. | `DealDamageEffectResource` 10 damage |
 
 ## Rules
 - Speed, lifetime and radius are greater than 0; `MaxHits` is 1 or more; at least one on-hit effect, each valid. Its
   effects' references (modifier stats, spawned content) must exist and percents fit `ModifierPercentRange`.
+- A wall touched in the same frame as a target still lets that target be hit first.
+- Beware of spawn loops: an on-hit `SpawnEffect` that spawns the same projectile again isn't checked yet.
 - It hits whom the shooter's team may hit (`Encounter.CheckHit`: not the shooter, not its team unless friendly fire, not
   the dead). A target that is invulnerable or dodging isn't hit yet; it is tried again each frame while they overlap,
   so a dodge lets it through only if it is gone (or has flown past) when the invulnerability ends.

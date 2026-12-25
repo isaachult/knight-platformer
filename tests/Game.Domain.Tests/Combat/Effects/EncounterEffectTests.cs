@@ -205,4 +205,12 @@ public class EncounterEffectTests
 
         Assert.Equal(HitOutcome.Invulnerable, fixture.Encounter.CheckHit(EnemyId, Team.Enemy, PlayerId));
     }
+
+    [Fact]
+    public void CheckHit_refuses_an_unknown_team()
+    {
+        using var fixture = EncounterFixture.WithPlayerAndEnemy(out _, out _);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => fixture.Encounter.CheckHit(PlayerId, (Team)42, EnemyId));
+    }
 }

@@ -123,4 +123,13 @@ public class ProjectileTests
         Assert.Throws<ArgumentException>(() => new ProjectileFlight(Bolt(), new Vector2(float.PositiveInfinity, 0), Vector2.UnitX));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ProjectileFlight(Bolt(), Vector2.Zero, Vector2.UnitX).Step(-1f));
     }
+
+    [Fact]
+    public void A_projectile_faster_than_its_diameter_per_frame_is_refused()
+    {
+        Assert.False(ProjectileDefinition.TryCreate("projectile.bolt", 30f, 1f, 0.2f, 1, true, [new DealDamageEffect(1)], out _, out var problems));
+        Assert.Contains(problems, p => p.Contains("diameter", StringComparison.Ordinal));
+
+        Assert.True(ProjectileDefinition.TryCreate("projectile.bolt", 24f, 1f, 0.2f, 1, true, [new DealDamageEffect(1)], out _, out _));
+    }
 }

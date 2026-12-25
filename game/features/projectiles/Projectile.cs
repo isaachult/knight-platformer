@@ -27,20 +27,26 @@ public partial class Projectile : Area3D
     private ProjectileFlight _flight = null!;
     private SpawnRequested _launch = null!;
     private float _height;
+    private CombatantId[] _hit = [];
+    private bool _touchedWall;
 
     /// <summary>Sets up the flight; call before adding it to the tree.</summary>
     /// <param name="encounter">The encounter that resolves its hits.</param>
     /// <param name="definition">What it is.</param>
-    /// <param name="launch">Who shot it, from where and which way.</param>
+    /// <param name="launch">Who shot it.</param>
+    /// <param name="flight">Its flight, already checked (origin and direction).</param>
     /// <param name="height">The height it flies at (between the floor and the top of the hurtboxes).</param>
-    public void Launch(Encounter encounter, ProjectileDefinition definition, SpawnRequested launch, float height)
+    public void Launch(Encounter encounter, ProjectileDefinition definition, SpawnRequested launch, ProjectileFlight flight, float height)
     {
         _encounter = encounter;
         _definition = definition;
         _launch = launch;
         _height = height;
-        _flight = new ProjectileFlight(definition, launch.Origin, launch.Direction);
-        Name = "Projectile";
+        _flight = flight;
+        _hit = new CombatantId[definition.MaxHits];
+
+        // Domain positions are global: don't inherit the spawner's transform.
+        TopLevel = true;
         Position = FlightPosition();
         CollisionLayer = PhysicsLayers.Hitboxes;
         CollisionMask = PhysicsLayers.Hurtboxes | (definition.StopsAtWalls ? PhysicsLayers.World : 0u);
@@ -67,7 +73,7 @@ public partial class Projectile : Area3D
         for (var i = 0; i < _targets.Count && !_flight.IsDone; i++)
         {
             var target = _targets[i].Combatant;
-            if (target == default || !_targets.IsDue(i, 0f))
+            if (target == default || !_targets.IsDue(i, 0f) || WasHit(target))
             {
                 continue;
             }
@@ -81,11 +87,18 @@ public partial class Projectile : Area3D
 
             var context = new EffectContext(_launch.Source, _launch.SourceTeam, _definition.Key, target, _flight.Position, _flight.Direction);
             var result = _encounter.ApplyEffects(_definition.OnHit, context);
+            _hit[_flight.Hits] = target;
             _flight.RecordHit();
             if (result.Hit.Landed)
             {
                 _targets[i].TakeHit(result.Hit, _flight.Direction.ToPlane());
             }
+        }
+
+        // A wall touched this frame stops it after the targets it reached in the same frame were hit.
+        if (_touchedWall)
+        {
+            _flight.Stop();
         }
 
         _flight.Step((float)delta);
@@ -94,6 +107,20 @@ public partial class Projectile : Area3D
         {
             QueueFree();
         }
+    }
+
+    // Each target is hit at most once in the projectile's life, even if it leaves and comes back (piercing).
+    private bool WasHit(CombatantId target)
+    {
+        for (var i = 0; i < _flight.Hits; i++)
+        {
+            if (_hit[i] == target)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private Vector3 FlightPosition() => _flight.Position.ToGodot() + (Vector3.Up * _height);
@@ -123,7 +150,6 @@ public partial class Projectile : Area3D
             return;
         }
 
-        _flight.Stop();
-        QueueFree();
+        _touchedWall = true;
     }
 }

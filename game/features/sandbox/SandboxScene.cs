@@ -68,7 +68,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
     public GameHud Hud { get; set; } = null!;
 
     /// <summary>Builds the projectiles that effects ask for (<see cref="SpawnRequested"/>).</summary>
-    public ProjectileSpawner Projectiles { get; } = new() { Name = "Projectiles" };
+    public ProjectileSpawner Projectiles { get; private set; } = null!;
 
     /// <summary>The scene's camera.</summary>
     [Export]
@@ -79,8 +79,9 @@ public partial class SandboxScene : Node3D, ISceneRoot
 
     public override void _EnterTree()
     {
-        if (Projectiles.GetParent() is null)
+        if (Projectiles is null)
         {
+            Projectiles = new ProjectileSpawner { Name = "Projectiles" };
             AddChild(Projectiles);
         }
 

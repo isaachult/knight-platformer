@@ -216,8 +216,14 @@ public sealed class Encounter : IRecordsEvents
     /// team, dead, invulnerable or dodging). Changes nothing. A projectile asks before it runs its effects, so
     /// non-damage effects follow the same rules as damage.
     /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The team is unknown.</exception>
     public HitOutcome CheckHit(CombatantId attacker, Team attackerTeam, CombatantId target)
     {
+        if (!Enum.IsDefined(attackerTeam))
+        {
+            throw new ArgumentOutOfRangeException(nameof(attackerTeam), attackerTeam, "Unknown attacker team.");
+        }
+
         if (!_byId.TryGetValue(target, out var victim))
         {
             return HitOutcome.NotInEncounter;

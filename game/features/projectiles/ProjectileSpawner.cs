@@ -1,6 +1,7 @@
 using System;
 using Game.Domain.Combat;
 using Game.Domain.Combat.Contracts;
+using Game.Domain.Combat.Projectiles;
 using Game.Domain.Content;
 using Game.Domain.Shared;
 using Game.Domain.Shared.Events;
@@ -26,8 +27,23 @@ public partial class ProjectileSpawner : Node3D
     [Export(PropertyHint.Range, "0.1,2,0.05,suffix:m")]
     public float FlightHeight { get; set; } = 0.5f;
 
-    /// <summary>Projectiles in flight.</summary>
-    public int InFlight => GetChildCount();
+    /// <summary>Projectiles in flight (not counting those already freed this frame).</summary>
+    public int InFlight
+    {
+        get
+        {
+            var count = 0;
+            foreach (var child in GetChildren())
+            {
+                if (!child.IsQueuedForDeletion())
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+    }
 
     /// <summary>Starts answering spawn requests for this encounter; call again for a new encounter (a restart).</summary>
     /// <param name="encounter">The room's encounter.</param>
@@ -61,8 +77,17 @@ public partial class ProjectileSpawner : Node3D
             return;
         }
 
+        // A spawn with no direction (or a bad origin) is logged and skipped, before any node exists.
+        var direction = request.Direction;
+        if (!(float.IsFinite(direction.X) && float.IsFinite(direction.Y) && direction.LengthSquared() > 1e-12f
+            && float.IsFinite(request.Origin.X) && float.IsFinite(request.Origin.Y)))
+        {
+            GD.PushWarning(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"ProjectileSpawner: '{request.What}' has no direction or a bad origin; not spawned."));
+            return;
+        }
+
         var projectile = new Projectile();
-        projectile.Launch(_encounter, definition, request, FlightHeight);
+        projectile.Launch(_encounter, definition, request, new ProjectileFlight(definition, request.Origin, request.Direction), FlightHeight);
         AddChild(projectile);
     }
 }
