@@ -30,4 +30,24 @@ public static class CombatantFactory
             player.BaseStatValues,
             new Shared.Stats.PercentRange(range.Min, range.Max));
     }
+
+    /// <summary>Builds an enemy's combatant at full health and stamina, on <see cref="Team.Enemy"/>.</summary>
+    /// <param name="id">The combatant's ID, unique in the encounter.</param>
+    /// <param name="enemy">The enemy content (its base stats).</param>
+    /// <param name="content">All loaded content; its stats are the combatant's stats.</param>
+    /// <param name="config">Global rules (the allowed percent modifier range).</param>
+    /// <exception cref="ArgumentException">The registry lacks a stat a combatant needs (validated content always has them).</exception>
+    public static Combatant CreateEnemy(CombatantId id, EnemyDefinition enemy, ContentRegistry content, GameConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(enemy);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(config);
+        var range = config.ModifierPercentRange;
+        return new Combatant(
+            id,
+            Team.Enemy,
+            content.All<StatDefinition>(),
+            enemy.BaseStatValues,
+            new Shared.Stats.PercentRange(range.Min, range.Max));
+    }
 }

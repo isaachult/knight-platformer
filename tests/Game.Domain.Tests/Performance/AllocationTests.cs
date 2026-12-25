@@ -1,5 +1,6 @@
 using Game.Domain.Combat;
 using Game.Domain.Combat.Contracts;
+using Game.Domain.Combat.Enemies;
 using Game.Domain.Combat.Weapons;
 using Game.Domain.Shared.Config;
 using Game.Domain.Shared.Events;
@@ -143,5 +144,21 @@ public class AllocationTests
 
         Assert.Equal(0, Allocations.Measure(tick, Warmup));
         Assert.True(attack.SwingNumber > 0);
+    }
+
+    [Fact]
+    public void Running_an_enemy_brain_allocates_nothing()
+    {
+        var brain = new EnemyBrain(Combat.Enemies.EnemyTestData.Enemy(), _ => true);
+        var position = System.Numerics.Vector2.Zero;
+        var frame = 0;
+        Action step = () =>
+        {
+            System.Numerics.Vector2? target = frame++ % 50 == 0 ? null : new System.Numerics.Vector2(1.5f, 0);
+            brain.Step(1f / 60f, position, target);
+        };
+
+        Assert.Equal(0, Allocations.Measure(step, Warmup));
+        Assert.True(brain.SwingNumber > 0);
     }
 }

@@ -1,0 +1,106 @@
+[gd_scene format=3 uid="uid://djmylkgv2rb8v"]
+
+[ext_resource type="Script" uid="uid://cp4acwk3gyeak" path="res://features/enemies/EnemyBody.cs" id="1_m30ro"]
+[ext_resource type="Script" uid="uid://byfwm3hfithsp" path="res://features/combat/Hurtbox.cs" id="2_0rqsj"]
+[ext_resource type="Script" uid="uid://b5j8g572i5ncc" path="res://features/combat/AttackArea.cs" id="3_qnv5d"]
+[ext_resource type="Script" uid="uid://doteo16aatkup" path="res://features/combat/Hitbox.cs" id="4_b1a0d"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_gwuxy"]
+radius = 0.3
+height = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ugv8o"]
+albedo_color = Color(0.85, 0.82, 0.78, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_x4k1d"]
+material = SubResource("StandardMaterial3D_ugv8o")
+radius = 0.3
+height = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ti2ns"]
+albedo_color = Color(0.35, 0.25, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_scjxe"]
+material = SubResource("StandardMaterial3D_ti2ns")
+size = Vector3(0.3, 0.15, 0.2)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_kjkfd"]
+height = 1.0
+radius = 0.35
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bt37j"]
+size = Vector3(1, 4, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dsifv"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.15, 0.1, 0.35)
+
+[sub_resource type="BoxMesh" id="BoxMesh_t66uc"]
+material = SubResource("StandardMaterial3D_dsifv")
+size = Vector3(1, 0.03, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4bsvo"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.4, 0.2, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_u8fmw"]
+material = SubResource("StandardMaterial3D_4bsvo")
+size = Vector3(1, 0.06, 1)
+
+[node name="Enemy" type="CharacterBody3D" unique_id=1169912774 node_paths=PackedStringArray("Visual", "Shape", "Hurtbox", "Attack")]
+axis_lock_linear_y = true
+motion_mode = 1
+script = ExtResource("1_m30ro")
+Visual = NodePath("Visual")
+Shape = NodePath("Shape")
+Hurtbox = NodePath("Hurtbox")
+Attack = NodePath("Attack")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1636335353]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("CapsuleShape3D_gwuxy")
+
+[node name="Visual" type="Node3D" parent="." unique_id=640601377]
+
+[node name="Body" type="MeshInstance3D" parent="Visual" unique_id=1819368440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("CapsuleMesh_x4k1d")
+
+[node name="Nose" type="MeshInstance3D" parent="Visual" unique_id=1938764796]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, -0.3)
+mesh = SubResource("BoxMesh_scjxe")
+
+[node name="Hurtbox" type="Area3D" parent="." unique_id=612435353]
+script = ExtResource("2_0rqsj")
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtbox" unique_id=1543260635]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("CylinderShape3D_kjkfd")
+
+[node name="Attack" type="Node3D" parent="." unique_id=1124998187 node_paths=PackedStringArray("Hitbox", "HitboxShape", "SwingMesh", "TelegraphMesh")]
+script = ExtResource("3_qnv5d")
+Hitbox = NodePath("Hitbox")
+HitboxShape = NodePath("Hitbox/Shape")
+SwingMesh = NodePath("Swing")
+TelegraphMesh = NodePath("Telegraph")
+
+[node name="Hitbox" type="Area3D" parent="Attack" unique_id=1893008331]
+script = ExtResource("4_b1a0d")
+
+[node name="Shape" type="CollisionShape3D" parent="Attack/Hitbox" unique_id=786843334]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -0.5)
+shape = SubResource("BoxShape3D_bt37j")
+
+[node name="Telegraph" type="MeshInstance3D" parent="Attack" unique_id=1060724451]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.5)
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_t66uc")
+
+[node name="Swing" type="MeshInstance3D" parent="Attack" unique_id=1102524067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -0.5)
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_u8fmw")

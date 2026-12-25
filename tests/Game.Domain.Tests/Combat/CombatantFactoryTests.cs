@@ -29,6 +29,19 @@ public class CombatantFactoryTests
     }
 
     [Fact]
+    public void An_enemy_gets_its_base_stats_and_the_enemy_team()
+    {
+        var content = Content();
+        var enemy = Enemies.EnemyTestData.Enemy();
+
+        var combatant = CombatantFactory.CreateEnemy(new CombatantId(7), enemy, content, GameConfig.ForTests);
+
+        Assert.Equal(Team.Enemy, combatant.Team);
+        Assert.Equal(60, combatant.MaxHealth);
+        Assert.Equal(60, combatant.Health);
+    }
+
+    [Fact]
     public void Every_stat_in_the_content_is_on_the_combatant()
     {
         var content = Content();

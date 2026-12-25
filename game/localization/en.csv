@@ -4,5 +4,7 @@ ui.error.body,"Something is wrong with the game data, so it cannot continue. Ple
 ui.error.quit,Quit
 player.default.name,Mouse Knight
 player.default.desc,"A small knight with a sewing-needle sword, light on its feet."
+enemy.mad_catter.name,Mad Catter
+enemy.mad_catter.desc,"A huge, fluffy cat with a wild look. Slow to start, but its swipe hurts."
 weapon.needle_sword.name,Needle Sword
 weapon.needle_sword.desc,"Quick, light thrusts: a three-hit combo, and a slow lunge that reaches further."

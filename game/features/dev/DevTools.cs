@@ -16,7 +16,7 @@ namespace Game.Features.Dev;
 /// <item><c>dev_camera_preset</c> switches <see cref="Camera"/> to its next preset.</item>
 /// <item>The overlay shows the frame rate, the camera preset and the player's health, stamina and dodge state. Its
 /// text is developer text, so it isn't translated.</item>
-/// <item><c>dev_respawn</c> (enemies) is bound in the input map; its handler comes with enemies (#33).</item>
+/// <item><c>dev_respawn</c> calls <see cref="RespawnEnemies"/> (the scene removes its enemies and spawns them again).</item>
 /// </list>
 /// </remarks>
 public partial class DevTools : CanvasLayer
@@ -37,6 +37,9 @@ public partial class DevTools : CanvasLayer
 
     /// <summary>The player's combatant, for health and stamina in the overlay; optional.</summary>
     public Combatant? Player { get; set; }
+
+    /// <summary>What <c>dev_respawn</c> does; nothing when unset.</summary>
+    public System.Action? RespawnEnemies { get; set; }
 
     public override void _Ready()
     {
@@ -91,6 +94,11 @@ public partial class DevTools : CanvasLayer
         {
             GetViewport().SetInputAsHandled();
             Services.Scenes.Reload();
+        }
+        else if (RespawnEnemies is not null && @event.IsActionPressed(InputActionNames.DevRespawn))
+        {
+            GetViewport().SetInputAsHandled();
+            RespawnEnemies();
         }
         else if (Camera is not null && @event.IsActionPressed(InputActionNames.DevCameraPreset))
         {

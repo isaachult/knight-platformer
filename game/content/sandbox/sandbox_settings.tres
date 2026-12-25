@@ -1,10 +1,17 @@
 [gd_resource type="Resource" script_class="SandboxSettingsResource" format=3 uid="uid://1hvse1pr6oa2"]
 
 [ext_resource type="Script" uid="uid://rulukv08itqa" path="res://definitions/sandbox/SandboxSettingsResource.cs" id="1_elytp"]
+[ext_resource type="Script" uid="uid://cqr1smfsnxc3w" path="res://definitions/sandbox/EnemySpawnResource.cs" id="1_hdofo"]
+
+[sub_resource type="Resource" id="Resource_kmx5p"]
+script = ExtResource("1_hdofo")
+Enemy = "enemy.mad_catter"
+Position = Vector2(-5, -4)
 
 [resource]
 script = ExtResource("1_elytp")
 Player = "player.default"
 Weapon = "weapon.needle_sword"
+Enemies = Array[ExtResource("1_hdofo")]([SubResource("Resource_kmx5p")])
 DamageZoneDamage = 10.0
 DamageZoneRepeatSeconds = 1.0

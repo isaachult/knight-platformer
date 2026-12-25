@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dammghdqt7ool" path="res://features/sandbox/SandboxScene.cs" id="1_main"]
 [ext_resource type="Resource" uid="uid://1hvse1pr6oa2" path="res://content/sandbox/sandbox_settings.tres" id="2_47kab"]
 [ext_resource type="Script" uid="uid://crkqf67f1ynrq" path="res://features/camera/CameraRig.cs" id="2_rig"]
+[ext_resource type="PackedScene" uid="uid://djmylkgv2rb8v" path="res://features/enemies/enemy.tscn" id="3_akf4n"]
 [ext_resource type="Resource" uid="uid://ceabft72eql27" path="res://content/camera/camera_settings.tres" id="3_cam"]
 [ext_resource type="PackedScene" uid="uid://bkfxuw5ws3dj7" path="res://features/player/player.tscn" id="3_sk8y4"]
 [ext_resource type="Shader" uid="uid://booyiasxocycx" path="res://features/sandbox/grid_floor.gdshader" id="4_grid"]
@@ -67,6 +68,7 @@ script = ExtResource("1_main")
 Settings = ExtResource("2_47kab")
 Player = NodePath("Player")
 DamageZone = NodePath("DamageZone")
+EnemyScene = ExtResource("3_akf4n")
 Camera = NodePath("CameraRig")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=17669310]
