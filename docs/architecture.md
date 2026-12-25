@@ -312,7 +312,9 @@ WeaponResource : Resource  [GlobalClass]    (game/definitions/weapons/)
   is a warning; a difference only in letter case is an error (exported `.pck` files are case-sensitive).
 - IDs are read with `ContentId<T>.TryParse`; failure invalidates the item, never throws.
 - Duplicate IDs: both are rejected. Dangling references, unknown stats, null `[Export]` references and
-  out-of-range values invalidate the item. Skipping is transitive (repeat until stable).
+  out-of-range values invalidate the item. Exception: base stat values that override a stat's default
+  (a player's `BaseStats`) may lie outside the stat's range; computed values are clamped to it. A file that
+  can't load because a file it points at is gone is a `LoadFailed` that names the missing file. Skipping is transitive (repeat until stable).
 - The registry builder does these checks; the result doesn't depend on load order.
 - Debug builds refuse to start on errors. Release builds skip invalid items; missing **required content**
   (config, starting weapon, a map with a boss) shows an error screen instead of a black screen (`SceneRouter.ShowError`; debug builds also list the errors).
@@ -652,7 +654,8 @@ run effects: type `run_effect`, folder `run_effects/`, class `RunEffectResource`
 ## Add one (content only)
 1. Duplicate an existing file in `game/content/<folder>/` (or create a new `<Type>Resource` in the editor).
 2. Set `Id` to `<type>.<snake_name>`; name the file `<snake_name>.tres` (lowercase).
-3. Fill in the fields (table below). Reference other content by ID only.
+3. Fill in the fields (table below). Reference other content by ID, or by picking its file where the
+   recipe says so (a player's base stats pick stat files); the registry checks both the same way.
 4. Add translation keys `<id>.name` and `<id>.desc` to `game/localization/en.csv`.
 5. If it needs to appear somewhere (a pool, a trader, a map), add its ID there: <where>.
 6. Run `godot --headless --path game -- --validate-content`. Playtest.

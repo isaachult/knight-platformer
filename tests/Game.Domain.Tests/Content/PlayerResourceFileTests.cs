@@ -12,6 +12,9 @@ namespace Game.Domain.Tests.Content;
 /// </summary>
 public partial class PlayerResourceFileTests
 {
+    private const string StatValueScript = "res://definitions/stats/StatValueResource.cs";
+    private const string StatsFolder = "res://content/stats/";
+
     private static string GameFolder => Path.Combine(RepoRoot.Find(), "game");
 
     private static string PlayersFolder => Path.Combine(GameFolder, "content", "players");
@@ -101,10 +104,13 @@ public partial class PlayerResourceFileTests
         foreach (Match entry in SubResourceRef().Matches(resource.GetValueOrDefault("BaseStats", "")))
         {
             var fields = sections[entry.Groups["id"].Value];
+            var script = externals[ExtResourceRef().Match(fields.GetValueOrDefault("script", "")).Groups["id"].Value];
+            Assert.True(script == StatValueScript, $"{name}: a BaseStats entry uses {script}, not {StatValueScript}.");
             string? stat = null;
             if (fields.TryGetValue("Stat", out var statRef))
             {
                 var path = externals[ExtResourceRef().Match(statRef).Groups["id"].Value];
+                Assert.True(path.StartsWith(StatsFolder, StringComparison.Ordinal), $"{name}: {path} is not in {StatsFolder}, so it isn't a registered stat.");
                 var file = Path.Combine(GameFolder, path["res://".Length..]);
                 Assert.True(File.Exists(file), $"{name}: {path} doesn't exist.");
                 stat = File.ReadLines(file).Select(l => l.Split(" = ", 2)).First(p => p[0] == "Id")[1].Trim('"');

@@ -22,8 +22,11 @@ class `PlayerResource`, e.g. ID `player.default`, file `game/content/players/def
 
 ## Rules
 - A `BaseStats` entry with no stat, a duplicate stat or a non-finite value is an error.
-- Every stat it sets must exist in `game/content/stats/`; a missing one rejects the player
-  (`DanglingReference`, with the file path), and a rejected `player.default` stops the game.
+- Every stat it sets must exist in `game/content/stats/`, and a rejected `player.default` stops the game:
+  - a deleted or renamed stat file makes the player file fail to load (`LoadFailed`), and the message
+    names the missing file;
+  - a stat file that exists but isn't registered (outside `game/content/stats/`, or itself rejected)
+    rejects the player with `DanglingReference` or `DependsOnInvalid`, naming the stat.
 - A value outside the stat's min and max is allowed: computed values are clamped to the range.
 - Design numbers live only in the `.tres`; tests check that files are valid, not what the numbers are.
 

@@ -84,12 +84,32 @@ public static class ContentLoader
         }
     }
 
+    // Names the files it points at that don't exist (a deleted or renamed stat, say), the usual reason a
+    // content file won't load. Dependencies are "uid://...::Type::res://path" or a bare path; the path is last.
+    private static string LoadFailureMessage(string path)
+    {
+        var missing = new List<string>();
+        foreach (var dependency in ResourceLoader.GetDependencies(path))
+        {
+            var parts = dependency.Split("::");
+            var target = parts[^1];
+            if (!ResourceLoader.Exists(target))
+            {
+                missing.Add(target);
+            }
+        }
+
+        return missing.Count == 0
+            ? "The file can't be loaded."
+            : string.Create(CultureInfo.InvariantCulture, $"The file can't be loaded: it references {string.Join(", ", missing)}, which doesn't exist.");
+    }
+
     private static void LoadFile(ContentRegistryBuilder builder, ContentType type, ContentSource source, string path)
     {
         var resource = ResourceLoader.Load(path);
         if (resource is null)
         {
-            builder.AddFailure(source, ContentIssueKind.LoadFailed, "The file can't be loaded.");
+            builder.AddFailure(source, ContentIssueKind.LoadFailed, LoadFailureMessage(path));
             return;
         }
 
