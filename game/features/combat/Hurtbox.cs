@@ -1,3 +1,4 @@
+using System;
 using Game.App;
 using Game.Domain.Combat.Contracts;
 using Godot;
@@ -13,6 +14,15 @@ public partial class Hurtbox : Area3D
 {
     /// <summary>The combatant hits on this hurtbox go to; <c>default</c> until set (hits are then ignored).</summary>
     public CombatantId Combatant { get; set; }
+
+    /// <summary>
+    /// A hit landed here: what it did, and the push direction on the ground plane (away from the source; may
+    /// be zero). Raised in the physics frame the hit resolves, for knockback and feedback.
+    /// </summary>
+    public event Action<HitResult, Vector2>? HitTaken;
+
+    /// <summary>Called by the <see cref="Hitbox"/> that landed a hit.</summary>
+    public void TakeHit(HitResult result, Vector2 direction) => HitTaken?.Invoke(result, direction);
 
     public override void _Ready()
     {

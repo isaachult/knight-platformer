@@ -13,7 +13,8 @@ public partial class AttackResource : Resource
     [Export(PropertyHint.Range, "0,1000,0.5")]
     public float Damage { get; set; }
 
-    [Export(PropertyHint.Range, "0,50,0.1")]
+    /// <summary>Knockback strength: the push's starting speed (before the target's resistance).</summary>
+    [Export(PropertyHint.Range, "0,50,0.1,suffix:m/s")]
     public float Knockback { get; set; }
 
     [Export(PropertyHint.Range, "0,200,1")]

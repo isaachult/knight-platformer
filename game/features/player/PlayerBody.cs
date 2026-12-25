@@ -1,6 +1,7 @@
 using Game.Adapters;
 using Game.App;
 using Game.Domain.Combat;
+using Game.Domain.Combat.Contracts;
 using Game.Domain.Shared.Stats;
 using Game.Features.Camera;
 using Game.Features.Combat;
@@ -28,10 +29,15 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     private InputDeviceTracker? _devices;
     private Vector2 _dodgeDirection;
     private bool _wasDodging;
+    private readonly Knockback _knockback = new();
+    private Vector2 _ownVelocity;
 
     /// <summary>The model that turns to face the aim; the collision shape doesn't turn.</summary>
     [Export]
     public Node3D Visual { get; set; } = null!;
+
+    /// <summary>How fast knockback fades; set from the hit feedback settings.</summary>
+    public float KnockbackHalfLife { get; set; }
 
     /// <summary>The player's weapon; optional (no attacks without it).</summary>
     [Export]
@@ -62,6 +68,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         if (Hurtbox is not null)
         {
             Hurtbox.Combatant = combatant.Id;
+            Hurtbox.HitTaken += OnHitTaken;
         }
     }
 
@@ -76,15 +83,21 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_combatant is null || _encounter is null || _devices is null)
+        // A zero step (hitstop at time scale 0) moves nothing; MoveAndSlide would divide by it.
+        if (_combatant is null || _encounter is null || _devices is null || delta <= 0)
         {
             return;
         }
 
         if (_combatant.IsDead)
         {
+            // The killing blow's push still slides the body.
             Weapon?.Stop();
-            Velocity = Vector3.Zero;
+            _knockback.Step((float)delta, KnockbackHalfLife);
+            _ownVelocity = Vector2.Zero;
+            Velocity = _knockback.Velocity.FromPlane();
+            MoveAndSlide();
+            BlockAtWalls();
             Visual.Rotation = new Vector3(DownPitch, Visual.Rotation.Y, 0f);
             return;
         }
@@ -96,6 +109,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         if (canDodge && Godot.Input.IsActionJustPressed(InputActionNames.Dodge) && _encounter.TryStartDodge(_combatant.Id))
         {
             Weapon?.Stop();
+            _knockback.Clear();
             _dodgeDirection = PlayerDodge.Direction(input, Facing);
         }
 
@@ -103,8 +117,9 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         var attacking = sequence is not null && sequence.IsAttacking;
         var moveSpeed = stats.Value(CoreStats.MoveSpeed) * (attacking ? sequence!.Weapon.MoveFactorWhileAttacking : 1f);
 
-        // A finished dodge hands over at no more than walking speed, so it covers dodge_distance, not more.
-        var current = _wasDodging && !dodging ? Velocity.ToPlane().LimitLength(moveSpeed) : Velocity.ToPlane();
+        // Walking works on the body's own velocity, kept apart from the knockback push. A finished dodge hands
+        // over at no more than walking speed, so it covers dodge_distance, not more.
+        var current = _wasDodging && !dodging ? _ownVelocity.LimitLength(moveSpeed) : _ownVelocity;
         _wasDodging = dodging;
         var velocity = dodging
             ? _dodgeDirection * PlayerDodge.Speed(stats.Value(CoreStats.DodgeDistance), stats.Value(CoreStats.DodgeDuration))
@@ -115,12 +130,11 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
                 stats.Value(CoreStats.MoveAcceleration),
                 stats.Value(CoreStats.MoveDeceleration),
                 (float)delta);
-        Velocity = velocity.FromPlane();
+        _knockback.Step((float)delta, KnockbackHalfLife);
+        Velocity = (velocity + _knockback.Velocity).FromPlane();
         MoveAndSlide();
-
-        // In floating mode MoveAndSlide leaves the part of the velocity that pushed into a wall in Velocity;
-        // keep only what the body actually moved, so backing off a wall responds at once.
-        Velocity = GetRealVelocity().ToPlane().FromPlane();
+        _ownVelocity = velocity;
+        BlockAtWalls();
 
         // Each swing takes the aim when it starts and keeps it; otherwise the body follows the aim.
         var aim = ResolveFacing(input);
@@ -132,6 +146,22 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         Facing = Weapon is { Sequence.IsAttacking: true } ? Weapon.SwingFacing : aim;
 
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(Facing), 0f);
+    }
+
+    private void OnHitTaken(HitResult result, Vector2 direction) => _knockback.Add(direction, result.Knockback);
+
+    // What a wall stopped is gone, from both the body's own velocity and the push (floating mode: every collision is a
+    // wall). Otherwise backing off a wall would lag, and a push into a wall would come back as a bounce.
+    private void BlockAtWalls()
+    {
+        if (IsOnWall())
+        {
+            var normal = GetWallNormal().ToPlane().Normalized();
+            _ownVelocity = Knockback.WithoutInto(_ownVelocity, normal);
+            _knockback.Block(normal);
+        }
+
+        Velocity = (_ownVelocity + _knockback.Velocity).FromPlane();
     }
 
     private Vector2 ResolveFacing(Vector2 moveInput)

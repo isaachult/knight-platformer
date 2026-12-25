@@ -53,6 +53,7 @@ public partial class AttackArea : Node3D
         _encounter = encounter;
         _attacker = attacker;
         _team = team;
+        Hitbox.Source = GetParent() as Node3D;
 
         // Own copies: a scene's sub-resources are shared by its instances, and each swing resizes these.
         _shape = HitboxShape.Shape?.Duplicate() as BoxShape3D ?? new BoxShape3D();
