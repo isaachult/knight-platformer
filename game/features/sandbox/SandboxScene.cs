@@ -79,7 +79,11 @@ public partial class SandboxScene : Node3D, ISceneRoot
         Player.Attach(combatant, _encounter, services.InputDevices);
 
         // A dev tool like DevTools: release builds don't get it.
-        if (services.IsDebug)
+        if (DamageZone is null)
+        {
+            services.Log.Error("Sandbox: DamageZone is not set.");
+        }
+        else if (services.IsDebug)
         {
             DamageZone.Configure(
                 _encounter,

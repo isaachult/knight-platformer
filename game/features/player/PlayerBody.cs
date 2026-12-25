@@ -26,6 +26,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     private Encounter? _encounter;
     private InputDeviceTracker? _devices;
     private Vector2 _dodgeDirection;
+    private bool _wasDodging;
 
     /// <summary>The model that turns to face the aim; the collision shape doesn't turn.</summary>
     [Export]
@@ -53,7 +54,10 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         _combatant = combatant;
         _encounter = encounter;
         _devices = devices;
-        Hurtbox.Combatant = combatant.Id;
+        if (Hurtbox is not null)
+        {
+            Hurtbox.Combatant = combatant.Id;
+        }
     }
 
     public override void _Ready()
@@ -86,12 +90,18 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
             _dodgeDirection = PlayerDodge.Direction(input, Facing);
         }
 
-        var velocity = _combatant.IsDodging
+        var dodging = _combatant.IsDodging;
+        var moveSpeed = stats.Value(CoreStats.MoveSpeed);
+
+        // A finished dodge hands over at no more than walking speed, so it covers dodge_distance, not more.
+        var current = _wasDodging && !dodging ? Velocity.ToPlane().LimitLength(moveSpeed) : Velocity.ToPlane();
+        _wasDodging = dodging;
+        var velocity = dodging
             ? _dodgeDirection * PlayerDodge.Speed(stats.Value(CoreStats.DodgeDistance), stats.Value(CoreStats.DodgeDuration))
             : PlayerMotion.Step(
-                Velocity.ToPlane(),
+                current,
                 input,
-                stats.Value(CoreStats.MoveSpeed),
+                moveSpeed,
                 stats.Value(CoreStats.MoveAcceleration),
                 stats.Value(CoreStats.MoveDeceleration),
                 (float)delta);

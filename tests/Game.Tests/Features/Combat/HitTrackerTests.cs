@@ -59,17 +59,62 @@ public class HitTrackerTests
     }
 
     [Fact]
-    public void Leaving_and_clearing_forget_targets()
+    public void Leaving_forgets_a_target()
     {
         var tracker = new HitTracker<int>();
         tracker.Enter(1);
         tracker.Enter(2);
         tracker.Exit(1);
         tracker.Exit(99);
-        Assert.Equal(2, tracker[0]);
 
-        tracker.Clear();
-        Assert.Equal(0, tracker.Count);
+        Assert.Equal(1, tracker.Count);
+        Assert.Equal(2, tracker[0]);
+    }
+
+    [Fact]
+    public void Resetting_hits_makes_everyone_inside_due_again_without_leaving()
+    {
+        var tracker = new HitTracker<int>();
+        tracker.Enter(1);
+        tracker.Record(0, landed: true);
+        Assert.False(tracker.IsDue(0, 0f));
+
+        tracker.ResetHits();
+
+        Assert.Equal(1, tracker.Count);
+        Assert.True(tracker.IsDue(0, 0f));
+    }
+
+    [Fact]
+    public void A_whole_second_of_frames_reaches_a_one_second_repeat()
+    {
+        var tracker = new HitTracker<int>();
+        tracker.Enter(1);
+        tracker.Record(0, landed: true);
+
+        for (var i = 0; i < 59; i++)
+        {
+            tracker.Advance(1f / 60f);
+        }
+
+        Assert.False(tracker.IsDue(0, Repeat));
+        tracker.Advance(1f / 60f);
+        Assert.True(tracker.IsDue(0, Repeat));
+    }
+
+    [Fact]
+    public void Reference_targets_are_told_apart_by_identity()
+    {
+        var a = new object();
+        var b = new object();
+        var tracker = new HitTracker<object>();
+        tracker.Enter(a);
+        tracker.Enter(b);
+        tracker.Enter(a);
+
+        Assert.Equal(2, tracker.Count);
+        tracker.Exit(a);
+        Assert.Same(b, tracker[0]);
     }
 
     [Fact]
