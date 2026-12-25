@@ -161,4 +161,4 @@ script = ExtResource("9_s5uag")
 Settings = ExtResource("10_ybint")
 Camera = NodePath("../CameraRig")
 
-[node name="Hud" parent="." unique_id=658805386 instance=ExtResource("11_ybint")]
+[node name="Hud" parent="." unique_id=1677737457 instance=ExtResource("11_ybint")]
