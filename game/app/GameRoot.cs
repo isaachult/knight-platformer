@@ -111,12 +111,14 @@ public partial class GameRoot : Node
         var devices = new InputDeviceTracker(inputSettings!.MouseMotionThreshold, stickThreshold);
         var isDebug = OS.IsDebugBuild();
         _bus = new EventBus(new EventBusOptions { IsDebug = isDebug, MaxEventsPerDrain = result.Content.Config.MaxEventsPerDrain }, log);
-        Services = new Services(result.Content.Config, result.Content.Registry, log, _bus, devices, isDebug);
+        // Created here so Services can hold it; it joins the tree in _Ready.
+        _router = new SceneRouter();
+        Services = new Services(result.Content.Config, result.Content.Registry, log, _bus, devices, _router, isDebug);
     }
 
     public override void _Ready()
     {
-        if (Services is null || _bus is null)
+        if (Services is null || _bus is null || _router is null)
         {
             // Startup was refused (or this is a --validate-content run, which has nothing to open).
             // The boot scene stays until the router swaps in the error screen.
@@ -132,7 +134,6 @@ public partial class GameRoot : Node
 
         AddChild(new InputDevices { Name = nameof(InputDevices), Tracker = Services.InputDevices });
 
-        _router = new SceneRouter();
         AddChild(_router);
 
         _router.Start(Services, _bus);
