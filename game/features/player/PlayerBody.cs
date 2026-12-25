@@ -29,6 +29,9 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     /// <inheritdoc />
     public Vector2 AimDirection => Facing;
 
+    /// <inheritdoc />
+    public bool AimsWithCursor => _devices?.Current == InputDevice.KeyboardMouse;
+
     /// <summary>Connects the body to its combatant and to the device tracker. Call before the first physics frame.</summary>
     public void Attach(Combatant combatant, InputDeviceTracker devices)
     {

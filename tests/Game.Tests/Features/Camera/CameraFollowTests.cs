@@ -62,4 +62,40 @@ public class CameraFollowTests
         Assert.Equal(3, problems.Count);
         Assert.Contains("follow half-life", problems[0], System.StringComparison.Ordinal);
     }
+
+    private static readonly Vector2 Screen = new(1280f, 720f);
+
+    [Fact]
+    public void A_cursor_at_the_centre_gives_no_lean()
+    {
+        Assert.Equal(Vector2.Zero, CameraRigMath.CursorLean(Screen / 2f, Screen));
+    }
+
+    [Fact]
+    public void The_cursor_lean_follows_the_screen_offset_with_down_as_positive_z()
+    {
+        // Halfway to the bottom edge: half a lean toward +z (down the screen).
+        var lean = CameraRigMath.CursorLean(new Vector2(640f, 540f), Screen);
+
+        Assert.Equal(0f, lean.X, Tolerance);
+        Assert.Equal(0.5f, lean.Y, Tolerance);
+    }
+
+    [Fact]
+    public void The_cursor_lean_is_capped_at_length_one()
+    {
+        var lean = CameraRigMath.CursorLean(new Vector2(1280f, 0f), Screen);
+
+        Assert.Equal(1f, lean.Length(), Tolerance);
+        Assert.True(lean.X > 0f && lean.Y < 0f);
+    }
+
+    [Theory]
+    [InlineData(0f, 0f, float.NaN, 0f)]
+    [InlineData(0f, 720f, 10f, 10f)]
+    [InlineData(1280f, 0f, 10f, 10f)]
+    public void The_cursor_lean_is_zero_for_an_empty_viewport_or_a_bad_position(float width, float height, float x, float y)
+    {
+        Assert.Equal(Vector2.Zero, CameraRigMath.CursorLean(new Vector2(x, y), new Vector2(width, height)));
+    }
 }

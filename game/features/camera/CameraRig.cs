@@ -71,7 +71,7 @@ public partial class CameraRig : Node3D
         }
 
         var dt = (float)delta;
-        var aim = _aimingTarget?.AimDirection ?? Vector2.Zero;
+        var aim = AimFor(_aimingTarget);
         _lead = CameraRigMath.Follow(_lead, aim * Settings.AimLead, Settings.AimLeadHalfLife, dt);
         var wanted = Target.GetGlobalTransformInterpolated().Origin + new Vector3(_lead.X, 0f, _lead.Y);
         _focus = CameraRigMath.Follow(_focus, wanted, Settings.FollowHalfLife, dt);
@@ -79,6 +79,23 @@ public partial class CameraRig : Node3D
         var shake = _shake.Update(dt, Settings.ShakeDecayPerSecond, Settings.ShakeMaxOffset, Settings.ShakeFrequency);
         var basis = _camera!.GlobalBasis;
         _camera.GlobalPosition = _focus + _offset + (basis.X * shake.X) + (basis.Y * shake.Y);
+    }
+
+    // With a cursor, lean toward where it is on screen, not the target's facing (see ICameraTarget).
+    private Vector2 AimFor(ICameraTarget? target)
+    {
+        if (target is null)
+        {
+            return Vector2.Zero;
+        }
+
+        if (!target.AimsWithCursor)
+        {
+            return target.AimDirection;
+        }
+
+        var viewport = GetViewport();
+        return CameraRigMath.CursorLean(viewport.GetMousePosition(), viewport.GetVisibleRect().Size);
     }
 
     /// <summary>Adds screen-shake trauma (0 to 1; the total is capped at 1).</summary>

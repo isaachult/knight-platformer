@@ -83,4 +83,21 @@ public class ScreenShakeTests
             Assert.Equal(a.Update(Dt, Decay, MaxOffset, Frequency), b.Update(Dt, Decay, MaxOffset, Frequency));
         }
     }
+
+    [Fact]
+    public void A_new_shake_after_one_has_ended_starts_the_same_way()
+    {
+        var used = new ScreenShake();
+        used.Add(1f);
+        for (var i = 0; i < 200; i++)
+        {
+            _ = used.Update(Dt, Decay, MaxOffset, Frequency);
+        }
+
+        var fresh = new ScreenShake();
+        used.Add(0.5f);
+        fresh.Add(0.5f);
+
+        Assert.Equal(fresh.Update(Dt, Decay, MaxOffset, Frequency), used.Update(Dt, Decay, MaxOffset, Frequency));
+    }
 }

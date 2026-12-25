@@ -45,6 +45,23 @@ public static class CameraRigMath
     public static Vector2 Follow(Vector2 current, Vector2 target, float halfLifeSeconds, float deltaSeconds) =>
         current.Lerp(target, SmoothingFactor(halfLifeSeconds, deltaSeconds));
 
+    /// <summary>
+    /// The lean direction for a mouse cursor, on the ground plane as (x, z): the cursor's offset from the
+    /// screen centre, divided by half the screen height (so the top and bottom edges are 1) and capped at
+    /// length 1. Screen right is +x and screen down is +z, since the camera looks toward -Z. Zero for an
+    /// empty viewport or a non-finite position.
+    /// </summary>
+    public static Vector2 CursorLean(Vector2 cursor, Vector2 viewportSize)
+    {
+        if (!(viewportSize.X > 0f && viewportSize.Y > 0f) || !float.IsFinite(cursor.X) || !float.IsFinite(cursor.Y))
+        {
+            return Vector2.Zero;
+        }
+
+        var lean = (cursor - (viewportSize / 2f)) / (viewportSize.Y / 2f);
+        return lean.LengthSquared() > 1f ? lean.Normalized() : lean;
+    }
+
     /// <summary>Adds one message to <paramref name="problems"/> for every follow or shake value that is unusable.</summary>
     public static void ValidateMotion(
         float followHalfLife,

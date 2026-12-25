@@ -43,6 +43,8 @@ public sealed class ScreenShake
 
         if (Trauma <= 0f)
         {
+            // Restart the wobble's clock when the shake ends, so it never grows large enough to lose precision.
+            _time = 0f;
             return Vector2.Zero;
         }
 
