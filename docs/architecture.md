@@ -598,7 +598,6 @@ knight-platformer/
     │   ├── rooms/               # RoomScene, room template scenes
     │   ├── map_screen/
     │   ├── hub/
-    │   ├── hud/
     │   └── menus/
     ├── assets/                  # shared art, audio, fonts
     └── localization/
