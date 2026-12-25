@@ -26,7 +26,7 @@ Every kind uses the same body scene (`game/features/enemies/enemy.tscn`), scaled
 | `Behaviour` | `Melee`, `Ranged` (keeps its distance and shoots; the projectile comes with #34) or `Pounce` (leaps during the attack's active phase). | `Melee` |
 | `KeepDistance` | Ranged only: closer than this it backs away, still facing the target. More than 0, less than `AttackRange`. | |
 | `LeapDistance` | Pounce only: how far the leap goes during the active phase (it moves at distance / active time). | |
-| `Tags` | Content tags, lowercase snake_case, such as `cat`. Rules ask for a tag from their own data (the lure's settings), never from code. | |
+| `Tags` | Content tags, lowercase snake_case, such as `cat`. Rules ask for a tag from their own data (the lure's tag is the player's `LureTag`), never from code. | |
 
 ## Behaviour
 `EnemyBrain` (`src/Game.Domain/Combat/Enemies/`) is a small state machine shared by every behaviour:
@@ -47,7 +47,7 @@ Once noticed, a target is chased until it dies. Per behaviour:
 - **Pounce:** the active phase is a leap along the locked facing at `LeapDistance / ActiveSeconds` (`LeapSpeed`), with
   the hitbox out; the body moves at exactly that speed and stops when the leap ends (recovery stands still).
 
-The lure feature (#36) decides which enemies are pulled (by tag and radius) and passes a `LurePull` to `Step`.
+The player's `Lure` (domain) decides which enemies are pulled (`Lure.TryPull`: shining, the player's `LureTag`, within `stat.lure_chase_radius` of the point); `EnemyBody` passes the pull to `Step` every frame.
 A new behaviour kind is a value in `EnemyBehaviourKind`, its rules in `EnemyBrain` (or a helper beside it) and tests.
 
 ## Rules
