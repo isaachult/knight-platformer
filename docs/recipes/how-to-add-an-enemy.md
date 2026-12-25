@@ -42,17 +42,21 @@ Every kind uses the same body scene (`game/features/enemies/enemy.tscn`), scaled
 | Distracted | Stands confused for the lure's distract time. | Idle (or Lured again). |
 
 Once noticed, a target is chased until it dies. Per behaviour:
-- **Ranged:** in Approach it backs away from a target nearer than `KeepDistance` and holds between that and
-  `AttackRange`, where it attacks. Its active phase shows no melee hitbox; the shot comes with projectiles (#34).
+- **Ranged:** in Approach it backs away from a target nearer than `KeepDistance` (unless a wall stops it, then it
+  attacks where it stands) and holds between that and `AttackRange`, where it attacks. Its active phase shows no melee hitbox; the shot comes with projectiles (#34).
 - **Pounce:** the active phase is a leap along the locked facing at `LeapDistance / ActiveSeconds` (`LeapSpeed`), with
-  the hitbox out; the body moves at exactly that speed and slows down normally afterwards.
+  the hitbox out; the body moves at exactly that speed and stops when the leap ends (recovery stands still).
 
 The lure feature (#36) decides which enemies are pulled (by tag and radius) and passes a `LurePull` to `Step`.
 A new behaviour kind is a value in `EnemyBehaviourKind`, its rules in `EnemyBrain` (or a helper beside it) and tests.
 
 ## Rules
-- Size, notice range and attack range must be greater than 0, and the attack range at most the reach; the attack follows the weapon attack rules;
+- Size, notice range and attack range must be greater than 0. The attack range is at most the reach (melee) or reach
+  plus `LeapDistance` (pounce); a ranged enemy may attack from any distance. The attack follows the weapon attack rules;
   base stats follow the player rules (each stat once, finite values, the stat file must exist).
+- `KeepDistance` is set only for ranged (more than 0, less than `AttackRange`) and `LeapDistance` only for pounce (more
+  than 0); the other must stay 0.
+- Tags are lowercase snake_case, each once.
 - Design numbers live only in the `.tres`.
 - Dead enemies lie down and stop blocking bodies. Drops come in POC 3.
 

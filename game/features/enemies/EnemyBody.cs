@@ -32,6 +32,8 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
     private bool _laidDown;
     private readonly Knockback _knockback = new();
     private Vector2 _ownVelocity;
+    private bool _blocked;
+    private bool _wasLeaping;
 
     /// <summary>The model: scaled by size, turned toward the facing.</summary>
     [Export]
@@ -113,12 +115,19 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         System.Numerics.Vector2? target = _target is not null && _targetCombatant is { IsDead: false }
             ? _target.GlobalPosition.ToNumerics()
             : null;
-        _brain.Step((float)delta, position, target);
+        _brain.Step((float)delta, position, target, null, _blocked);
 
         var stats = _combatant.Stats;
         // Walking works on the body's own velocity, kept apart from the knockback push. A pounce's leap moves at
         // exactly its speed; the walk takes over again from there (decelerating) when the leap ends.
         var leap = _brain.LeapSpeed;
+        if (leap <= 0f && _wasLeaping)
+        {
+            // The leap is over: recovery stands still, so the leap's speed doesn't carry into a slide.
+            _ownVelocity = Vector2.Zero;
+        }
+
+        _wasLeaping = leap > 0f;
         var velocity = leap > 0f
             ? _brain.Facing.ToPlane() * leap
             : PlayerMotion.Step(
@@ -131,6 +140,7 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         Velocity = (velocity + _knockback.Velocity).FromPlane();
         MoveAndSlide();
         _ownVelocity = velocity;
+        _blocked = IsOnWall();
         BlockAtWalls();
 
         var facing = _brain.Facing.ToPlane();

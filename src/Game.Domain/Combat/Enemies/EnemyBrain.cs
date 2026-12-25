@@ -54,6 +54,7 @@ public sealed class EnemyBrain
 
     private double _phaseRemaining;
     private float _distractSeconds;
+    private bool _blocked;
 
     /// <summary>Creates the behaviour for one enemy.</summary>
     /// <param name="enemy">The enemy kind.</param>
@@ -98,13 +99,26 @@ public sealed class EnemyBrain
     /// <param name="position">The enemy's position on the ground plane.</param>
     /// <param name="target">The target's position, or null when there is no live target.</param>
     /// <param name="lure">A lure pulling this enemy this frame, or null.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="deltaSeconds"/> is negative or not finite.</exception>
-    public void Step(float deltaSeconds, Vector2 position, Vector2? target, LurePull? lure = null)
+    /// <param name="blocked">
+    /// The body hit a wall last frame. A ranged enemy that can't back away any further then fights back from
+    /// inside its keep distance instead of pressing into the wall.
+    /// </param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="deltaSeconds"/> is negative or not finite, or the lure's point or distract time isn't finite.
+    /// </exception>
+    public void Step(float deltaSeconds, Vector2 position, Vector2? target, LurePull? lure = null, bool blocked = false)
     {
         if (!(float.IsFinite(deltaSeconds) && deltaSeconds >= 0f))
         {
             throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "Must be finite and not negative.");
         }
+
+        if (lure is { } checkedPull && !(float.IsFinite(checkedPull.Point.X) && float.IsFinite(checkedPull.Point.Y) && float.IsFinite(checkedPull.DistractSeconds)))
+        {
+            throw new ArgumentOutOfRangeException(nameof(lure), "The lure's point and distract time must be finite.");
+        }
+
+        _blocked = blocked;
 
         MoveDirection = Vector2.Zero;
         if (lure is { } pull && State is EnemyState.Idle or EnemyState.Approach or EnemyState.Lured or EnemyState.Distracted)
@@ -159,8 +173,9 @@ public sealed class EnemyBrain
             Facing = offset / distance;
         }
 
-        // A ranged enemy backs off from a target that comes too close, facing it, before it attacks again.
-        if (_enemy.Behaviour.Kind == EnemyBehaviourKind.Ranged && distance < _enemy.Behaviour.KeepDistance)
+        // A ranged enemy backs off from a target that comes too close, facing it, before it attacks again;
+        // against a wall it fights back where it stands.
+        if (_enemy.Behaviour.Kind == EnemyBehaviourKind.Ranged && distance < _enemy.Behaviour.KeepDistance && !_blocked)
         {
             MoveDirection = -Facing;
             return;

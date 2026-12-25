@@ -176,6 +176,7 @@ public class AllocationTests
             ranged.Step(1f / 60f, position, new System.Numerics.Vector2(frame % 2 == 0 ? 2f : 6f, 0), lure);
             pouncer.Step(1f / 60f, position, new System.Numerics.Vector2(0, 3.5f), lure);
             _ = pouncer.LeapSpeed;
+            _ = Combat.Enemies.EnemyTestData.PouncerDefinition.HasTag("cat");
         };
 
         Assert.Equal(0, Allocations.Measure(step, Warmup));

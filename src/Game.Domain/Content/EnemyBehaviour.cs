@@ -26,6 +26,17 @@ public sealed record EnemyBehaviour(EnemyBehaviourKind Kind, float KeepDistance 
 
     internal void Validate(float attackRange, AttackDefinition? attack, List<string> problems)
     {
+        // A number another kind uses is most likely a copy-paste slip.
+        if (Kind != EnemyBehaviourKind.Ranged && KeepDistance != 0f)
+        {
+            problems.Add(Invariant($"Only a ranged enemy has a keep distance, but it is {KeepDistance}; set it to 0."));
+        }
+
+        if (Kind != EnemyBehaviourKind.Pounce && LeapDistance != 0f)
+        {
+            problems.Add(Invariant($"Only a pouncing enemy has a leap distance, but it is {LeapDistance}; set it to 0."));
+        }
+
         switch (Kind)
         {
             case EnemyBehaviourKind.Melee:

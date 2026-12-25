@@ -171,4 +171,26 @@ public class EnemyBehaviourTests
         Assert.False(Enemy().HasTag("cat"));
         Assert.Empty(Enemy().Tags);
     }
+
+    [Fact]
+    public void A_ranged_enemy_against_a_wall_attacks_from_inside_its_keep_distance()
+    {
+        var brain = Brain(Ranged());
+
+        brain.Step(Frame, Origin, new Vector2(KeepDistance - 1, 0), null, blocked: true);
+
+        Assert.Equal(EnemyState.Windup, brain.State);
+    }
+
+    [Theory]
+    [InlineData(float.NaN, 0f, 0.5f)]
+    [InlineData(float.PositiveInfinity, 0f, 0.5f)]
+    [InlineData(0f, 0f, float.NaN)]
+    [InlineData(0f, 0f, float.PositiveInfinity)]
+    public void A_lure_pull_with_numbers_that_are_not_finite_is_refused(float x, float y, float distract)
+    {
+        var brain = Brain(Enemy());
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => brain.Step(Frame, Origin, null, new LurePull(new Vector2(x, y), distract)));
+    }
 }

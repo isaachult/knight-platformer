@@ -23,6 +23,7 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
     {
         Id = id;
         Behaviour = behaviour;
+        _tags = tags;
         Tags = Array.AsReadOnly(tags);
         BaseStats = Array.AsReadOnly(baseStats);
         BaseStatValues = baseStats.ToDictionary(s => s.Stat, s => s.Value).AsReadOnly();
@@ -68,12 +69,15 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
     /// </summary>
     public IReadOnlyList<string> Tags { get; }
 
+    private readonly string[] _tags;
+
     /// <summary>Whether it carries <paramref name="tag"/> (ordinal comparison).</summary>
     public bool HasTag(string tag)
     {
-        foreach (var own in Tags)
+        // A for loop over the array: called per frame by the lure, so no enumerator allocation.
+        for (var i = 0; i < _tags.Length; i++)
         {
-            if (string.Equals(own, tag, StringComparison.Ordinal))
+            if (string.Equals(_tags[i], tag, StringComparison.Ordinal))
             {
                 return true;
             }

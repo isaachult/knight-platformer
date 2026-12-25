@@ -56,6 +56,8 @@ public class EnemyDefinitionTests
         { new EnemyBehaviour(EnemyBehaviourKind.Pounce), 2f, "leap distance" },
         { new EnemyBehaviour(EnemyBehaviourKind.Pounce, LeapDistance: 1f), 9f, "reach plus the leap" },
         { new EnemyBehaviour((EnemyBehaviourKind)9), 1f, "Unknown enemy behaviour" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Melee, LeapDistance: 3f), 1f, "Only a pouncing enemy" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Pounce, KeepDistance: 1f, LeapDistance: 1f), 1f, "Only a ranged enemy" },
     };
 
     [Theory]
