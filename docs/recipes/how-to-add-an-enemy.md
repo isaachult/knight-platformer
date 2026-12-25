@@ -23,7 +23,8 @@ Every kind uses the same body scene (`game/features/enemies/enemy.tscn`), scaled
 | `Attack` | An `AttackResource`, the same as a weapon's (see `how-to-add-a-weapon.md`). Reach is from the body's centre, so a big enemy needs more. The wind-up is the telegraph: make it readable. | 20 damage, 0.6 s wind-up, 2.4 m reach |
 | `NoticeRange` | How close the target must come before the enemy notices it (metres, centre to centre). | 9 |
 | `AttackRange` | How close it gets before it starts the attack; at most `Attack.Reach` (melee) or reach plus `LeapDistance` (pounce); any distance for ranged. Bodies collide, so a big enemy can't get closer than its radius plus the target's: keep the range above that. | 2 |
-| `Behaviour` | `Melee`, `Ranged` (keeps its distance and shoots; the projectile comes with #34) or `Pounce` (leaps during the attack's active phase). | `Melee` |
+| `Behaviour` | `Melee`, `Ranged` (keeps its distance and shoots its `Projectile`) or `Pounce` (leaps during the attack's active phase). | `Melee` |
+| `Projectile` | Ranged only: the projectile it shoots (`projectile.<name>`, see `how-to-add-a-projectile.md`). | `projectile.hairball` |
 | `KeepDistance` | Ranged only: closer than this it backs away, still facing the target. More than 0, less than `AttackRange`. | |
 | `LeapDistance` | Pounce only: how far the leap goes during the active phase (it moves at distance / active time). | |
 | `Tags` | Content tags, lowercase snake_case, such as `cat`. Rules ask for a tag from their own data (the lure's settings), never from code. | |
@@ -43,7 +44,11 @@ Every kind uses the same body scene (`game/features/enemies/enemy.tscn`), scaled
 
 Once noticed, a target is chased until it dies. Per behaviour:
 - **Ranged:** in Approach it backs away from a target nearer than `KeepDistance` (unless a wall stops it, then it
-  attacks where it stands) and holds between that and `AttackRange`, where it attacks. Its active phase shows no melee hitbox; the shot comes with projectiles (#34).
+  attacks where it stands) and holds between that and `AttackRange`, where it attacks. When the attack goes active it
+  shoots its `Projectile` along the facing locked at the wind-up (`EnemyBrain.ShotNumber`; `EnemyBody` runs a
+  `SpawnEffect`). No melee hitbox: the attack's damage is unused, and its `Reach`/`Width` size the telegraph, so set
+  them to the shot's lane (reach = attack range, a narrow width). "Blocked" (it can't back off) means its body moved
+  much less than it tried to.
 - **Pounce:** the active phase is a leap along the locked facing at `LeapDistance / ActiveSeconds` (`LeapSpeed`), with
   the hitbox out; the body moves at exactly that speed and stops when the leap ends (recovery stands still).
 

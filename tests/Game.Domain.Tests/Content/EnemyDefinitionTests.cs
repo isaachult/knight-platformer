@@ -51,8 +51,11 @@ public class EnemyDefinitionTests
 
     public static TheoryData<EnemyBehaviour, float, string> InvalidBehaviours => new()
     {
-        { new EnemyBehaviour(EnemyBehaviourKind.Ranged), 6f, "keep distance" },
-        { new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: 6f), 6f, "keep distance" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Ranged, Projectile: Shot), 6f, "keep distance" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: 6f, Projectile: Shot), 6f, "keep distance" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: 3f), 6f, "needs a projectile" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: 3f, Projectile: ContentKey.Parse("enemy.other")), 6f, "needs a projectile" },
+        { new EnemyBehaviour(EnemyBehaviourKind.Melee, Projectile: Shot), 1f, "Only a ranged enemy has a projectile" },
         { new EnemyBehaviour(EnemyBehaviourKind.Pounce), 2f, "leap distance" },
         { new EnemyBehaviour(EnemyBehaviourKind.Pounce, LeapDistance: 1f), 9f, "reach plus the leap" },
         { new EnemyBehaviour((EnemyBehaviourKind)9), 1f, "Unknown enemy behaviour" },
@@ -72,7 +75,7 @@ public class EnemyDefinitionTests
     [Fact]
     public void A_ranged_enemy_may_attack_from_beyond_its_reach_and_a_pounce_from_reach_plus_leap()
     {
-        Assert.True(EnemyDefinition.TryCreate("enemy.a", [], 1f, Step() with { Reach = 1f }, 10f, 8f, out var ranged, out var p1, new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: 3f)), string.Join(" ", p1));
+        Assert.True(EnemyDefinition.TryCreate("enemy.a", [], 1f, Step() with { Reach = 1f }, 10f, 8f, out var ranged, out var p1, new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: 3f, Projectile: Shot)), string.Join(" ", p1));
         Assert.True(EnemyDefinition.TryCreate("enemy.b", [], 1f, Step() with { Reach = 1f }, 10f, 4f, out var pounce, out var p2, new EnemyBehaviour(EnemyBehaviourKind.Pounce, LeapDistance: 3f)), string.Join(" ", p2));
 
         Assert.Equal(EnemyBehaviourKind.Ranged, ranged.Behaviour.Kind);
@@ -110,5 +113,18 @@ public class EnemyDefinitionTests
 
         Assert.True(EnemyDefinition.TryCreate("enemy.sample", [], 1f, Step(), 8f, 1f, out var enemy, out _, tags: ["fluffy", "cat"]));
         Assert.Equal(["cat", "fluffy"], enemy.Tags);
+    }
+
+    private static readonly ContentKey Shot = ContentKey.Parse("projectile.shot");
+
+    [Fact]
+    public void A_ranged_enemy_references_its_projectile()
+    {
+        Assert.True(EnemyDefinition.TryCreate("enemy.a", [("stat.max_health", 5f)], 1f, Step(), 10f, 6f, out var enemy, out _, new EnemyBehaviour(EnemyBehaviourKind.Ranged, KeepDistance: 3f, Projectile: Shot)));
+        var references = new List<ContentKey>();
+
+        enemy.CollectReferences(references);
+
+        Assert.Equal([ContentKey.Parse("stat.max_health"), Shot], references);
     }
 }

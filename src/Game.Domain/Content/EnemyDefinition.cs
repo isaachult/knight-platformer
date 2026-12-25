@@ -142,6 +142,11 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
         {
             references.Add(value.Stat.Key);
         }
+
+        if (Behaviour.Projectile.IsValid)
+        {
+            references.Add(Behaviour.Projectile);
+        }
     }
 
     private static string[] ParseTags(IReadOnlyList<string?>? tags, List<string> problems)

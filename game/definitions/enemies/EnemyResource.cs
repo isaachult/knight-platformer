@@ -51,6 +51,10 @@ public partial class EnemyResource : Resource, IContentResource
     [Export(PropertyHint.Range, "0,20,0.1,suffix:m")]
     public float LeapDistance { get; set; }
 
+    /// <summary>Ranged only: the projectile it shoots (<c>projectile.&lt;name&gt;</c>).</summary>
+    [Export]
+    public string Projectile { get; set; } = string.Empty;
+
     /// <summary>Content tags (lowercase snake_case), such as <c>cat</c>: what lures and other rules look for.</summary>
     [Export]
     public Godot.Collections.Array<string> Tags { get; set; } = [];
@@ -79,8 +83,16 @@ public partial class EnemyResource : Resource, IContentResource
             AttackRange,
             out var enemy,
             out problems,
-            new EnemyBehaviour(Behaviour, KeepDistance, LeapDistance),
+            new EnemyBehaviour(Behaviour, KeepDistance, LeapDistance, ContentKey.TryParse(Projectile, out var projectile) ? projectile : default),
             tags);
+        // A projectile ID that doesn't parse would read as "none"; say what was written instead.
+        if (!string.IsNullOrEmpty(Projectile) && !ContentKey.TryParse(Projectile, out _))
+        {
+            problems = [.. problems, $"The projectile '{Projectile}' isn't a valid ID (projectile.<name>, lowercase snake_case)."];
+            definition = null;
+            return false;
+        }
+
         definition = enemy;
         return ok;
     }

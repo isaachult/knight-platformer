@@ -2,6 +2,7 @@ using System;
 using Game.Adapters;
 using Game.Domain.Combat;
 using Game.Domain.Combat.Contracts;
+using Game.Domain.Combat.Effects;
 using Game.Domain.Combat.Enemies;
 using Game.Domain.Content;
 using Game.Domain.Shared.Stats;
@@ -21,6 +22,9 @@ namespace Game.Features.Enemies;
 public partial class EnemyBody : CharacterBody3D, IAimTarget
 {
     private const float DownPitch = Mathf.Pi / 2f;
+
+    // "Blocked": moving at less than this share of the speed it tried to walk at (a detection threshold, not tuning).
+    private const float BlockedSpeedShare = 0.25f;
     private static readonly NodePath HurtboxShapeName = "Shape";
 
     private Combatant? _combatant;
@@ -29,6 +33,9 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
     private EnemyBrain? _brain;
     private EnemyDefinition? _enemy;
     private int _configuredSwing;
+    private int _firedShot;
+    private Encounter? _encounter;
+    private EffectList? _shot;
     private bool _laidDown;
     private readonly Knockback _knockback = new();
     private Vector2 _ownVelocity;
@@ -78,6 +85,14 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         _enemy = enemy;
         var id = combatant.Id;
         _brain = new EnemyBrain(enemy, cost => encounter.TrySpendStamina(id, cost));
+        _encounter = encounter;
+        _shot = null;
+        if (enemy.Behaviour.Kind == EnemyBehaviourKind.Ranged
+            && !EffectList.TryCreate([new SpawnEffect(enemy.Behaviour.Projectile)], enemy.Key.ToString(), out _shot, out _))
+        {
+            GD.PushError("EnemyBody: the ranged enemy's projectile isn't a valid ID.");
+        }
+
         Hurtbox.Combatant = id;
         Hurtbox.HitTaken += OnHitTaken;
         Attack.Arm(encounter, id, Team.Enemy);
@@ -140,7 +155,7 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         Velocity = (velocity + _knockback.Velocity).FromPlane();
         MoveAndSlide();
         _ownVelocity = velocity;
-        _blocked = IsOnWall();
+        _blocked = IsBlocked(velocity);
         BlockAtWalls();
 
         var facing = _brain.Facing.ToPlane();
@@ -150,9 +165,23 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
             Attack.BeginSwing(_enemy.Attack, facing);
         }
 
-        // A ranged enemy's shot is a projectile (#34), not the melee hitbox: it only shows the telegraph.
+        // A ranged enemy's shot is a projectile (below), not the melee hitbox: it only shows the telegraph, which content
+        // sizes as the shot's lane (reach = range, a narrow width).
         var melee = _enemy.Behaviour.Kind != EnemyBehaviourKind.Ranged;
         Attack.ShowPhase(_brain.IsTelegraphing, melee && _brain.IsHitboxActive);
+
+        // A ranged attack going active shoots its projectile along the facing locked at the wind-up (an effect, so
+        // the room's projectile spawner builds it at the end of the frame).
+        if (_brain.ShotNumber != _firedShot)
+        {
+            _firedShot = _brain.ShotNumber;
+            if (_shot is not null && _encounter is not null)
+            {
+                _encounter.ApplyEffects(
+                    _shot,
+                    new EffectContext(_combatant.Id, Team.Enemy, _enemy.Key, default, GlobalPosition.ToNumerics(), _brain.Facing));
+            }
+        }
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(facing), 0f);
     }
 
@@ -178,6 +207,21 @@ public partial class EnemyBody : CharacterBody3D, IAimTarget
         }
 
         Velocity = (_ownVelocity + _knockback.Velocity).FromPlane();
+    }
+
+    // Blocked: it tried to walk but moved less than a quarter of that speed. Floating bodies count the floor as a wall,
+    // so IsOnWall() can't tell; the real velocity can. No minimum speed: pressed into a wall, BlockAtWalls zeroes the
+    // walk each frame, so the attempt never gets past the first frame's acceleration.
+    private bool IsBlocked(Vector2 intended)
+    {
+        var speed = intended.Length();
+        if (speed < 1e-3f)
+        {
+            return false;
+        }
+
+        var moved = GetRealVelocity().ToPlane().Dot(intended / speed);
+        return moved < BlockedSpeedShare * speed;
     }
 
     private void ApplySize(float size)
