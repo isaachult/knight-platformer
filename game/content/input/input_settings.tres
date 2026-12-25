@@ -5,3 +5,7 @@
 [resource]
 script = ExtResource("1_inp")
 MouseMotionThreshold = 4.0
+AimAssistEnabled = true
+AimAssistConeDegrees = 12.0
+AimAssistRange = 8.0
+AimAssistStrength = 0.5

@@ -81,10 +81,11 @@ public partial class GameRoot : Node
         var inputSettings = ResourceLoader.Load(InputSettingsPath) as InputSettingsResource;
         var inputSettingsValid = inputSettings is not null
             && float.IsFinite(inputSettings.MouseMotionThreshold)
-            && inputSettings.MouseMotionThreshold >= 0f;
+            && inputSettings.MouseMotionThreshold >= 0f
+            && inputSettings.AimAssist.IsValid;
         if (!inputSettingsValid)
         {
-            var text = string.Create(CultureInfo.InvariantCulture, $"{InputSettingsPath} must load and have a finite, non-negative mouse motion threshold.");
+            var text = string.Create(CultureInfo.InvariantCulture, $"{InputSettingsPath} must load, with a finite, non-negative mouse motion threshold and aim assist values in range (cone 0-180°, range 0 or more, strength 0-1).");
             log.Error(text);
             errorLines.Add(text);
         }
@@ -113,7 +114,7 @@ public partial class GameRoot : Node
         _bus = new EventBus(new EventBusOptions { IsDebug = isDebug, MaxEventsPerDrain = result.Content.Config.MaxEventsPerDrain }, log);
         // Created here so Services can hold it; it joins the tree in _Ready.
         _router = new SceneRouter();
-        Services = new Services(result.Content.Config, result.Content.Registry, log, _bus, devices, _router, isDebug);
+        Services = new Services(result.Content.Config, result.Content.Registry, log, _bus, devices, inputSettings!.AimAssist, _router, isDebug);
     }
 
     public override void _Ready()

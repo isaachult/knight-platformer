@@ -104,6 +104,9 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,
   counted in real time, restored on exit), shakes the camera and shows pooled damage numbers. All numbers are in
   `game/content/combat/hit_feedback.tres` (`HitFeedbackSettingsResource`).
+- Aim assist (controller only): `PlayerBody` bends the stick's aim toward the `IAimTarget` (enemies) closest in angle
+  inside a cone and range (`AimAssist`, `features/input/`). Tuning and the on/off switch are in
+  `game/content/input/input_settings.tres`, validated at startup and passed on as `Services.AimAssist`.
 - HUD: `GameHud` (`features/hud/hud.tscn`, a `CanvasLayer` of `Control` nodes, top left) shows the tracked
   combatant's health (bar and numbers) and stamina (bar), and `ui.hud.defeated` when it is dead; captions are
   translation keys. The dev overlay sits top right. When the player dies (`PlayerDied` on the bus), the sandbox

@@ -29,6 +29,7 @@
     <Compile Include="../../game/features/camera/CameraRigMath.cs" Link="Linked/CameraRigMath.cs" />
     <Compile Include="../../game/features/camera/ScreenShake.cs" Link="Linked/ScreenShake.cs" />
     <Compile Include="../../game/features/input/AimMath.cs" Link="Linked/AimMath.cs" />
+    <Compile Include="../../game/features/input/AimAssist.cs" Link="Linked/AimAssist.cs" />
     <Compile Include="../../game/features/input/InputDevice.cs" Link="Linked/InputDevice.cs" />
     <Compile Include="../../game/features/input/InputDeviceTracker.cs" Link="Linked/InputDeviceTracker.cs" />
     <Compile Include="../../game/features/dev/DevStatsText.cs" Link="Linked/DevStatsText.cs" />

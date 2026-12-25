@@ -6,6 +6,7 @@ using Game.Domain.Combat.Enemies;
 using Game.Domain.Content;
 using Game.Domain.Shared.Stats;
 using Game.Features.Combat;
+using Game.Features.Input;
 using Game.Features.Player;
 using Godot;
 
@@ -17,7 +18,7 @@ namespace Game.Features.Enemies;
 /// Sized by <see cref="EnemyDefinition.Size"/>. A dead enemy lies down and stops colliding with bodies.
 /// Does nothing until <see cref="Spawn"/> is called.
 /// </summary>
-public partial class EnemyBody : CharacterBody3D
+public partial class EnemyBody : CharacterBody3D, IAimTarget
 {
     private const float DownPitch = Mathf.Pi / 2f;
     private static readonly NodePath HurtboxShapeName = "Shape";
@@ -50,6 +51,12 @@ public partial class EnemyBody : CharacterBody3D
 
     /// <summary>How fast knockback fades; set from the hit feedback settings.</summary>
     public float KnockbackHalfLife { get; set; }
+
+    /// <inheritdoc />
+    public Vector3 AimPoint => GlobalPosition;
+
+    /// <inheritdoc />
+    public bool CanBeAimedAt => _combatant is { IsDead: false } && IsInsideTree();
 
     /// <summary>The combatant, once spawned.</summary>
     public Combatant? Combatant => _combatant;
