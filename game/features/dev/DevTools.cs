@@ -18,11 +18,16 @@ namespace Game.Features.Dev;
 /// </remarks>
 public partial class DevTools : CanvasLayer
 {
+    // Above every game layer, so the overlay is never hidden.
+    private const int OverlayLayer = 100;
+    private const string UnboundKeyText = "unbound";
+    private static readonly Vector2 OverlayMargin = new(8, 8);
+
     private DevStatsText? _stats;
     private Label? _label;
 
-    /// <summary>The game's services; set before the node enters the tree.</summary>
-    public Services Services { get; set; } = null!;
+    /// <summary>The game's services; set before the node enters the tree. Without them the node frees itself.</summary>
+    public Services? Services { get; set; }
 
     public override void _Ready()
     {
@@ -33,16 +38,16 @@ public partial class DevTools : CanvasLayer
         }
 
         var restartEvents = InputMap.ActionGetEvents(InputActionNames.DevRestart);
-        _stats = new DevStatsText(restartEvents.Count > 0 ? restartEvents[0].AsText() : "unbound");
+        _stats = new DevStatsText(restartEvents.Count > 0 ? restartEvents[0].AsText() : UnboundKeyText);
 
         // Dev tools keep working while the game is paused.
         ProcessMode = ProcessModeEnum.Always;
-        Layer = 100;
+        Layer = OverlayLayer;
         _label = new Label
         {
             Name = "DevOverlay",
             AutoTranslateMode = AutoTranslateModeEnum.Disabled,
-            Position = new Vector2(8, 8),
+            Position = OverlayMargin,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         AddChild(_label);
@@ -58,7 +63,7 @@ public partial class DevTools : CanvasLayer
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_label is null || !@event.IsActionPressed(InputActionNames.DevRestart))
+        if (_label is null || Services is null || !@event.IsActionPressed(InputActionNames.DevRestart))
         {
             return;
         }

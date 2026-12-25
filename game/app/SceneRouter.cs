@@ -19,6 +19,7 @@ public partial class SceneRouter : Node, ISceneNavigator
     private Services? _services;
     private EventBus? _bus;
     private string? _currentPath;
+    private string? _pendingPath;
 
     /// <summary>Gives the router what it needs; call once before <see cref="GoTo"/>.</summary>
     public void Start(Services services, EventBus bus)
@@ -27,7 +28,10 @@ public partial class SceneRouter : Node, ISceneNavigator
         _bus = bus;
     }
 
-    /// <summary>Opens the scene at <paramref name="path"/> once the current frame's processing is done.</summary>
+    /// <summary>
+    /// Opens the scene at <paramref name="path"/> once the current frame's processing is done. Several calls
+    /// in one frame (a double-tapped restart) open only the last path, once.
+    /// </summary>
     public void GoTo(string path)
     {
         if (_services is null)
@@ -35,7 +39,12 @@ public partial class SceneRouter : Node, ISceneNavigator
             throw new InvalidOperationException("SceneRouter.Start must be called before GoTo.");
         }
 
-        Callable.From(() => Switch(path)).CallDeferred();
+        var alreadyQueued = _pendingPath is not null;
+        _pendingPath = path;
+        if (!alreadyQueued)
+        {
+            Callable.From(SwitchToPending).CallDeferred();
+        }
     }
 
     /// <summary>
@@ -103,6 +112,16 @@ public partial class SceneRouter : Node, ISceneNavigator
 
         tree.Root.AddChild(next);
         tree.CurrentScene = next;
+    }
+
+    private void SwitchToPending()
+    {
+        var path = _pendingPath;
+        _pendingPath = null;
+        if (path is not null)
+        {
+            Switch(path);
+        }
     }
 
     private void Switch(string path)

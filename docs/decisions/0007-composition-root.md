@@ -18,9 +18,12 @@ globals, dependencies that are visible, and nodes that are easy to test.
 - **Scene roots receive `Services` through `Bind(Services)`**: `RoomScene`, `MapScreen`, `HubScene`,
   `HudRoot`, menus. `GameRoot`'s `SceneRouter` calls it when it switches scenes; tests call it with fakes.
   Reading `GameRoot.Services` directly is only a fallback for a scene root started on its own in the editor.
-- **Scene switching:** `SceneRouter` instantiates the `PackedScene`, calls `Bind(services)`, then
-  `AddChild`, then frees the old scene. Never `ChangeSceneToFile` or `ChangeSceneToPacked` (they would
-  add the scene before it is bound).
+- **Scene switching:** `SceneRouter` instantiates the `PackedScene`, calls `Bind(services)`, removes and
+  frees the old scene, then `AddChild`s the new one and makes it the current scene. Never `ChangeSceneToFile`
+  or `ChangeSceneToPacked` (they would add the scene before it is bound).
+  *(Amended in #142: the old scene used to be freed after `AddChild`. Removing it first runs its `_ExitTree`
+  before the new scene's `_EnterTree` and keeps a reloaded root's name; `CurrentScene` is null while the new
+  scene enters. Several `GoTo` calls in one frame open only the last one.)*
 - **Binding order:** binding cascades; each bound node binds its children in its own `_EnterTree`.
   - A scene root binds its children in its own `_EnterTree`, top-down, before the children's `_EnterTree` runs.
   - For children instanced at runtime, call `Bind(...)` before `AddChild`.

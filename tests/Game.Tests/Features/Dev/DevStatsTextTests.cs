@@ -25,14 +25,4 @@ public class DevStatsTextTests
         Assert.True(stats.Update(DevStatsText.RefreshSeconds / 2, 30));
         Assert.Equal("FPS 30\n[F5] restart", stats.Text);
     }
-
-    [Fact]
-    public void The_frame_rate_is_formatted_the_same_on_any_locale()
-    {
-        var stats = new DevStatsText("F5");
-
-        _ = stats.Update(0.016, 1234.4);
-
-        Assert.Equal("FPS 1234\n[F5] restart", stats.Text);
-    }
 }

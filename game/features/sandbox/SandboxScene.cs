@@ -25,7 +25,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
 
     public override void _Ready()
     {
-        if (_services is not null)
+        if (_services is { IsDebug: true })
         {
             AddChild(new DevTools { Name = nameof(DevTools), Services = _services });
         }
