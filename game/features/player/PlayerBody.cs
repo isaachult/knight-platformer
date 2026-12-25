@@ -122,16 +122,14 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         // keep only what the body actually moved, so backing off a wall responds at once.
         Velocity = GetRealVelocity().ToPlane().FromPlane();
 
-        // An attack keeps facing where it started; otherwise follow the aim.
-        if (!attacking)
-        {
-            Facing = ResolveFacing(input);
-        }
-
+        // Each swing takes the aim when it starts and keeps it; otherwise the body follows the aim.
+        var aim = ResolveFacing(input);
         if (!dodging)
         {
-            Weapon?.Step((float)delta, Facing);
+            Weapon?.Step((float)delta, aim);
         }
+
+        Facing = Weapon is { Sequence.IsAttacking: true } ? Weapon.SwingFacing : aim;
 
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(Facing), 0f);
     }

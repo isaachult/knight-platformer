@@ -26,17 +26,17 @@ Each attack (`AttackResource`):
 
 | Field | Meaning |
 |---|---|
-| `Damage`, `Knockback` | Per hit. Each swing hits a target at most once. |
-| `StaminaCost` | Spent when the attack starts; without enough stamina it doesn't start. |
+| `Damage`, `Knockback` | Per hit. Each swing hits a target once while it stays in the box. |
+| `StaminaCost` | Spent when the attack starts; without enough stamina it doesn't start (a buffered press is dropped). |
 | `WindupSeconds` | Press until the hitbox comes out: the readable part. |
-| `ActiveSeconds` | The hitbox is out (more than 0). |
+| `ActiveSeconds` | The hitbox is out (more than 0; it is always out for at least one physics frame). |
 | `RecoverySeconds` | After the hitbox. A dodge can cancel the attack only now. |
 | `Reach`, `Width` | The hitbox on the ground: a box `Width` wide reaching `Reach` metres in front (more than 0). |
 
 ## Rules
 - At least one combo step and a heavy attack; no empty step slots. Times, damage, knockback and cost are 0
   or more; active time, reach and width more than 0. Problems name the step ("Combo step 2: ...").
-- Attacks commit: the facing is locked from press to end of recovery, and only a dodge during recovery
+- Attacks commit: each attack takes the aim when it starts and keeps it to the end of its recovery, and only a dodge during recovery
   cancels (it also starts the combo over and drops a buffered press).
 - Design numbers live only in the `.tres`; tests check rules, not the numbers.
 

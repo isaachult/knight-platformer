@@ -38,15 +38,15 @@ public class AttackSequenceTests
         var attack = Sequence();
         attack.Press(AttackKind.Light);
 
-        attack.Tick(0.125f);
+        Run(attack, 0.125f);
         Assert.Equal(AttackPhase.Active, attack.Phase);
         Assert.True(attack.IsHitboxActive);
 
-        attack.Tick(0.125f);
+        Run(attack, 0.125f);
         Assert.Equal(AttackPhase.Recovery, attack.Phase);
         Assert.True(attack.CanCancel);
 
-        attack.Tick(0.25f);
+        Run(attack, 0.25f);
         Assert.Equal(AttackPhase.Idle, attack.Phase);
         Assert.Null(attack.Current);
     }
@@ -56,10 +56,10 @@ public class AttackSequenceTests
     {
         var attack = Sequence();
         attack.Press(AttackKind.Light);
-        attack.Tick(0.0625f);
+        Run(attack, 0.0625f);
         attack.Press(AttackKind.Light);
 
-        attack.Tick(0.4375f);
+        Run(attack, 0.4375f);
 
         Assert.Equal(AttackPhase.Windup, attack.Phase);
         Assert.Equal(1, attack.CurrentStep);
@@ -71,13 +71,13 @@ public class AttackSequenceTests
     {
         var attack = Sequence();
         attack.Press(AttackKind.Light);
-        attack.Tick(0.5f);
-        attack.Tick(0.125f);
+        Run(attack, 0.5f);
+        Run(attack, 0.125f);
         attack.Press(AttackKind.Light);
         Assert.Equal(1, attack.CurrentStep);
 
-        attack.Tick(0.5f);
-        attack.Tick(0.375f);
+        Run(attack, 0.5f);
+        Run(attack, 0.375f);
         attack.Press(AttackKind.Light);
         Assert.Equal(0, attack.CurrentStep);
     }
@@ -88,11 +88,11 @@ public class AttackSequenceTests
         var attack = Sequence(steps: 2);
         attack.Press(AttackKind.Light);
         attack.Press(AttackKind.Light);
-        attack.Tick(0.5f);
+        Run(attack, 0.5f);
         Assert.Equal(1, attack.CurrentStep);
 
         attack.Press(AttackKind.Light);
-        attack.Tick(0.5f);
+        Run(attack, 0.5f);
 
         Assert.Equal(0, attack.CurrentStep);
         Assert.Equal(3, attack.SwingNumber);
@@ -104,13 +104,13 @@ public class AttackSequenceTests
         var attack = Sequence();
         attack.Press(AttackKind.Light);
         attack.Press(AttackKind.Heavy);
-        attack.Tick(0.5f);
+        Run(attack, 0.5f);
 
         Assert.Equal(-1, attack.CurrentStep);
         Assert.Same(attack.Weapon.Heavy, attack.Current);
         Assert.Equal(70f, _stamina);
 
-        attack.Tick(1.125f);
+        Run(attack, 1.125f);
         attack.Press(AttackKind.Light);
         Assert.Equal(0, attack.CurrentStep);
     }
@@ -136,7 +136,7 @@ public class AttackSequenceTests
         attack.Press(AttackKind.Heavy);
         attack.Press(AttackKind.Light);
 
-        attack.Tick(0.5f);
+        Run(attack, 0.5f);
 
         Assert.Equal(1, attack.CurrentStep);
     }
@@ -146,11 +146,11 @@ public class AttackSequenceTests
     {
         var attack = Sequence();
         attack.Press(AttackKind.Light);
-        attack.Tick(0.25f);
+        Run(attack, 0.25f);
         attack.Press(AttackKind.Light);
 
         attack.Cancel();
-        attack.Tick(1f);
+        Run(attack, 1f);
 
         Assert.Equal(AttackPhase.Idle, attack.Phase);
         attack.Press(AttackKind.Light);
@@ -162,10 +162,61 @@ public class AttackSequenceTests
     {
         var attack = Sequence();
         attack.Press(AttackKind.Light);
+        attack.Tick(0.125f);
 
-        attack.Tick(0.3125f);
+        attack.Tick(0.25f);
 
         Assert.Equal(AttackPhase.Recovery, attack.Phase);
+        attack.Tick(0.125f);
+        Assert.Equal(AttackPhase.Idle, attack.Phase);
+    }
+
+    [Fact]
+    public void With_no_combo_window_a_buffered_light_press_still_continues_the_combo()
+    {
+        var attack = Sequence(comboWindow: 0f);
+        attack.Press(AttackKind.Light);
+        attack.Press(AttackKind.Light);
+
+        Run(attack, 0.5f);
+
+        Assert.Equal(1, attack.CurrentStep);
+    }
+
+    [Fact]
+    public void An_active_phase_shorter_than_the_leftover_time_is_still_seen_for_one_tick()
+    {
+        var attack = Sequence();
+        attack.Press(AttackKind.Light);
+
+        attack.Tick(0.3f);
+        Assert.Equal(AttackPhase.Active, attack.Phase);
+
+        attack.Tick(0f);
+        Assert.Equal(AttackPhase.Recovery, attack.Phase);
+    }
+
+    [Fact]
+    public void A_buffered_press_without_the_stamina_is_dropped()
+    {
+        _stamina = 30;
+        var attack = Sequence();
+        attack.Press(AttackKind.Heavy);
+        attack.Press(AttackKind.Heavy);
+
+        Run(attack, 1.125f);
+
+        Assert.Equal(AttackPhase.Idle, attack.Phase);
+        Assert.Equal(1, attack.SwingNumber);
+    }
+
+    // Ticks in exact 1/64 s steps, the way frames arrive.
+    private static void Run(AttackSequence attack, float seconds)
+    {
+        for (var t = 0f; t < seconds; t += 1f / 64f)
+        {
+            attack.Tick(1f / 64f);
+        }
     }
 
     [Theory]
