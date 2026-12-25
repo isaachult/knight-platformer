@@ -154,7 +154,7 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var tag in tags)
         {
-            if (!IsSnakeCase(tag))
+            if (!ContentText.IsSnakeCase(tag))
             {
                 problems.Add(Invariant($"The tag '{tag}' must be lowercase snake_case."));
             }
@@ -168,24 +168,6 @@ public sealed record EnemyDefinition : IContentDefinition<EnemyDefinition>
         seen.CopyTo(result);
         Array.Sort(result, StringComparer.Ordinal);
         return result;
-    }
-
-    private static bool IsSnakeCase(string? text)
-    {
-        if (string.IsNullOrEmpty(text) || text[0] is < 'a' or > 'z' || text[^1] == '_')
-        {
-            return false;
-        }
-
-        foreach (var c in text)
-        {
-            if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '_'))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private static void RequirePositive(float value, string what, List<string> problems)

@@ -18,9 +18,10 @@ public sealed record PlayerDefinition : IContentDefinition<PlayerDefinition>
 {
     private readonly Dictionary<StatId, float> _baseStatValues;
 
-    private PlayerDefinition(ContentId<PlayerDefinition> id, StatValue[] baseStats)
+    private PlayerDefinition(ContentId<PlayerDefinition> id, StatValue[] baseStats, string lureTag)
     {
         Id = id;
+        LureTag = lureTag;
         BaseStats = Array.AsReadOnly(baseStats);
         _baseStatValues = baseStats.ToDictionary(s => s.Stat, s => s.Value);
         BaseStatValues = _baseStatValues.AsReadOnly();
@@ -41,6 +42,9 @@ public sealed record PlayerDefinition : IContentDefinition<PlayerDefinition>
     /// <summary>Base stat values in file order; each stat at most once.</summary>
     public IReadOnlyList<StatValue> BaseStats { get; }
 
+    /// <summary>The tag of the enemies the player's lure pulls (lowercase snake_case, such as <c>cat</c>).</summary>
+    public string LureTag { get; }
+
     /// <summary>The same values by stat, ready for a combatant's base values.</summary>
     public IReadOnlyDictionary<StatId, float> BaseStatValues { get; }
 
@@ -52,10 +56,12 @@ public sealed record PlayerDefinition : IContentDefinition<PlayerDefinition>
     /// <param name="id">The ID text (<c>player.&lt;name&gt;</c>).</param>
     /// <param name="baseStats">Each base stat's ID text, or null when the file's entry points at no stat, and its value.</param>
     /// <param name="definition">The definition, when valid.</param>
+    /// <param name="lureTag">The tag of the enemies the lure pulls.</param>
     /// <param name="problems">Every problem found, each a full sentence.</param>
     public static bool TryCreate(
         string? id,
         IReadOnlyList<(string? Stat, float Value)> baseStats,
+        string? lureTag,
         [NotNullWhen(true)] out PlayerDefinition? definition,
         out IReadOnlyList<string> problems)
     {
@@ -67,9 +73,13 @@ public sealed record PlayerDefinition : IContentDefinition<PlayerDefinition>
         }
 
         var values = BaseStatList.Parse(baseStats, found);
+        if (!ContentText.IsSnakeCase(lureTag))
+        {
+            found.Add(Invariant($"The lure tag '{lureTag}' must be an enemy tag (lowercase snake_case, such as cat)."));
+        }
 
         problems = found;
-        definition = found.Count == 0 ? new PlayerDefinition(playerId, values) : null;
+        definition = found.Count == 0 ? new PlayerDefinition(playerId, values, lureTag!) : null;
         return definition is not null;
     }
 
