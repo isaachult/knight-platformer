@@ -66,41 +66,10 @@ public sealed record PlayerDefinition : IContentDefinition<PlayerDefinition>
             found.Add(Invariant($"The ID '{id}' must be a player ID (player.<name>, lowercase snake_case)."));
         }
 
-        var values = new List<StatValue>();
-        var seen = new HashSet<StatId>();
-        for (var i = 0; i < baseStats.Count; i++)
-        {
-            var (statText, value) = baseStats[i];
-            var entry = i + 1;
-            if (statText is null)
-            {
-                found.Add(Invariant($"Base stat {entry} has no stat set."));
-                continue;
-            }
-
-            if (!StatId.TryParse(statText, out var stat))
-            {
-                found.Add(Invariant($"Base stat {entry}: '{statText}' is not a stat ID."));
-                continue;
-            }
-
-            if (!float.IsFinite(value))
-            {
-                found.Add(Invariant($"Base stat {entry} ({stat}): the value must be finite."));
-                continue;
-            }
-
-            if (!seen.Add(stat))
-            {
-                found.Add(Invariant($"Base stat {entry}: {stat} is set more than once."));
-                continue;
-            }
-
-            values.Add(new StatValue(stat, value));
-        }
+        var values = BaseStatList.Parse(baseStats, found);
 
         problems = found;
-        definition = found.Count == 0 ? new PlayerDefinition(playerId, [.. values]) : null;
+        definition = found.Count == 0 ? new PlayerDefinition(playerId, values) : null;
         return definition is not null;
     }
 
