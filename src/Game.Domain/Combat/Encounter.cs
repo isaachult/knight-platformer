@@ -15,8 +15,9 @@ namespace Game.Domain.Combat;
 /// <remarks>
 /// <list type="bullet">
 /// <item>Events recorded since the last tick (by hits, dodges, removals) are published together at the end of
-/// <see cref="Tick"/>. Removed combatants' events come first (in the order they were removed), then each
-/// present combatant's in the order they were added; within one combatant they keep the order they happened.
+/// <see cref="Tick"/>. Events no longer tied to a present combatant come first, in the order they were recorded:
+/// removed combatants' events (when they were removed) and spawn requests (when the effect ran). Then each
+/// present combatant's, in the order they were added; within one combatant they keep the order they happened.
 /// Same-frame feedback uses <see cref="HitResult"/>.</item>
 /// <item>Before the room ends the run, clears the room or is freed, it calls <see cref="DequeueEvents"/> and
 /// the use case publishes them (decision 0006).</item>
@@ -150,8 +151,9 @@ public sealed class Encounter : IRecordsEvents
     /// Runs a list of effects in order (decision 0005). Damage goes through <see cref="ResolveHit"/>, so teams,
     /// invulnerability and death apply; heals, stamina and timed modifiers go to the target or the source
     /// (<see cref="EffectDefinition.Subject"/>), and are skipped when that combatant isn't in the encounter;
-    /// spawns record <see cref="SpawnRequested"/>, published at the next <see cref="Tick"/> before the
-    /// combatants' events. Allocates nothing for effects that change nothing.
+    /// spawns record <see cref="SpawnRequested"/>, published at the next <see cref="Tick"/> before present
+    /// combatants' events. Allocates nothing for effects that change nothing. A landed damage effect usually makes
+    /// the target briefly invulnerable, so later damage effects in the same list don't land (see <see cref="EffectsResult.Hit"/>).
     /// </summary>
     /// <param name="effects">The effects, in order.</param>
     /// <param name="context">Who, against whom, where.</param>

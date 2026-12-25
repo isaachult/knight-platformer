@@ -103,8 +103,9 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
 - Effects (decision 0005): small rules with data (`DealDamageEffect`, `HealEffect`, `RestoreStaminaEffect`,
   `AddModifiersEffect`, `SpawnEffect`) in a validated `EffectList`, run by `Encounter.ApplyEffects(list, context)`; damage
   goes through `ResolveHit`, spawns record `SpawnRequested` for the scene. Editor forms are `EffectResource` subclasses
-  (`game/definitions/effects/`), embedded in other content; see `docs/recipes/how-to-add-an-effect.md`. Statuses and
-  triggers come with #168.
+  (`game/definitions/effects/`), embedded in other content; see `docs/recipes/how-to-add-an-effect.md`. Content that
+  holds effects passes on `EffectList.CollectReferences` and `CheckConfig` (`IConfigCheckedContent`: content checked
+  against the game config at load). Statuses and triggers come with #168.
 - Hit feedback: a landed hit calls `Hurtbox.TakeHit` (event `HitTaken`, with a push direction away from the
   `Hitbox.Source`). Bodies apply knockback (`Knockback`: a hit's knockback strength is the push's starting speed in m/s,
   fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,

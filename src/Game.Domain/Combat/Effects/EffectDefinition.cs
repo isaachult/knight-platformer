@@ -98,6 +98,33 @@ public sealed record RestoreStaminaEffect(float Amount, EffectSubject Subject = 
 public sealed record AddModifiersEffect(IReadOnlyList<Modifier> Modifiers, float DurationSeconds, EffectSubject Subject = EffectSubject.Target)
     : EffectDefinition(Subject)
 {
+    /// <summary>The modifiers, copied: changing the list passed in changes nothing here.</summary>
+    public IReadOnlyList<Modifier> Modifiers { get; } = Modifiers is null ? null! : Array.AsReadOnly(Modifiers.ToArray());
+
+    /// <summary>Equal when the same modifiers (in order), duration and subject.</summary>
+    public bool Equals(AddModifiersEffect? other) =>
+        other is not null
+        && base.Equals(other)
+        && DurationSeconds.Equals(other.DurationSeconds)
+        && (ReferenceEquals(Modifiers, other.Modifiers) || (Modifiers is not null && other.Modifiers is not null && Modifiers.SequenceEqual(other.Modifiers)));
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(base.GetHashCode());
+        hash.Add(DurationSeconds);
+        if (Modifiers is not null)
+        {
+            foreach (var modifier in Modifiers)
+            {
+                hash.Add(modifier);
+            }
+        }
+
+        return hash.ToHashCode();
+    }
+
     private protected override void ValidateFields(string where, List<string> problems)
     {
         if (Modifiers is null || Modifiers.Count == 0)
@@ -133,7 +160,7 @@ public sealed record SpawnEffect(ContentKey What) : EffectDefinition(EffectSubje
     {
         if (!What.IsValid)
         {
-            problems.Add($"{where}: needs the ID of what to spawn.");
+            problems.Add($"{where}: needs a well-formed ID of what to spawn (<type>.<name>, lowercase).");
         }
     }
 }

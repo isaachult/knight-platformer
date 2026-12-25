@@ -33,3 +33,27 @@ internal sealed record TestPart(string Id, params string[] References) : IConten
         }
     }
 }
+
+/// <summary>An <c>item</c> whose one percent must lie in the config's modifier percent range.</summary>
+internal sealed record PercentItem(string Id, float Percent, params string[] References) : IContentDefinition<PercentItem>, IConfigCheckedContent
+{
+    public static string TypePrefix => "item";
+
+    public ContentKey Key => ContentKey.Parse(Id);
+
+    public void CollectReferences(ICollection<ContentKey> references)
+    {
+        foreach (var reference in References)
+        {
+            references.Add(ContentKey.TryParse(reference, out var key) ? key : default);
+        }
+    }
+
+    public void CheckConfig(Game.Domain.Shared.Config.GameConfig config, ICollection<string> problems)
+    {
+        if (Percent < config.ModifierPercentRange.Min || Percent > config.ModifierPercentRange.Max)
+        {
+            problems.Add("percent out of range");
+        }
+    }
+}

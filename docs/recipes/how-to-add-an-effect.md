@@ -16,7 +16,16 @@ Add effect resources to the list field of the content that holds them (for examp
 | `SpawnEffectResource` | Asks the scene to spawn something (a projectile) at the effect's point, going its direction. | `What` (content ID) |
 
 `Subject` is who the effect applies to: the **Target** (whoever was hit) or **Self** (the one using it).
-Validation runs when the holding content loads (`--validate-content` lists problems as `<id> effect N: ...`).
+Validation runs when the holding content loads (`--validate-content` lists problems as `<id> effect N: ...`):
+fields, then (through the holding definition) that modifier stats and spawned content exist and that percents lie in
+`game_config.tres`'s `ModifierPercentRange` (percents are fractions: -0.5 is -50 %).
+
+Put a list's whole damage in **one** `DealDamageEffectResource`: a landed hit usually makes the target briefly
+invulnerable (`stat.hit_invulnerability`), so a second damage effect in the same list doesn't land.
+
+**A content type that holds effects** (a projectile, a skill) calls `EffectList.CollectReferences` from its
+`CollectReferences`, and implements `IConfigCheckedContent` by calling `EffectList.CheckConfig`, so loading rejects
+bad lists instead of a fight throwing.
 
 ## Add a new kind of effect (code)
 1. Domain: a `sealed record XxxEffect(...) : EffectDefinition(subject)` in `src/Game.Domain/Combat/Effects/EffectDefinition.cs`,

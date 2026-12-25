@@ -66,4 +66,53 @@ public class EffectListTests
     {
         Assert.Equal(new SpawnEffect(ContentKey.Parse("projectile.a")), new SpawnEffect(ContentKey.Parse("projectile.a")));
     }
+
+    [Fact]
+    public void A_modifier_effect_copies_its_modifiers_and_compares_them_by_value()
+    {
+        var mods = new List<Modifier> { new(CoreStats.MoveSpeed, ModifierOp.PercentAdd, 0.5f) };
+        var effect = new AddModifiersEffect(mods, 2);
+        mods.Add(new Modifier(CoreStats.MoveSpeed, ModifierOp.PercentAdd, 99f));
+
+        Assert.Single(effect.Modifiers);
+        var same = new AddModifiersEffect([new Modifier(CoreStats.MoveSpeed, ModifierOp.PercentAdd, 0.5f)], 2);
+        Assert.Equal(same, effect);
+        Assert.Equal(same.GetHashCode(), effect.GetHashCode());
+        Assert.NotEqual(same with { DurationSeconds = 3 }, effect);
+    }
+
+    [Fact]
+    public void A_list_names_its_modifier_stats_and_spawns_as_references()
+    {
+        var list = EffectTestData.List(
+            new DealDamageEffect(5),
+            new AddModifiersEffect([new Modifier(CoreStats.MoveSpeed, ModifierOp.Flat, 1f)], 1),
+            new SpawnEffect(EffectTestData.Bolt));
+        var references = new List<ContentKey>();
+
+        list.CollectReferences(references);
+
+        Assert.Equal([CoreStats.MoveSpeed.Key, EffectTestData.Bolt], references);
+    }
+
+    [Fact]
+    public void Percents_outside_the_config_range_are_problems_and_flat_values_are_not()
+    {
+        var list = EffectTestData.List(
+            new HealEffect(1),
+            new AddModifiersEffect(
+                [
+                    new Modifier(CoreStats.MoveSpeed, ModifierOp.PercentAdd, -50f),
+                    new Modifier(CoreStats.MoveSpeed, ModifierOp.Flat, -50f),
+                    new Modifier(CoreStats.MoveSpeed, ModifierOp.PercentAdd, -0.5f),
+                ],
+                1));
+        var problems = new List<string>();
+
+        list.CheckConfig(Game.Domain.Shared.Config.GameConfig.ForTests, "skill.test", problems);
+
+        var line = Assert.Single(problems);
+        Assert.StartsWith("skill.test effect 2:", line, StringComparison.Ordinal);
+        Assert.Contains("-50", line, StringComparison.Ordinal);
+    }
 }

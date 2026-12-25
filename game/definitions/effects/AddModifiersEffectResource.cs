@@ -14,7 +14,7 @@ public partial class AddModifiersEffectResource : EffectResource
     public Godot.Collections.Array<ModifierResource> Modifiers { get; set; } = [];
 
     [Export(PropertyHint.Range, "0.05,60,0.05,suffix:s")]
-    public float DurationSeconds { get; set; }
+    public float DurationSeconds { get; set; } = 1f;
 
     [Export]
     public EffectSubject Subject { get; set; } = EffectSubject.Target;
