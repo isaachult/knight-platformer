@@ -75,7 +75,7 @@ public sealed record PlayerDefinition : IContentDefinition<PlayerDefinition>
         var values = BaseStatList.Parse(baseStats, found);
         if (!ContentText.IsSnakeCase(lureTag))
         {
-            found.Add(Invariant($"The lure tag '{lureTag}' must be an enemy tag (lowercase snake_case, such as cat)."));
+            found.Add(Invariant($"The lure tag '{lureTag}' must be an enemy tag (lowercase snake_case)."));
         }
 
         problems = found;

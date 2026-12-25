@@ -10,7 +10,8 @@ namespace Game.Domain.Combat;
 /// away; enemies with the lure's tag within <c>stat.lure_chase_radius</c> of the point chase it (<see cref="TryPull"/>).
 /// A battery drains while shining (<c>stat.lure_battery_seconds</c> from full). Empty, it locks until it is back to
 /// <c>stat.lure_restart_fraction</c>; it refills at <c>stat.lure_refill_rate</c> (shares of a full battery per second)
-/// once <c>stat.lure_refill_delay</c> seconds have passed since it last shone. All numbers are stats, read every frame,
+/// once the button has been let go for <c>stat.lure_refill_delay</c> seconds. Holding the button through a lock
+/// neither shines nor refills: the player lets go, as the design's "refills once you let go" says. All numbers are stats, read every frame,
 /// so modifiers change them. Presentation calls <see cref="Step"/> every physics frame. Allocates nothing.
 /// </summary>
 public sealed class Lure
@@ -91,7 +92,14 @@ public sealed class Lure
             return true;
         }
 
-        // The delay counts from when it stopped shining; only the part of this frame past the delay refills.
+        // Held while locked: no refill; the delay starts when the button is let go.
+        if (held)
+        {
+            _sinceShone = 0;
+            return false;
+        }
+
+        // The delay counts from the release; only the part of this frame past the delay refills.
         var delay = stats.Value(CoreStats.LureRefillDelay);
         var before = _sinceShone;
         _sinceShone += deltaSeconds;

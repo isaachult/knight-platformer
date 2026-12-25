@@ -31,7 +31,7 @@ public partial class LureDot : MeshInstance3D
     }
 
     /// <summary>Shows the disc at <paramref name="point"/> (domain plane), or hides it.</summary>
-    public void Show(bool shining, System.Numerics.Vector2 point)
+    public void ShowAt(bool shining, System.Numerics.Vector2 point)
     {
         if (!shining)
         {

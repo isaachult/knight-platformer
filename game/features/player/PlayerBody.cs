@@ -35,6 +35,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     private bool _cursorOnGround;
     private Vector2 _cursorPoint;
     private Vector2 _stick;
+    private Vector2 _unassistedAim = PlayerFacing.Initial;
     private readonly LureDot _lureDot = new();
     private readonly RayCast3D _lureRay = new() { TopLevel = true, Enabled = false, CollisionMask = PhysicsLayers.World };
 
@@ -190,7 +191,8 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         Facing = Weapon is { Sequence.IsAttacking: true } ? Weapon.SwingFacing : aim;
 
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(Facing), 0f);
-        StepLure((float)delta, aim);
+        // The lure follows the player's own aim: aim assist would snap the point onto enemies.
+        StepLure((float)delta, _unassistedAim);
     }
 
     // The dead never shine (the domain says so); the step still runs so the battery and the dot keep up.
@@ -208,13 +210,13 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         var tilt = _stick == Vector2.Zero ? 1f : Mathf.Min(_stick.Length(), 1f);
         var aimPoint = _cursorOnGround && _devices!.Current == InputDevice.KeyboardMouse ? _cursorPoint : origin + (aim * Lure.Range * tilt);
         var held = Godot.Input.IsActionPressed(InputActionNames.Lure);
-        if (held)
+        if (held && !Lure.IsLocked)
         {
             aimPoint = StopAtWalls(origin, LureAimClamp(origin, aimPoint));
         }
 
         Lure.Step(delta, held, origin.ToNumerics(), aimPoint.ToNumerics());
-        _lureDot.Show(Lure.IsShining, Lure.Point);
+        _lureDot.ShowAt(Lure.IsShining, Lure.Point);
     }
 
     private Vector2 LureAimClamp(Vector2 origin, Vector2 aimPoint) =>
@@ -235,12 +237,14 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
         _lureRay.GlobalPosition = origin.FromPlane() + (Vector3.Up * RayHeight);
         _lureRay.TargetPosition = offset.FromPlane();
-        var result = point;
+        // Too many bodies in the way to see the wall: the player's own spot is safe.
+        var result = origin;
         for (var i = 0; i < MaxSkips; i++)
         {
             _lureRay.ForceRaycastUpdate();
             if (!_lureRay.IsColliding())
             {
+                result = point;
                 break;
             }
 
@@ -299,6 +303,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         var stick = Godot.Input.GetVector(InputActionNames.AimLeft, InputActionNames.AimRight, InputActionNames.AimUp, InputActionNames.AimDown);
         _stick = stick;
         var facing = PlayerFacing.Resolve(_devices!.Current, cursorOnGround, cursorPoint, GlobalPosition.ToPlane(), stick, moveInput, Facing);
+        _unassistedAim = facing;
         if (!Input.AimAssist.Applies(_devices.Current, AimAssist, stick, moveInput))
         {
             return facing;

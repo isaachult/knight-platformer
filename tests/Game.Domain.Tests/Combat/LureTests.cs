@@ -122,9 +122,24 @@ public sealed class LureTests
         var toRestart = LureRefillDelay + (LureRestartFraction / LureRefillRate);
         Hold(lure, toRestart - 0.05f, held: false);
         Assert.True(lure.IsLocked);
-        Assert.Equal(0, Hold(lure, Frame));
 
         Hold(lure, 0.1f, held: false);
+        Assert.False(lure.IsLocked);
+        Assert.True(lure.Step(Frame, true, Origin, Origin));
+    }
+
+    [Fact]
+    public void Holding_through_a_lock_neither_shines_nor_refills_until_let_go()
+    {
+        var lure = NewLure();
+        Hold(lure, LureBatterySeconds + Frame);
+        Assert.True(lure.IsLocked);
+
+        Assert.Equal(0, Hold(lure, 5f));
+        Assert.Equal(0f, lure.Charge);
+        Assert.True(lure.IsLocked);
+
+        Hold(lure, LureRefillDelay + (LureRestartFraction / LureRefillRate) + 0.05f, held: false);
         Assert.False(lure.IsLocked);
         Assert.True(lure.Step(Frame, true, Origin, Origin));
     }
