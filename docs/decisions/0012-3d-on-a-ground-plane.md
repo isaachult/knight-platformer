@@ -36,8 +36,9 @@ Forward+ (Windows desktop). The art style is open (#130). Placeholder art is sim
 for characters and boxes for walls.
 
 **A fixed camera.** One `Camera3D` at a tilted angle that follows the player; the player can't rotate
-it. The angle, the distance, and orthographic versus perspective are data, chosen in POC 1 (#32) by
-which one makes dodges and hits easiest to judge. A fixed angle also keeps controls simple: "up" on
+it. **Perspective with a narrow field of view** (decided in POC 1, #32, after trying both in the sandbox; it
+reads better than orthographic). The angle, distance and field of view are data
+(`camera_settings.tres`, first preset; currently 55° pitch, 18 m, 30°). A fixed angle also keeps controls simple: "up" on
 the stick is always the same direction on screen.
 
 **Aiming with the mouse** casts a ray from the camera onto the ground plane. The controller aims in
@@ -62,7 +63,6 @@ plane directions, as before.
 
 ## Open questions
 
-- **Camera projection and angle:** orthographic or perspective with a narrow field of view (POC 1, #32).
 - **Art style and pipeline** (#130).
 - **Height:** when it arrives, what does it change for rules (reach, line of sight, falling), and does
   the domain then move to `Vector3`?

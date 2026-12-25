@@ -49,10 +49,11 @@ size = Vector3(1, 1.5, 14)
 [sub_resource type="BoxShape3D" id="Shape_wall_short"]
 size = Vector3(1, 1.5, 14)
 
-[node name="Sandbox" type="Node3D" unique_id=1128656399 node_paths=PackedStringArray("Player")]
+[node name="Sandbox" type="Node3D" unique_id=1128656399 node_paths=PackedStringArray("Player", "Camera")]
 script = ExtResource("1_main")
 Settings = ExtResource("2_47kab")
 Player = NodePath("Player")
+Camera = NodePath("CameraRig")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=17669310]
 environment = SubResource("Environment_main")

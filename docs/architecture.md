@@ -583,7 +583,7 @@ knight-platformer/
     │   ├── sandbox/sandbox_settings.tres   # what the POC test arena spawns (dev only)
     │   └── stats/*.tres
     ├── features/
-    │   ├── camera/              # CameraRig, CameraRigMath
+    │   ├── camera/              # CameraRig (follow, aim lean, shake, presets), CameraRigMath, ScreenShake
     │   ├── combat/              # CombatantNode, Hitbox, Hurtbox, StateMachine
     │   ├── player/              # PlayerBody (moves, collides, faces the aim), PlayerMotion, PlayerFacing
     │   ├── errors/              # ErrorScreen
@@ -699,7 +699,6 @@ mapping case, tests).
 
 - **Height:** likely later (stairs, jumps, ledges). Bodies unlock Y; the domain moves to `Vector3` only
   when height matters for a rule, with its own decision record ([0012](decisions/0012-3d-on-a-ground-plane.md)).
-- **Camera projection:** orthographic or narrow-angle perspective, decided in POC 1 (#32).
 - **Mid-run saves:** can the player quit mid-run and resume? If yes, `RunState` (including the player's
   combatant) and RNG stream state get a save section.
 - **GdUnit4 placement:** tests inside `game/` vs. a separate test project referencing the Godot project.

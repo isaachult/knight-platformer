@@ -6,6 +6,7 @@ using Game.Domain.Combat;
 using Game.Domain.Combat.Contracts;
 using Game.Domain.Content;
 using Game.Domain.Shared;
+using Game.Features.Camera;
 using Game.Features.Dev;
 using Game.Features.Player;
 using Godot;
@@ -33,6 +34,10 @@ public partial class SandboxScene : Node3D, ISceneRoot
     [Export]
     public PlayerBody Player { get; set; } = null!;
 
+    /// <summary>The scene's camera.</summary>
+    [Export]
+    public CameraRig Camera { get; set; } = null!;
+
     /// <inheritdoc />
     public void Bind(Services services) => _services = services;
 
@@ -49,7 +54,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
             SpawnPlayer(_services);
             if (_services.IsDebug)
             {
-                AddChild(new DevTools { Name = nameof(DevTools), Services = _services });
+                AddChild(new DevTools { Name = nameof(DevTools), Services = _services, Camera = Camera });
             }
         }
 

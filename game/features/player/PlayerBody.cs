@@ -2,6 +2,7 @@ using Game.Adapters;
 using Game.App;
 using Game.Domain.Combat;
 using Game.Domain.Shared.Stats;
+using Game.Features.Camera;
 using Game.Features.Input;
 using Godot;
 
@@ -13,7 +14,7 @@ namespace Game.Features.Player;
 /// read from the attached combatant's stats every physics frame, so modifiers apply. Does nothing until
 /// <see cref="Attach"/> is called.
 /// </summary>
-public partial class PlayerBody : CharacterBody3D
+public partial class PlayerBody : CharacterBody3D, ICameraTarget
 {
     private Combatant? _combatant;
     private InputDeviceTracker? _devices;
@@ -24,6 +25,12 @@ public partial class PlayerBody : CharacterBody3D
 
     /// <summary>Which way the player faces on the plane (unit vector); attacks will go this way.</summary>
     public Vector2 Facing { get; private set; } = PlayerFacing.Initial;
+
+    /// <inheritdoc />
+    public Vector2 AimDirection => Facing;
+
+    /// <inheritdoc />
+    public bool AimsWithCursor => _devices?.Current == InputDevice.KeyboardMouse;
 
     /// <summary>Connects the body to its combatant and to the device tracker. Call before the first physics frame.</summary>
     public void Attach(Combatant combatant, InputDeviceTracker devices)

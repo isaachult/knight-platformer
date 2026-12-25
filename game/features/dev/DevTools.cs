@@ -1,4 +1,5 @@
 using Game.App;
+using Game.Features.Camera;
 using Godot;
 
 namespace Game.Features.Dev;
@@ -11,9 +12,9 @@ namespace Game.Features.Dev;
 /// <remarks>
 /// <list type="bullet">
 /// <item><c>dev_restart</c> starts the current scene over (through <see cref="ISceneNavigator.Reload"/>).</item>
-/// <item>The overlay shows the frame rate. Its text is developer text, so it isn't translated.</item>
-/// <item><c>dev_respawn</c> (enemies) and <c>dev_camera_preset</c> are bound in the input map; their handlers
-/// come with enemies (#33) and camera presets (#32).</item>
+/// <item><c>dev_camera_preset</c> switches <see cref="Camera"/> to its next preset.</item>
+/// <item>The overlay shows the frame rate and the camera preset. Its text is developer text, so it isn't translated.</item>
+/// <item><c>dev_respawn</c> (enemies) is bound in the input map; its handler comes with enemies (#33).</item>
 /// </list>
 /// </remarks>
 public partial class DevTools : CanvasLayer
@@ -29,6 +30,9 @@ public partial class DevTools : CanvasLayer
     /// <summary>The game's services; set before the node enters the tree. Without them the node frees itself.</summary>
     public Services? Services { get; set; }
 
+    /// <summary>The scene's camera, for <c>dev_camera_preset</c> and the overlay; optional.</summary>
+    public CameraRig? Camera { get; set; }
+
     public override void _Ready()
     {
         if (Services is null || !Services.IsDebug)
@@ -37,8 +41,7 @@ public partial class DevTools : CanvasLayer
             return;
         }
 
-        var restartEvents = InputMap.ActionGetEvents(InputActionNames.DevRestart);
-        _stats = new DevStatsText(restartEvents.Count > 0 ? restartEvents[0].AsText() : UnboundKeyText);
+        _stats = new DevStatsText(KeyText(InputActionNames.DevRestart), KeyText(InputActionNames.DevCameraPreset));
 
         // Dev tools keep working while the game is paused.
         ProcessMode = ProcessModeEnum.Always;
@@ -55,7 +58,13 @@ public partial class DevTools : CanvasLayer
 
     public override void _Process(double delta)
     {
-        if (_label is not null && _stats is not null && _stats.Update(delta, Engine.GetFramesPerSecond()))
+        if (_label is null || _stats is null)
+        {
+            return;
+        }
+
+        _stats.CameraPreset = Camera?.PresetName ?? string.Empty;
+        if (_stats.Update(delta, Engine.GetFramesPerSecond()))
         {
             _label.Text = _stats.Text;
         }
@@ -63,12 +72,26 @@ public partial class DevTools : CanvasLayer
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_label is null || Services is null || !@event.IsActionPressed(InputActionNames.DevRestart))
+        if (_label is null || Services is null)
         {
             return;
         }
 
-        GetViewport().SetInputAsHandled();
-        Services.Scenes.Reload();
+        if (@event.IsActionPressed(InputActionNames.DevRestart))
+        {
+            GetViewport().SetInputAsHandled();
+            Services.Scenes.Reload();
+        }
+        else if (Camera is not null && @event.IsActionPressed(InputActionNames.DevCameraPreset))
+        {
+            GetViewport().SetInputAsHandled();
+            Camera.NextPreset();
+        }
+    }
+
+    private static string KeyText(StringName action)
+    {
+        var events = InputMap.ActionGetEvents(action);
+        return events.Count > 0 ? events[0].AsText() : UnboundKeyText;
     }
 }
