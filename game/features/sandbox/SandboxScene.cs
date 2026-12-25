@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Globalization;
+using Game.Adapters;
 using Game.App;
 using Game.Definitions.Sandbox;
 using Game.Domain;
@@ -9,24 +11,30 @@ using Game.Domain.Shared;
 using Game.Features.Camera;
 using Game.Features.Combat;
 using Game.Features.Dev;
+using Game.Features.Enemies;
 using Game.Features.Player;
 using Godot;
 
 namespace Game.Features.Sandbox;
 
 /// <summary>
-/// The POC 1 test arena: a 3D arena with a fixed camera, the player spawned from
+/// The POC 1 test arena: a 3D arena with a fixed camera, the player and the enemies spawned from
 /// <see cref="Settings"/>, one <see cref="Encounter"/> ticked every physics frame, a dev damage zone
-/// (<see cref="DamageZone"/>) for testing dodges, and the dev tools (<see cref="DevTools"/>, debug builds only).
+/// (<see cref="DamageZone"/>) for testing dodges, and the dev tools (<see cref="DevTools"/>, debug builds only;
+/// <c>dev_respawn</c> spawns the enemies again).
 /// </summary>
 public partial class SandboxScene : Node3D, ISceneRoot
 {
-    // The sandbox's only combatant so far; enemies get their own IDs when they spawn (#33).
     private static readonly CombatantId PlayerCombatantId = new(1);
 
+    // Enemies count up from here, so their IDs never meet the player's; respawns keep counting.
+    private const int FirstEnemyId = 100;
+
+    private readonly List<EnemyBody> _enemies = [];
     private Services? _services;
     private Encounter? _encounter;
     private Combatant? _player;
+    private int _nextEnemyId = FirstEnemyId;
 
     /// <summary>What to spawn: <c>res://content/sandbox/sandbox_settings.tres</c>.</summary>
     [Export]
@@ -39,6 +47,10 @@ public partial class SandboxScene : Node3D, ISceneRoot
     /// <summary>A hazard that hurts the player while inside, for testing dodges before enemies exist.</summary>
     [Export]
     public Hitbox DamageZone { get; set; } = null!;
+
+    /// <summary>The enemy body scene every enemy kind uses (sized and tuned by its content).</summary>
+    [Export]
+    public PackedScene EnemyScene { get; set; } = null!;
 
     /// <summary>The scene's camera.</summary>
     [Export]
@@ -58,9 +70,18 @@ public partial class SandboxScene : Node3D, ISceneRoot
         if (_services is not null)
         {
             SpawnPlayer(_services);
+            SpawnEnemies(_services);
             if (_services.IsDebug)
             {
-                AddChild(new DevTools { Name = nameof(DevTools), Services = _services, Camera = Camera, Player = _player });
+                var services = _services;
+                AddChild(new DevTools
+                {
+                    Name = nameof(DevTools),
+                    Services = services,
+                    Camera = Camera,
+                    Player = _player,
+                    RespawnEnemies = () => SpawnEnemies(services),
+                });
             }
         }
 
@@ -95,6 +116,50 @@ public partial class SandboxScene : Node3D, ISceneRoot
         else
         {
             DamageZone.QueueFree();
+        }
+    }
+
+    // Removes any enemies there are and spawns the settings' list. Unknown IDs log an error and are skipped.
+    private void SpawnEnemies(Services services)
+    {
+        if (_encounter is null || _player is null || EnemyScene is null || Settings is null)
+        {
+            return;
+        }
+
+        foreach (var old in _enemies)
+        {
+            if (old.Combatant is { } combatant)
+            {
+                _ = _encounter.Remove(combatant.Id);
+            }
+
+            old.QueueFree();
+        }
+
+        _enemies.Clear();
+        foreach (var spawn in Settings.Enemies)
+        {
+            if (spawn is null)
+            {
+                continue;
+            }
+
+            if (!ContentId<EnemyDefinition>.TryParse(spawn.Enemy, out var id) || !services.Content.TryGet(id, out var enemy))
+            {
+                services.Log.Error(string.Create(CultureInfo.InvariantCulture, $"Sandbox settings: enemy '{spawn.Enemy}' is not a loaded enemy; skipped."));
+                continue;
+            }
+
+            var body = EnemyScene.Instantiate<EnemyBody>();
+            AddChild(body);
+            body.GlobalPosition = spawn.Position.FromPlane();
+            body.ResetPhysicsInterpolation();
+            var combatant = CombatantFactory.CreateEnemy(new CombatantId(_nextEnemyId++), enemy, services.Content, services.Config);
+            _encounter.Add(combatant);
+            body.Spawn(combatant, enemy, _encounter);
+            body.SetTarget(Player, _player);
+            _enemies.Add(body);
         }
     }
 

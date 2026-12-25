@@ -46,8 +46,8 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/content/             Data (.tres): config, camera, input, players/, sandbox/, stats/, weapons/
-game/features/            Scenes and nodes per feature (camera/, combat/, dev/, errors/, input/, player/, sandbox/)
+game/content/             Data (.tres): config, camera, enemies/, input, players/, sandbox/, stats/, weapons/
+game/features/            Scenes and nodes per feature (camera/, combat/, dev/, enemies/, errors/, input/, player/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
 tests/Game.Domain.Tests/  xUnit tests for Game.Domain (run without the engine)
@@ -91,6 +91,11 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   active, recovery, buffering, combo window, dodge cancel during recovery) are `AttackSequence` in the domain;
   `PlayerWeapon` (`features/player/`) turns the attack actions into it and shows its `Hitbox` while active, a new
   swing each attack (a target is hit once per swing while it stays in the box). The sandbox equips the weapon in `sandbox_settings.tres`.
+  An attack's hitbox, swing and telegraph meshes are an `AttackArea` (`features/combat/`), used by the player's weapon and by enemies.
+- Enemies are content: `game/content/enemies/<name>.tres` (`EnemyResource` → `EnemyDefinition`: base stats, size, one
+  attack, notice and attack range); see `docs/recipes/how-to-add-an-enemy.md`. Behaviour is `EnemyBrain` in the domain
+  (idle, approach, telegraphed wind-up, active, recovery); `EnemyBody` (`features/enemies/enemy.tscn`, one scene scaled
+  by size) follows it. The sandbox spawns the enemies in `sandbox_settings.tres`; `dev_respawn` (F6) spawns them again.
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
   through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety

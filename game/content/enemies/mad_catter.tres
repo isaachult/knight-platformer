@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyResource" format=3 uid="uid://yajr18idq8gh"]
+
+[ext_resource type="Script" uid="uid://cm7i32v7c0n8s" path="res://definitions/weapons/AttackResource.cs" id="1_37n3k"]
+[ext_resource type="Script" uid="uid://clj7igumnf64y" path="res://definitions/stats/StatValueResource.cs" id="2_n8p0y"]
+[ext_resource type="Resource" path="res://content/stats/max_health.tres" id="3_1fk23"]
+[ext_resource type="Resource" path="res://content/stats/move_speed.tres" id="4_568tn"]
+[ext_resource type="Resource" path="res://content/stats/move_acceleration.tres" id="5_pnrge"]
+[ext_resource type="Script" uid="uid://ncjrbaois88j" path="res://definitions/enemies/EnemyResource.cs" id="6_7fnqy"]
+
+[sub_resource type="Resource" id="Resource_o5v7t"]
+script = ExtResource("1_37n3k")
+Damage = 20.0
+Knockback = 6.0
+WindupSeconds = 0.6
+ActiveSeconds = 0.15
+RecoverySeconds = 0.8
+Reach = 2.4
+Width = 1.6
+
+[sub_resource type="Resource" id="Resource_ooadg"]
+script = ExtResource("2_n8p0y")
+Stat = ExtResource("3_1fk23")
+Value = 60.0
+
+[sub_resource type="Resource" id="Resource_fgqsd"]
+script = ExtResource("2_n8p0y")
+Stat = ExtResource("4_568tn")
+Value = 3.0
+
+[sub_resource type="Resource" id="Resource_au6nt"]
+script = ExtResource("2_n8p0y")
+Stat = ExtResource("5_pnrge")
+Value = 20.0
+
+[resource]
+script = ExtResource("6_7fnqy")
+Id = "enemy.mad_catter"
+BaseStats = Array[ExtResource("2_n8p0y")]([SubResource("Resource_ooadg"), SubResource("Resource_fgqsd"), SubResource("Resource_au6nt")])
+Size = 2.0
+Attack = SubResource("Resource_o5v7t")
+NoticeRange = 9.0
+AttackRange = 2.0

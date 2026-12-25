@@ -18,6 +18,9 @@ public static class PlaneVectors
     /// <summary>Takes a Godot vector's plane part as a Godot <see cref="Vector2"/>: (x, y, z) becomes (x, z).</summary>
     public static Vector2 ToPlane(this Vector3 v) => new(v.X, v.Z);
 
+    /// <summary>A domain plane vector as a Godot plane vector (same x and y).</summary>
+    public static Vector2 ToPlane(this System.Numerics.Vector2 v) => new(v.X, v.Y);
+
     /// <summary>Puts a Godot plane vector on the ground: (x, y) becomes (x, 0, y).</summary>
     public static Vector3 FromPlane(this Vector2 v) => new(v.X, 0f, v.Y);
 }

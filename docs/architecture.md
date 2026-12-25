@@ -581,16 +581,17 @@ knight-platformer/
     │   ├── camera/camera_settings.tres
     │   ├── players/default.tres
     │   ├── weapons/needle_sword.tres
+    │   ├── enemies/mad_catter.tres
     │   ├── sandbox/sandbox_settings.tres   # what the POC test arena spawns (dev only)
     │   └── stats/*.tres
     ├── features/
     │   ├── camera/              # CameraRig (follow, aim lean, shake, presets), CameraRigMath, ScreenShake
-    │   ├── combat/              # Hitbox, Hurtbox, HitTracker (later: CombatantNode, StateMachine)
+    │   ├── combat/              # Hitbox, Hurtbox, HitTracker, AttackArea
     │   ├── player/              # PlayerBody (moves, collides, faces the aim), PlayerMotion, PlayerFacing, PlayerDodge, PlayerWeapon
     │   ├── errors/              # ErrorScreen
     │   ├── dev/                 # DevTools: dev hotkeys and overlay, debug builds only
     │   ├── sandbox/             # SandboxScene, the POC test arena
-    │   ├── enemies/             # AiBrain, behaviours, enemy scenes
+    │   ├── enemies/             # EnemyBody, enemy.tscn (behaviour: EnemyBrain in the domain)
     │   ├── lure/
     │   ├── rooms/               # RoomScene, room template scenes
     │   ├── map_screen/
