@@ -152,6 +152,12 @@ dev_camera_preset={
 ]
 }
 
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_3="hitboxes"
+3d_physics/layer_4="hurtboxes"
+
 [physics]
 
 common/physics_jitter_fix=0.0

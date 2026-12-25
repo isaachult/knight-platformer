@@ -584,7 +584,7 @@ knight-platformer/
     │   └── stats/*.tres
     ├── features/
     │   ├── camera/              # CameraRig (follow, aim lean, shake, presets), CameraRigMath, ScreenShake
-    │   ├── combat/              # CombatantNode, Hitbox, Hurtbox, StateMachine
+    │   ├── combat/              # Hitbox, Hurtbox, HitTracker (later: CombatantNode, StateMachine)
     │   ├── player/              # PlayerBody (moves, collides, faces the aim), PlayerMotion, PlayerFacing
     │   ├── errors/              # ErrorScreen
     │   ├── dev/                 # DevTools: dev hotkeys and overlay, debug builds only

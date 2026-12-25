@@ -3,6 +3,7 @@ using Game.App;
 using Game.Domain.Combat;
 using Game.Domain.Shared.Stats;
 using Game.Features.Camera;
+using Game.Features.Combat;
 using Game.Features.Input;
 using Godot;
 
@@ -11,17 +12,29 @@ namespace Game.Features.Player;
 /// <summary>
 /// The player's body: moves on the ground plane with the movement actions, collides with walls, and turns
 /// its <see cref="Visual"/> toward the aim (cursor or right stick). Speed, acceleration and deceleration are
-/// read from the attached combatant's stats every physics frame, so modifiers apply. Does nothing until
-/// <see cref="Attach"/> is called.
+/// read from the attached combatant's stats every physics frame, so modifiers apply. The dodge action starts a
+/// dodge through the encounter (stamina, invulnerability) and moves the body at a constant speed for its
+/// duration, toward the movement input or else the facing. A dead player stops and lies down. Does nothing
+/// until <see cref="Attach"/> is called.
 /// </summary>
 public partial class PlayerBody : CharacterBody3D, ICameraTarget
 {
+    // A body lying down when its combatant is dead: a quarter turn about its own X axis.
+    private const float DownPitch = Mathf.Pi / 2f;
+
     private Combatant? _combatant;
+    private Encounter? _encounter;
     private InputDeviceTracker? _devices;
+    private Vector2 _dodgeDirection;
+    private bool _wasDodging;
 
     /// <summary>The model that turns to face the aim; the collision shape doesn't turn.</summary>
     [Export]
     public Node3D Visual { get; set; } = null!;
+
+    /// <summary>Where the player can be hit; its combatant is set in <see cref="Attach"/>.</summary>
+    [Export]
+    public Hurtbox Hurtbox { get; set; } = null!;
 
     /// <summary>Which way the player faces on the plane (unit vector); attacks will go this way.</summary>
     public Vector2 Facing { get; private set; } = PlayerFacing.Initial;
@@ -32,38 +45,66 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     /// <inheritdoc />
     public bool AimsWithCursor => _devices?.Current == InputDevice.KeyboardMouse;
 
-    /// <summary>Connects the body to its combatant and to the device tracker. Call before the first physics frame.</summary>
-    public void Attach(Combatant combatant, InputDeviceTracker devices)
+    /// <summary>
+    /// Connects the body to its combatant, the encounter it is in (for dodges) and the device tracker, and makes
+    /// the hurtbox hit that combatant. Call before the first physics frame.
+    /// </summary>
+    public void Attach(Combatant combatant, Encounter encounter, InputDeviceTracker devices)
     {
         _combatant = combatant;
+        _encounter = encounter;
         _devices = devices;
+        if (Hurtbox is not null)
+        {
+            Hurtbox.Combatant = combatant.Id;
+        }
     }
 
     public override void _Ready()
     {
-        if (Visual is null)
+        if (Visual is null || Hurtbox is null)
         {
-            GD.PushError($"{Name}: {nameof(Visual)} is not set; the player is disabled.");
+            GD.PushError($"{Name}: {nameof(Visual)} and {nameof(Hurtbox)} must be set; the player is disabled.");
             SetPhysicsProcess(false);
         }
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_combatant is null || _devices is null)
+        if (_combatant is null || _encounter is null || _devices is null)
         {
+            return;
+        }
+
+        if (_combatant.IsDead)
+        {
+            Velocity = Vector3.Zero;
+            Visual.Rotation = new Vector3(DownPitch, Visual.Rotation.Y, 0f);
             return;
         }
 
         var stats = _combatant.Stats;
         var input = Godot.Input.GetVector(InputActionNames.MoveLeft, InputActionNames.MoveRight, InputActionNames.MoveUp, InputActionNames.MoveDown);
-        var velocity = PlayerMotion.Step(
-            Velocity.ToPlane(),
-            input,
-            stats.Value(CoreStats.MoveSpeed),
-            stats.Value(CoreStats.MoveAcceleration),
-            stats.Value(CoreStats.MoveDeceleration),
-            (float)delta);
+        if (Godot.Input.IsActionJustPressed(InputActionNames.Dodge) && _encounter.TryStartDodge(_combatant.Id))
+        {
+            _dodgeDirection = PlayerDodge.Direction(input, Facing);
+        }
+
+        var dodging = _combatant.IsDodging;
+        var moveSpeed = stats.Value(CoreStats.MoveSpeed);
+
+        // A finished dodge hands over at no more than walking speed, so it covers dodge_distance, not more.
+        var current = _wasDodging && !dodging ? Velocity.ToPlane().LimitLength(moveSpeed) : Velocity.ToPlane();
+        _wasDodging = dodging;
+        var velocity = dodging
+            ? _dodgeDirection * PlayerDodge.Speed(stats.Value(CoreStats.DodgeDistance), stats.Value(CoreStats.DodgeDuration))
+            : PlayerMotion.Step(
+                current,
+                input,
+                moveSpeed,
+                stats.Value(CoreStats.MoveAcceleration),
+                stats.Value(CoreStats.MoveDeceleration),
+                (float)delta);
         Velocity = velocity.FromPlane();
         MoveAndSlide();
 
