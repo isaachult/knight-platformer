@@ -46,7 +46,7 @@ Game.sln, global.json, nuget.config, Directory.Build.props   repo root: dotnet e
 game/                     Godot project: project.godot, Game.csproj (assembly "Game"), scenes/ (boot only)
 game/app/                 GameRoot (the one autoload, composition root), Services, SceneRouter, Scenes, ISceneRoot
 game/adapters/            Domain <-> Godot conversions (PlaneVectors, ContentLoader, GodotGameLog)
-game/content/             Data (.tres): config, camera, input, players/, sandbox/, stats/
+game/content/             Data (.tres): config, camera, input, players/, sandbox/, stats/, weapons/
 game/features/            Scenes and nodes per feature (camera/, combat/, dev/, errors/, input/, player/, sandbox/)
 game/localization/        Translation CSVs (en.csv)
 src/Game.Domain/          Game rules, plain C#, no Godot reference
@@ -86,6 +86,11 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   on an invulnerable target doesn't count, so it lands when the invulnerability ends. Layer bits are in
   `PhysicsLayers` (`game/app/`), named in `project.godot` `[layer_names]`; keep both in step.
   The dodge action calls `Encounter.TryStartDodge`; `PlayerBody` then moves at `dodge_distance / dodge_duration`.
+- Weapons are content: `game/content/weapons/<name>.tres` (`WeaponResource` → `WeaponDefinition`: combo steps and a
+  heavy attack, each an `AttackDefinition`); see `docs/recipes/how-to-add-a-weapon.md`. The timing rules (wind-up,
+  active, recovery, buffering, combo window, dodge cancel during recovery) are `AttackSequence` in the domain;
+  `PlayerWeapon` (`features/player/`) turns the attack actions into it and shows its `Hitbox` while active, a new
+  swing each attack (a target is hit once per swing while it stays in the box). The sandbox equips the weapon in `sandbox_settings.tres`.
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services
   through `Bind` (also for a scene run directly with F6, via `Adopt`); `GameRoot.Services` is only a safety

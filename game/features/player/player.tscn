@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://bqscd2s06bnx1" path="res://features/player/PlayerBody.cs" id="1_sjcu7"]
 [ext_resource type="Script" uid="uid://byfwm3hfithsp" path="res://features/combat/Hurtbox.cs" id="2_fcb3x"]
+[ext_resource type="Script" uid="uid://cav1kupyff63d" path="res://features/player/PlayerWeapon.cs" id="3_i250s"]
+[ext_resource type="Script" uid="uid://doteo16aatkup" path="res://features/combat/Hitbox.cs" id="4_6xbq4"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fcb3x"]
 radius = 0.3
@@ -25,11 +27,24 @@ size = Vector3(0.15, 0.15, 0.3)
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_emvbc"]
 radius = 0.35
 
-[node name="Player" type="CharacterBody3D" unique_id=407301963 node_paths=PackedStringArray("Visual", "Hurtbox")]
+[sub_resource type="BoxShape3D" id="BoxShape3D_y2cyt"]
+size = Vector3(1.2, 2, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7mbft"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.95, 0.9, 0.6, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kt1oa"]
+material = SubResource("StandardMaterial3D_7mbft")
+size = Vector3(1.2, 0.05, 1.4)
+
+[node name="Player" type="CharacterBody3D" unique_id=407301963 node_paths=PackedStringArray("Visual", "Weapon", "Hurtbox")]
 axis_lock_linear_y = true
 motion_mode = 1
 script = ExtResource("1_sjcu7")
 Visual = NodePath("Visual")
+Weapon = NodePath("Weapon")
 Hurtbox = NodePath("Hurtbox")
 
 [node name="Shape" type="CollisionShape3D" parent="." unique_id=1753500898]
@@ -52,3 +67,22 @@ script = ExtResource("2_fcb3x")
 [node name="Shape" type="CollisionShape3D" parent="Hurtbox" unique_id=498216530]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("CylinderShape3D_emvbc")
+
+[node name="Weapon" type="Node3D" parent="." unique_id=439960605 node_paths=PackedStringArray("Hitbox", "HitboxShape", "SwingMesh")]
+script = ExtResource("3_i250s")
+Hitbox = NodePath("Hitbox")
+HitboxShape = NodePath("Hitbox/Shape")
+SwingMesh = NodePath("Swing")
+
+[node name="Hitbox" type="Area3D" parent="Weapon" unique_id=1564847168]
+script = ExtResource("4_6xbq4")
+
+[node name="Shape" type="CollisionShape3D" parent="Weapon/Hitbox" unique_id=1344728664]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.7)
+shape = SubResource("BoxShape3D_y2cyt")
+
+[node name="Swing" type="MeshInstance3D" parent="Weapon" unique_id=1992366138]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -0.7)
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_kt1oa")
