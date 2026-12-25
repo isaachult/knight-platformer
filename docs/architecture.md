@@ -699,7 +699,6 @@ mapping case, tests).
 
 - **Height:** likely later (stairs, jumps, ledges). Bodies unlock Y; the domain moves to `Vector3` only
   when height matters for a rule, with its own decision record ([0012](decisions/0012-3d-on-a-ground-plane.md)).
-- **Camera projection:** orthographic or narrow-angle perspective, decided in POC 1 (#32).
 - **Mid-run saves:** can the player quit mid-run and resume? If yes, `RunState` (including the player's
   combatant) and RNG stream state get a save section.
 - **GdUnit4 placement:** tests inside `game/` vs. a separate test project referencing the Godot project.

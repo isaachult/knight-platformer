@@ -11,18 +11,9 @@ Distance = 18.0
 FieldOfViewDegrees = 30.0
 OrthographicSize = 10.0
 
-[sub_resource type="Resource" id="Resource_yg4wn"]
-script = ExtResource("1_md33k")
-Name = "orthographic"
-Projection = 1
-PitchDegrees = 55.0
-Distance = 18.0
-FieldOfViewDegrees = 30.0
-OrthographicSize = 10.0
-
 [resource]
 script = ExtResource("2_vn3u2")
-Presets = Array[ExtResource("1_md33k")]([SubResource("Resource_xtqoo"), SubResource("Resource_yg4wn")])
+Presets = Array[ExtResource("1_md33k")]([SubResource("Resource_xtqoo")])
 FollowHalfLife = 0.08
 AimLead = 1.5
 AimLeadHalfLife = 0.25
