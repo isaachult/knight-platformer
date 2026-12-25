@@ -34,7 +34,9 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     private Vector2 _ownVelocity;
     private bool _cursorOnGround;
     private Vector2 _cursorPoint;
+    private Vector2 _stick;
     private readonly LureDot _lureDot = new();
+    private readonly RayCast3D _lureRay = new() { TopLevel = true, Enabled = false, CollisionMask = PhysicsLayers.World };
 
     /// <summary>The model that turns to face the aim; the collision shape doesn't turn.</summary>
     [Export]
@@ -97,6 +99,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     public override void _Ready()
     {
         AddChild(_lureDot);
+        AddChild(_lureRay);
         if (Visual is null || Hurtbox is null)
         {
             GD.PushError($"{Name}: {nameof(Visual)} and {nameof(Hurtbox)} must be set; the player is disabled.");
@@ -191,6 +194,9 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
     }
 
     // The dead never shine (the domain says so); the step still runs so the battery and the dot keep up.
+    // Mouse: the cursor's ground point. Stick: along the aim, as far as the stick is tilted (full tilt = full range;
+    // released, full range). The domain pulls it in to the range; the walls stop it here (a point behind a wall would
+    // pull enemies into the wall).
     private void StepLure(float delta, Vector2 aim)
     {
         if (Lure is null)
@@ -199,9 +205,65 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         }
 
         var origin = GlobalPosition.ToPlane();
-        var aimPoint = _cursorOnGround ? _cursorPoint : origin + (aim * Lure.Range);
-        Lure.Step(delta, Godot.Input.IsActionPressed(InputActionNames.Lure), origin.ToNumerics(), aimPoint.ToNumerics());
+        var tilt = _stick == Vector2.Zero ? 1f : Mathf.Min(_stick.Length(), 1f);
+        var aimPoint = _cursorOnGround && _devices!.Current == InputDevice.KeyboardMouse ? _cursorPoint : origin + (aim * Lure.Range * tilt);
+        var held = Godot.Input.IsActionPressed(InputActionNames.Lure);
+        if (held)
+        {
+            aimPoint = StopAtWalls(origin, LureAimClamp(origin, aimPoint));
+        }
+
+        Lure.Step(delta, held, origin.ToNumerics(), aimPoint.ToNumerics());
         _lureDot.Show(Lure.IsShining, Lure.Point);
+    }
+
+    private Vector2 LureAimClamp(Vector2 origin, Vector2 aimPoint) =>
+        Game.Domain.Combat.LureAim.Point(origin.ToNumerics(), aimPoint.ToNumerics(), Lure!.Range).ToPlane();
+
+    // The first static body (a wall) between the player and the point; bodies of enemies don't stop it. A short step
+    // back off the wall keeps the point inside the room. Detection numbers, not tuning.
+    private Vector2 StopAtWalls(Vector2 origin, Vector2 point)
+    {
+        const float RayHeight = 0.5f;
+        const float WallMargin = 0.3f;
+        const int MaxSkips = 8;
+        var offset = point - origin;
+        if (offset.LengthSquared() < 1e-6f)
+        {
+            return point;
+        }
+
+        _lureRay.GlobalPosition = origin.FromPlane() + (Vector3.Up * RayHeight);
+        _lureRay.TargetPosition = offset.FromPlane();
+        var result = point;
+        for (var i = 0; i < MaxSkips; i++)
+        {
+            _lureRay.ForceRaycastUpdate();
+            if (!_lureRay.IsColliding())
+            {
+                break;
+            }
+
+            if (_lureRay.GetCollider() is StaticBody3D)
+            {
+                var hit = _lureRay.GetCollisionPoint().ToPlane();
+                var direction = offset.Normalized();
+                result = origin + (direction * Mathf.Max(0f, origin.DistanceTo(hit) - WallMargin));
+                break;
+            }
+
+            if (_lureRay.GetCollider() is CollisionObject3D other)
+            {
+                _lureRay.AddException(other);
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        _lureRay.ClearExceptions();
+        return result;
     }
 
     private void OnHitTaken(HitResult result, Vector2 direction) => _knockback.Add(direction, result.Knockback);
@@ -235,6 +297,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         _cursorOnGround = cursorOnGround;
         _cursorPoint = cursorPoint;
         var stick = Godot.Input.GetVector(InputActionNames.AimLeft, InputActionNames.AimRight, InputActionNames.AimUp, InputActionNames.AimDown);
+        _stick = stick;
         var facing = PlayerFacing.Resolve(_devices!.Current, cursorOnGround, cursorPoint, GlobalPosition.ToPlane(), stick, moveInput, Facing);
         if (!Input.AimAssist.Applies(_devices.Current, AimAssist, stick, moveInput))
         {

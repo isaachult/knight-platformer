@@ -38,6 +38,16 @@ public sealed class LureTests
     }
 
     [Fact]
+    public void A_fresh_lure_left_dark_stays_full()
+    {
+        var lure = NewLure();
+
+        Hold(lure, 1f, held: false);
+
+        Assert.Equal(1f, lure.Charge);
+    }
+
+    [Fact]
     public void Holding_drains_a_full_battery_in_battery_seconds_then_locks()
     {
         var lure = NewLure();

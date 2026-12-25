@@ -95,7 +95,7 @@ public sealed class Lure
         var delay = stats.Value(CoreStats.LureRefillDelay);
         var before = _sinceShone;
         _sinceShone += deltaSeconds;
-        var refillSeconds = Math.Clamp(_sinceShone - Math.Max(before, delay), 0.0, deltaSeconds);
+        var refillSeconds = before >= delay ? deltaSeconds : Math.Max(0.0, _sinceShone - delay);
         Charge = (float)Math.Min(1.0, Charge + (refillSeconds * stats.Value(CoreStats.LureRefillRate)));
         if (IsLocked && Charge >= stats.Value(CoreStats.LureRestartFraction))
         {
