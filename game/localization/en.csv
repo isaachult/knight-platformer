@@ -5,6 +5,9 @@ ui.error.quit,Quit
 ui.hud.health,Health
 ui.hud.stamina,Stamina
 ui.hud.defeated,Defeated
+ui.hud.lure,Laser
+ui.hud.heal_charges,Cheese
+ui.hud.skill_empty,Empty
 player.default.name,Mouse Knight
 player.default.desc,"A small knight with a sewing-needle sword, light on its feet."
 enemy.mad_catter.name,Mad Catter

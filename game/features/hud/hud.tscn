@@ -30,11 +30,46 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[node name="Hud" type="CanvasLayer" unique_id=658805386 node_paths=PackedStringArray("HealthBar", "HealthText", "StaminaBar", "DefeatedMessage")]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lurebg"]
+bg_color = Color(0, 0, 0, 0.55)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lurefill"]
+bg_color = Color(0.95, 0.25, 0.35, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_healfill"]
+bg_color = Color(0.95, 0.85, 0.35, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skillfill"]
+bg_color = Color(0.4, 0.7, 0.95, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="Hud" type="CanvasLayer" unique_id=658805386 node_paths=PackedStringArray("HealthBar", "HealthText", "StaminaBar", "LureRow", "LureBar", "HealChargeRow", "HealChargeText", "HealChargeBar", "SkillRow", "SkillSlotTemplate", "DefeatedMessage")]
 script = ExtResource("1_o2j8g")
 HealthBar = NodePath("Margin/Rows/Health/Bar")
 HealthText = NodePath("Margin/Rows/Health/Value")
 StaminaBar = NodePath("Margin/Rows/Stamina/Bar")
+LureRow = NodePath("Margin/Rows/Lure")
+LureBar = NodePath("Margin/Rows/Lure/Bar")
+HealChargeRow = NodePath("Margin/Rows/HealCharges")
+HealChargeText = NodePath("Margin/Rows/HealCharges/Value")
+HealChargeBar = NodePath("Margin/Rows/HealCharges/Bar")
+SkillRow = NodePath("Margin/Rows/Skills")
+SkillSlotTemplate = NodePath("Margin/Rows/Skills/SlotTemplate")
 DefeatedMessage = NodePath("Defeated")
 
 [node name="Margin" type="MarginContainer" parent="." unique_id=1269382035]
@@ -92,6 +127,87 @@ layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_7oyx6")
 theme_override_styles/fill = SubResource("StyleBoxFlat_5torn")
+show_percentage = false
+
+[node name="Lure" type="HBoxContainer" parent="Margin/Rows" unique_id=945473741]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Caption" type="Label" parent="Margin/Rows/Lure" unique_id=815463035]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+text = "ui.hud.lure"
+
+[node name="Bar" type="ProgressBar" parent="Margin/Rows/Lure" unique_id=1974035294]
+custom_minimum_size = Vector2(260, 12)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_lurebg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_lurefill")
+max_value = 1.0
+step = 0.0
+value = 1.0
+show_percentage = false
+
+[node name="HealCharges" type="HBoxContainer" parent="Margin/Rows" unique_id=883462195]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Caption" type="Label" parent="Margin/Rows/HealCharges" unique_id=1942779626]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+text = "ui.hud.heal_charges"
+
+[node name="Value" type="Label" parent="Margin/Rows/HealCharges" unique_id=130310422]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+
+[node name="Bar" type="ProgressBar" parent="Margin/Rows/HealCharges" unique_id=1496700938]
+visible = false
+custom_minimum_size = Vector2(190, 12)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_lurebg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_healfill")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="Skills" type="HBoxContainer" parent="Margin/Rows" unique_id=1387797581]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SlotTemplate" type="VBoxContainer" parent="Margin/Rows/Skills" unique_id=956166952]
+visible = false
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Name" type="Label" parent="Margin/Rows/Skills/SlotTemplate" unique_id=1885730871]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+text = "ui.hud.skill_empty"
+
+[node name="Bar" type="ProgressBar" parent="Margin/Rows/Skills/SlotTemplate" unique_id=1347016493]
+custom_minimum_size = Vector2(130, 10)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_lurebg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_skillfill")
+max_value = 1.0
+step = 0.0
+value = 1.0
 show_percentage = false
 
 [node name="Defeated" type="Label" parent="." unique_id=55273257]

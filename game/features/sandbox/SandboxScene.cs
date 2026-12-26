@@ -149,14 +149,6 @@ public partial class SandboxScene : Node3D, ISceneRoot
         Player.Lure = new Lure(combatant, definition.LureTag);
         Player.AimAssist = services.AimAssist;
         Player.AimTargets = _enemies;
-        if (Hud is null)
-        {
-            services.Log.Error("Sandbox: Hud is not set; no HUD.");
-        }
-        else
-        {
-            Hud.Track(combatant);
-        }
         if (Feedback?.Settings is { } feedback)
         {
             Player.KnockbackHalfLife = feedback.KnockbackHalfLife;
@@ -171,6 +163,14 @@ public partial class SandboxScene : Node3D, ISceneRoot
         }
         EquipWeapon(services, combatant);
         EquipSkills(services, combatant);
+        if (Hud is null)
+        {
+            services.Log.Error("Sandbox: Hud is not set; no HUD.");
+        }
+        else
+        {
+            Hud.Track(combatant, Player.Skills, Player.HealCharges, Player.Lure);
+        }
 
         // A dev tool like DevTools: release builds don't get it.
         if (DamageZone is null)
