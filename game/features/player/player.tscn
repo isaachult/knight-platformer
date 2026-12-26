@@ -4,25 +4,13 @@
 [ext_resource type="Script" uid="uid://byfwm3hfithsp" path="res://features/combat/Hurtbox.cs" id="2_fcb3x"]
 [ext_resource type="Script" uid="uid://cav1kupyff63d" path="res://features/player/PlayerWeapon.cs" id="3_i250s"]
 [ext_resource type="Script" uid="uid://doteo16aatkup" path="res://features/combat/Hitbox.cs" id="4_6xbq4"]
+[ext_resource type="Script" uid="uid://dmo7jjqts8cbs" path="res://features/player/PlayerSprite.cs" id="5_spr"]
+[ext_resource type="SpriteFrames" path="res://features/player/placeholder/mouse_frames.tres" id="6_frm"]
+[ext_resource type="SpriteFrames" path="res://features/player/placeholder/mouse_flash_frames.tres" id="7_fla"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fcb3x"]
 radius = 0.3
 height = 1.0
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_emvbc"]
-albedo_color = Color(0.6, 0.65, 0.75, 1)
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_i250s"]
-material = SubResource("StandardMaterial3D_emvbc")
-radius = 0.3
-height = 1.0
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6xbq4"]
-albedo_color = Color(0.9, 0.75, 0.3, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_y2cyt"]
-material = SubResource("StandardMaterial3D_6xbq4")
-size = Vector3(0.15, 0.15, 0.3)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_emvbc"]
 radius = 0.35
@@ -39,11 +27,12 @@ albedo_color = Color(0.95, 0.9, 0.6, 0.5)
 material = SubResource("StandardMaterial3D_7mbft")
 size = Vector3(1.2, 0.05, 1.4)
 
-[node name="Player" type="CharacterBody3D" unique_id=407301963 node_paths=PackedStringArray("Visual", "Weapon", "Hurtbox")]
+[node name="Player" type="CharacterBody3D" unique_id=407301963 node_paths=PackedStringArray("Visual", "Sprite", "Weapon", "Hurtbox")]
 axis_lock_linear_y = true
 motion_mode = 1
 script = ExtResource("1_sjcu7")
 Visual = NodePath("Visual")
+Sprite = NodePath("Visual/Sprite")
 Weapon = NodePath("Weapon")
 Hurtbox = NodePath("Hurtbox")
 
@@ -53,13 +42,31 @@ shape = SubResource("CapsuleShape3D_fcb3x")
 
 [node name="Visual" type="Node3D" parent="." unique_id=865303894]
 
-[node name="Body" type="MeshInstance3D" parent="Visual" unique_id=35690040]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-mesh = SubResource("CapsuleMesh_i250s")
+[node name="Sprite" type="Node3D" parent="Visual" unique_id=1903289905 node_paths=PackedStringArray("Frames", "Flash")]
+script = ExtResource("5_spr")
+Frames = NodePath("Frames")
+Flash = NodePath("Flash")
 
-[node name="Nose" type="MeshInstance3D" parent="Visual" unique_id=280471923]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.35)
-mesh = SubResource("BoxMesh_y2cyt")
+[node name="Frames" type="AnimatedSprite3D" parent="Visual/Sprite" unique_id=920300834]
+cast_shadow = 0
+offset = Vector2(0, 48)
+pixel_size = 0.0125
+billboard = 1
+shaded = false
+alpha_cut = 1
+sprite_frames = ExtResource("6_frm")
+animation = &"idle"
+
+[node name="Flash" type="AnimatedSprite3D" parent="Visual/Sprite" unique_id=1933684788]
+visible = false
+cast_shadow = 0
+offset = Vector2(0, 48)
+pixel_size = 0.0125
+billboard = 1
+shaded = false
+alpha_cut = 1
+sprite_frames = ExtResource("7_fla")
+animation = &"idle"
 
 [node name="Hurtbox" type="Area3D" parent="." unique_id=444554911]
 script = ExtResource("2_fcb3x")

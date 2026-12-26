@@ -123,6 +123,13 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   within `stat.lure_chase_radius` (a `LurePull` to `EnemyBrain`, distracted for `stat.lure_distract_seconds` after).
   `PlayerBody` steps it on `lure` (cursor ground point, or the stick's direction times its tilt), stops the point at the
   first wall (a ray) and shows a `LureDot`; the sandbox hands the lure to each enemy. The player must move before enemies.
+- Player sprite (placeholder, #184): `PlayerSprite` (`features/player/`, under the player's `Visual`) is a camera-facing
+  `AnimatedSprite3D` that plays still frames with no tweening: `idle`, `run` (one bound in 8 frames, its speed scaled by
+  the player's speed), `attack` (frame per attack phase), `dodge`, `heal`, `down`. It mirrors to face left or right with
+  the aim. `PlayerPoses` (engine-free, tested) picks the pose. The frames and both `SpriteFrames` (normal, and white
+  silhouettes for the hit flash) are drawn by `python3 tools/make_placeholder_mouse.py` (`--sheet` writes
+  `build/mouse_sheet.png`); change a pose's numbers there and run it again. `HitFeedback` flashes `IHitFlash` parts
+  (the sprite) as well as meshes.
 - Hit feedback: a landed hit calls `Hurtbox.TakeHit` (event `HitTaken`, with a push direction away from the
   `Hitbox.Source`). Bodies apply knockback (`Knockback`: a hit's knockback strength is the push's starting speed in m/s,
   fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,

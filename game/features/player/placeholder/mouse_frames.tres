@@ -1,0 +1,107 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://features/player/placeholder/idle_0.png" id="1"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/idle_1.png" id="2"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/run_0.png" id="3"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/run_1.png" id="4"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/run_2.png" id="5"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/run_3.png" id="6"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/run_4.png" id="7"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/run_5.png" id="8"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/run_6.png" id="9"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/run_7.png" id="10"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/attack_0.png" id="11"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/attack_1.png" id="12"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/attack_2.png" id="13"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/dodge_0.png" id="14"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/dodge_1.png" id="15"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/heal_0.png" id="16"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/heal_1.png" id="17"]
+[ext_resource type="Texture2D" path="res://features/player/placeholder/down_0.png" id="18"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 2.5
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10")
+}],
+"loop": true,
+"name": &"run",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15")
+}],
+"loop": true,
+"name": &"dodge",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("16")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17")
+}],
+"loop": true,
+"name": &"heal",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("18")
+}],
+"loop": false,
+"name": &"down",
+"speed": 1.0
+}]
