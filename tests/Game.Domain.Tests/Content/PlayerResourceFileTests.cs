@@ -33,9 +33,9 @@ public partial class PlayerResourceFileTests
         foreach (var file in files)
         {
             var name = Path.GetFileName(file);
-            var (id, baseStats) = Read(name, File.ReadAllLines(file));
+            var (id, baseStats, lureTag) = Read(name, File.ReadAllLines(file));
 
-            Assert.True(PlayerDefinition.TryCreate(id, baseStats, out var player, out var problems), $"{name}: {string.Join(" ", problems)}");
+            Assert.True(PlayerDefinition.TryCreate(id, baseStats, lureTag, out var player, out var problems), $"{name}: {string.Join(" ", problems)}");
             Assert.Equal(Path.GetFileNameWithoutExtension(name), player.Id.Key.Name);
         }
     }
@@ -56,18 +56,20 @@ public partial class PlayerResourceFileTests
             "script = ExtResource(\"1_a\")",
             "[resource]",
             "Id = \"player.sample\"",
+            "LureTag = \"sample_tag\"",
             "BaseStats = Array[ExtResource(\"1_a\")]([SubResource(\"Resource_x\"), SubResource(\"Resource_y\")])",
         ];
 
-        var (id, baseStats) = Read("sample.tres", lines);
+        var (id, baseStats, lureTag) = Read("sample.tres", lines);
 
         Assert.Equal("player.sample", id);
+        Assert.Equal("sample_tag", lureTag);
         Assert.Equal([("stat.max_health", 120.5f), (null, 0f)], baseStats);
     }
 
-    // The player's Id and, for each BaseStats entry, the referenced stat file's Id (null if the entry has no
+    // The player's Id, its LureTag and, for each BaseStats entry, the referenced stat file's Id (null if the entry has no
     // Stat) and its Value (0 when Godot left it out). Fails the test on anything it can't follow.
-    private static (string? Id, List<(string? Stat, float Value)> BaseStats) Read(string name, string[] lines)
+    private static (string? Id, List<(string? Stat, float Value)> BaseStats, string? LureTag) Read(string name, string[] lines)
     {
         Assert.Contains(lines, line => line.StartsWith("[gd_resource", StringComparison.Ordinal) && line.Contains("script_class=\"PlayerResource\"", StringComparison.Ordinal));
 
@@ -122,7 +124,7 @@ public partial class PlayerResourceFileTests
             baseStats.Add((stat, value));
         }
 
-        return (id, baseStats);
+        return (id, baseStats, resource.TryGetValue("LureTag", out var tag) ? tag.Trim('"') : null);
     }
 
     [GeneratedRegex("""^\[ext_resource [^\]]*path="(?<path>[^"]+)"[^\]]* id="(?<id>[^"]+)"\]$""")]

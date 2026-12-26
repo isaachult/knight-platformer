@@ -58,6 +58,27 @@ public static class CoreStats
     /// <summary>The share of movement speed left while using a heal charge (0 stands still, 1 full speed).</summary>
     public static readonly StatId HealMoveFactor = StatId.Parse("stat.heal_move_factor");
 
+    /// <summary>How far from its holder the lure's point can be, in metres.</summary>
+    public static readonly StatId LureRange = StatId.Parse("stat.lure_range");
+
+    /// <summary>How close to the lure's point (metres) an enemy with the lure's tag must be to chase it.</summary>
+    public static readonly StatId LureChaseRadius = StatId.Parse("stat.lure_chase_radius");
+
+    /// <summary>Seconds the lure shines on a full battery.</summary>
+    public static readonly StatId LureBatterySeconds = StatId.Parse("stat.lure_battery_seconds");
+
+    /// <summary>Seconds after the lure stops shining before its battery refills.</summary>
+    public static readonly StatId LureRefillDelay = StatId.Parse("stat.lure_refill_delay");
+
+    /// <summary>Share of a full lure battery refilled per second.</summary>
+    public static readonly StatId LureRefillRate = StatId.Parse("stat.lure_refill_rate");
+
+    /// <summary>After the lure's battery ran empty, the share it must refill to before it shines again.</summary>
+    public static readonly StatId LureRestartFraction = StatId.Parse("stat.lure_restart_fraction");
+
+    /// <summary>Seconds an enemy stands confused after the lure stops pulling it.</summary>
+    public static readonly StatId LureDistractSeconds = StatId.Parse("stat.lure_distract_seconds");
+
     /// <summary>
     /// Every stat the code reads. Add new ones here too. Keep this last: static fields initialise in
     /// order, so the fields above must come first or <c>All</c> would hold default IDs.
@@ -80,5 +101,12 @@ public static class CoreStats
         HealChargeAmount,
         HealChargeSeconds,
         HealMoveFactor,
+        LureRange,
+        LureChaseRadius,
+        LureBatterySeconds,
+        LureRefillDelay,
+        LureRefillRate,
+        LureRestartFraction,
+        LureDistractSeconds,
     ];
 }

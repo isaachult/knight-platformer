@@ -13,3 +13,4 @@ Value = 0.5
 script = ExtResource("3_8samg")
 Id = "player.default"
 BaseStats = Array[ExtResource("1_q0vpj")]([SubResource("Resource_ndkcw")])
+LureTag = "cat"

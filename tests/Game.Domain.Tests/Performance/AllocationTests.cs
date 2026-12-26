@@ -211,6 +211,24 @@ public class AllocationTests
     }
 
     [Fact]
+    public void Shining_the_lure_and_pulling_allocates_nothing()
+    {
+        var lure = new Game.Domain.Combat.Lure(Combat.CombatTestData.Player(), "cat");
+        var enemy = Combat.Enemies.EnemyTestData.PouncerDefinition;
+        var held = false;
+        var pulled = 0;
+        Action step = () =>
+        {
+            held = !held;
+            lure.Step(1f / 600f, held, System.Numerics.Vector2.Zero, System.Numerics.Vector2.UnitX);
+            pulled += lure.TryPull(enemy, System.Numerics.Vector2.Zero, out _) ? 1 : 0;
+        };
+
+        Assert.Equal(0, Allocations.Measure(step, Warmup));
+        Assert.True(pulled > 0);
+    }
+
+    [Fact]
     public void Flying_a_projectile_allocates_nothing()
     {
         var flight = new Game.Domain.Combat.Projectiles.ProjectileFlight(
