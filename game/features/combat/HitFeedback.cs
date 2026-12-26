@@ -57,7 +57,7 @@ public partial class HitFeedback : Node
         ArgumentNullException.ThrowIfNull(model);
         _ = _watched.RemoveAll(w => !IsInstanceValid(w.Hurtbox));
         var watched = new Watched(hurtbox, isPlayer, size);
-        CollectMeshes(model, watched.Meshes);
+        CollectMeshes(model, watched.Meshes, watched.Flashers);
         hurtbox.HitTaken += (result, _) => OnHit(watched, result);
         _watched.Add(watched);
     }
@@ -135,16 +135,21 @@ public partial class HitFeedback : Node
         }
     }
 
-    private static void CollectMeshes(Node node, List<MeshInstance3D> meshes)
+    private static void CollectMeshes(Node node, List<MeshInstance3D> meshes, List<IHitFlash> flashers)
     {
         if (node is MeshInstance3D mesh)
         {
             meshes.Add(mesh);
         }
 
+        if (node is IHitFlash flasher)
+        {
+            flashers.Add(flasher);
+        }
+
         foreach (var child in node.GetChildren())
         {
-            CollectMeshes(child, meshes);
+            CollectMeshes(child, meshes, flashers);
         }
     }
 
@@ -175,13 +180,21 @@ public partial class HitFeedback : Node
         ShowNumber(watched, result.Damage);
     }
 
-    private static void SetOverlay(Watched watched, Material? material)
+    private void SetOverlay(Watched watched, Material? material)
     {
         foreach (var mesh in watched.Meshes)
         {
             if (IsInstanceValid(mesh))
             {
                 mesh.MaterialOverlay = material;
+            }
+        }
+
+        foreach (var flasher in watched.Flashers)
+        {
+            if (flasher is not GodotObject node || IsInstanceValid(node))
+            {
+                flasher.SetFlash(material is null ? null : Settings.FlashColor);
             }
         }
     }
@@ -251,6 +264,8 @@ public partial class HitFeedback : Node
         public bool IsPlayer { get; } = isPlayer;
 
         public List<MeshInstance3D> Meshes { get; } = [];
+
+        public List<IHitFlash> Flashers { get; } = [];
 
         public float FlashLeft { get; set; }
     }

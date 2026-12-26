@@ -3,6 +3,7 @@ using Game.Adapters;
 using Game.App;
 using Game.Domain.Combat;
 using Game.Domain.Combat.Contracts;
+using Game.Domain.Combat.Weapons;
 using Game.Domain.Shared.Stats;
 using Game.Features.Camera;
 using Game.Features.Combat;
@@ -51,6 +52,10 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
 
     /// <summary>How fast knockback fades; set from the hit feedback settings.</summary>
     public float KnockbackHalfLife { get; set; }
+
+    /// <summary>The frame-by-frame sprite; optional (a model without one just turns with <see cref="Visual"/>).</summary>
+    [Export]
+    public PlayerSprite? Sprite { get; set; }
 
     /// <summary>The player's weapon; optional (no attacks without it).</summary>
     [Export]
@@ -133,6 +138,7 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
             MoveAndSlide();
             BlockAtWalls();
             Visual.Rotation = new Vector3(DownPitch, Visual.Rotation.Y, 0f);
+            Sprite?.Show(PlayerPose.Down, AttackPhase.Idle, Facing.X, 0f, 0f);
             StepLure((float)delta, Vector2.Zero);
             return;
         }
@@ -209,6 +215,13 @@ public partial class PlayerBody : CharacterBody3D, ICameraTarget
         Facing = Weapon is { Sequence.IsAttacking: true } ? Weapon.SwingFacing : aim;
 
         Visual.Rotation = new Vector3(0f, PlayerFacing.YawFor(Facing), 0f);
+        if (Sprite is not null)
+        {
+            var swinging = Weapon is { Sequence.IsAttacking: true };
+            var speed = _ownVelocity.Length();
+            var pose = PlayerPoses.Choose(false, dodging, healing, swinging, speed, Sprite.RunThreshold);
+            Sprite.Show(pose, Weapon?.Sequence?.Phase ?? AttackPhase.Idle, Facing.X, speed, moveSpeed);
+        }
         // The lure follows the player's own aim: aim assist would snap the point onto enemies.
         StepLure((float)delta, _unassistedAim);
     }
