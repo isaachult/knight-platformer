@@ -11,7 +11,7 @@ namespace Game.Features.Hud;
 /// player is defeated. Plain <see cref="Control"/> nodes, scaled with the window by the project's
 /// <c>canvas_items</c> stretch; captions are translation keys (<c>ui.hud.*</c>, a skill's <c>&lt;id&gt;.name</c>).
 /// Reads what it tracks every frame; texts are rebuilt only when their numbers change, and the skill boxes are
-/// built once in <see cref="Track"/>, so a frame allocates nothing.
+/// built once in <see cref="TrackSkills"/>, so a frame allocates nothing.
 /// </summary>
 public partial class GameHud : CanvasLayer
 {
@@ -23,6 +23,7 @@ public partial class GameHud : CanvasLayer
     private SkillSlots? _skills;
     private HealCharges? _healCharges;
     private Lure? _lure;
+    private bool _nodesSet;
     private ProgressBar[] _skillBars = [];
     private int _shownHealth = -1;
     private int _shownMaxHealth = -1;
@@ -81,18 +82,24 @@ public partial class GameHud : CanvasLayer
     public float UnavailableAlpha { get; set; } = 0.45f;
 
     /// <summary>
-    /// Shows <paramref name="player"/>'s health and stamina, and, when given, its skill slots, heal charges and lure.
+    /// Shows <paramref name="player"/>'s health and stamina, and, when given, its heal charges and lure. Skill slots
+    /// come separately (<see cref="TrackSkills"/>), so the rest shows even if equipping skills fails.
     /// </summary>
-    public void Track(Combatant player, SkillSlots? skills = null, HealCharges? healCharges = null, Lure? lure = null)
+    public void Track(Combatant player, HealCharges? healCharges = null, Lure? lure = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         _player = player;
-        _skills = skills;
         _healCharges = healCharges;
         _lure = lure;
         _shownHealth = -1;
         _shownCharges = -1;
-        if (IsNodeReady())
+    }
+
+    /// <summary>Shows one box per slot of <paramref name="skills"/> (null hides the skill row).</summary>
+    public void TrackSkills(SkillSlots? skills)
+    {
+        _skills = skills;
+        if (_nodesSet)
         {
             BuildSkillSlots();
         }
@@ -111,6 +118,7 @@ public partial class GameHud : CanvasLayer
 
         DefeatedMessage.Visible = false;
         SkillSlotTemplate.Visible = false;
+        _nodesSet = true;
         BuildSkillSlots();
     }
 
