@@ -29,8 +29,8 @@ Run `dotnet` from the repo root and Godot against `game/`.
   `content: N items, E errors, W warnings` and exits 1 on errors.
   Build from Godot: `godot --headless --path game --build-solutions --quit`.
   Scripted fight: `godot --headless --path game -- --scenario sandbox_smoke` (debug builds) plays the sandbox with
-  gamepad input until the player has dealt damage and killed an enemy (exit 0), or fails (exit 1) when the player
-  dies or after 900 physics frames (about 15 s). It uses the sandbox content, so content changes can break it. It prints
+  gamepad input until the player has dealt damage, killed an enemy, used each equipped skill, shone the lure and finished
+  a heal charge (exit 0), or fails (exit 1) when the player dies or after 1500 physics frames (about 25 s). It uses the sandbox content, so content changes can break it. It prints
   `scenario sandbox_smoke: passed|failed (...)`. `SandboxScenario` (`features/sandbox/`).
 - Test: `dotnet test` runs both test projects (xunit.v3 on Microsoft.Testing.Platform, opted in via
   `global.json`). `tests/Game.Domain.Tests` tests the domain; `tests/Game.Tests` tests Godot-side plain

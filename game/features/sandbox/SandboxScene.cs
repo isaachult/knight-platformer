@@ -223,6 +223,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
             Services = _services,
             Player = Player,
             PlayerId = _player.Id,
+            PlayerCombatant = _player,
             Enemies = _enemies,
         });
     }
