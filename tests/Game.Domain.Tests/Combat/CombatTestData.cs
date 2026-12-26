@@ -49,6 +49,7 @@ internal static class CombatTestData
         new(CoreStats.HealChargeAmount, HealChargeAmount, 0, 9_999),
         new(CoreStats.HealChargeSeconds, HealChargeSeconds, 0.05f, 10),
         new(CoreStats.HealMoveFactor, 0.4f, 0, 1),
+        new(CoreStats.SkillCooldownFactor, 1, 0.1f, 10),
         new(CoreStats.LureRange, LureRange, 0.5f, 50),
         new(CoreStats.LureChaseRadius, LureChaseRadius, 0.1f, 30),
         new(CoreStats.LureBatterySeconds, LureBatterySeconds, 0.1f, 60),

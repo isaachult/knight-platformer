@@ -18,6 +18,13 @@ public partial class SandboxSettingsResource : Resource
     [Export]
     public string Weapon { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The player's skills, as skill IDs (<c>skill.needle_throw</c>), in slot order; an empty entry leaves its slot
+    /// empty. At most the config's skill slot count.
+    /// </summary>
+    [Export]
+    public Godot.Collections.Array<string> Skills { get; set; } = [];
+
     /// <summary>After the player is defeated, how long until the arena restarts (game time, so hitstop adds to it).</summary>
     [Export(PropertyHint.Range, "0,10,0.1,suffix:s")]
     public float RestartDelaySeconds { get; set; }

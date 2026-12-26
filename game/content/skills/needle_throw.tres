@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillResource" format=3]
+
+[ext_resource type="Script" uid="uid://cbmn8phoys7hl" path="res://definitions/skills/SkillResource.cs" id="1_skill"]
+[ext_resource type="Script" uid="uid://by7aq7hpj3kiy" path="res://definitions/effects/EffectResource.cs" id="2_eff"]
+[ext_resource type="Script" uid="uid://lm8llvtfy4qc" path="res://definitions/effects/SpawnEffectResource.cs" id="3_spawn"]
+
+[sub_resource type="Resource" id="Resource_spawn"]
+script = ExtResource("3_spawn")
+What = "projectile.thrown_needle"
+
+[resource]
+script = ExtResource("1_skill")
+Id = "skill.needle_throw"
+CooldownSeconds = 4.0
+Targeting = 1
+Effects = Array[ExtResource("2_eff")]([SubResource("Resource_spawn")])
+Animation = "throw"

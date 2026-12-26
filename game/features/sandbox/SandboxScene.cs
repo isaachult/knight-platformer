@@ -170,6 +170,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
             services.Log.Error("Sandbox: Feedback (with its settings) is not set; hits have no feedback.");
         }
         EquipWeapon(services, combatant);
+        EquipSkills(services, combatant);
 
         // A dev tool like DevTools: release builds don't get it.
         if (DamageZone is null)
@@ -309,6 +310,36 @@ public partial class SandboxScene : Node3D, ISceneRoot
         }
 
         services.Log.Error(string.Create(CultureInfo.InvariantCulture, $"Sandbox settings: weapon '{text}' is not a loaded weapon; the player is unarmed."));
+    }
+
+    // The settings' skills, in slot order; an unknown ID logs an error and leaves its slot empty.
+    private void EquipSkills(Services services, Combatant combatant)
+    {
+        var slots = new SkillSlots(combatant, _encounter!, services.Config.SkillSlotCount);
+        Player.Skills = slots;
+        var skills = Settings?.Skills ?? [];
+        if (skills.Count > slots.Count)
+        {
+            services.Log.Error(string.Create(CultureInfo.InvariantCulture, $"Sandbox settings: {skills.Count} skills for {slots.Count} slots; the rest are left out."));
+        }
+
+        for (var i = 0; i < skills.Count && i < slots.Count; i++)
+        {
+            var text = skills[i];
+            if (string.IsNullOrEmpty(text))
+            {
+                continue;
+            }
+
+            if (ContentId<SkillDefinition>.TryParse(text, out var id) && services.Content.TryGet(id, out var skill))
+            {
+                slots.Equip(i, skill);
+            }
+            else
+            {
+                services.Log.Error(string.Create(CultureInfo.InvariantCulture, $"Sandbox settings: skill '{text}' is not a loaded skill; slot {i + 1} is empty."));
+            }
+        }
     }
 
     // The settings' player, or the default one (required content, so always there) with an error logged.
