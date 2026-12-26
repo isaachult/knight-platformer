@@ -19,8 +19,10 @@ class `PlayerResource`, e.g. ID `player.default`, file `game/content/players/def
 |---|---|---|
 | `Id` | `player.<name>`, matching the file name | `player.default` |
 | `BaseStats` | Stat values that override the stats' defaults. Each stat at most once; values finite. | `stat.hit_invulnerability` = 0.5 (the player's longer hit window; the default is short, for enemies) |
+| `LureTag` | The enemy tag the lure pulls (lowercase snake_case; required). The lure's numbers are the `stat.lure_*` stats. | `cat` |
 
 ## Rules
+- A missing or non-snake_case `LureTag` is an error.
 - A `BaseStats` entry with no stat, a duplicate stat or a non-finite value is an error.
 - Every stat it sets must exist in `game/content/stats/`, and a rejected `player.default` stops the game:
   - a deleted or renamed stat file makes the player file fail to load (`LoadFailed`), and the message

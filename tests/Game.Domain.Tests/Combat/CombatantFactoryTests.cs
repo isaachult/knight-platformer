@@ -77,7 +77,7 @@ public class CombatantFactoryTests
         builder.Add(
             Players,
             "default.tres",
-            PlayerDefinition.TryCreate(PlayerDefinition.DefaultId.ToString(), baseStats, out var player, out var problems)
+            PlayerDefinition.TryCreate(PlayerDefinition.DefaultId.ToString(), baseStats, "test_tag", out var player, out var problems)
                 ? player
                 : throw new InvalidOperationException(string.Join(" ", problems)));
         var result = builder.Build();

@@ -22,6 +22,13 @@ internal static class CombatTestData
     public const float HitInvulnerability = 0.5f;
     public const float HealChargeAmount = 40f;
     public const float HealChargeSeconds = 1f;
+    public const float LureRange = 10f;
+    public const float LureChaseRadius = 6f;
+    public const float LureBatterySeconds = 4f;
+    public const float LureRefillDelay = 1f;
+    public const float LureRefillRate = 0.5f;
+    public const float LureRestartFraction = 0.25f;
+    public const float LureDistractSeconds = 0.5f;
 
     public static readonly CombatantId PlayerId = new(1);
     public static readonly CombatantId EnemyId = new(2);
@@ -43,6 +50,13 @@ internal static class CombatTestData
         new(CoreStats.HealChargeSeconds, HealChargeSeconds, 0.05f, 10),
         new(CoreStats.HealMoveFactor, 0.4f, 0, 1),
         new(CoreStats.SkillCooldownFactor, 1, 0.1f, 10),
+        new(CoreStats.LureRange, LureRange, 0.5f, 50),
+        new(CoreStats.LureChaseRadius, LureChaseRadius, 0.1f, 30),
+        new(CoreStats.LureBatterySeconds, LureBatterySeconds, 0.1f, 60),
+        new(CoreStats.LureRefillDelay, LureRefillDelay, 0, 10),
+        new(CoreStats.LureRefillRate, LureRefillRate, 0.01f, 10),
+        new(CoreStats.LureRestartFraction, LureRestartFraction, 0.01f, 1),
+        new(CoreStats.LureDistractSeconds, LureDistractSeconds, 0, 10),
     ];
 
     public static Combatant Player(IReadOnlyDictionary<StatId, float>? baseValues = null) =>

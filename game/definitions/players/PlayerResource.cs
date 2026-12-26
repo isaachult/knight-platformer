@@ -22,6 +22,10 @@ public partial class PlayerResource : Resource, IContentResource
     [Export]
     public Godot.Collections.Array<StatValueResource?> BaseStats { get; set; } = [];
 
+    /// <summary>The tag of the enemies the lure pulls (an enemy tag, such as <c>cat</c>).</summary>
+    [Export]
+    public string LureTag { get; set; } = string.Empty;
+
     /// <inheritdoc />
     public bool TryToDefinition([NotNullWhen(true)] out IContentDefinition? definition, out IReadOnlyList<string> problems)
     {
@@ -31,7 +35,7 @@ public partial class PlayerResource : Resource, IContentResource
             baseStats.Add((entry?.Stat?.Id, entry?.Value ?? 0f));
         }
 
-        var ok = PlayerDefinition.TryCreate(Id, baseStats, out var player, out problems);
+        var ok = PlayerDefinition.TryCreate(Id, baseStats, LureTag, out var player, out problems);
         definition = player;
         return ok;
     }

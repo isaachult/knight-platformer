@@ -19,10 +19,12 @@ public class PlayerDefinitionTests
         Assert.True(PlayerDefinition.TryCreate(
             "player.default",
             [("stat.hit_invulnerability", 0.5f), ("stat.max_health", 120f)],
+            "test_tag",
             out var player,
             out var problems));
 
         Assert.Empty(problems);
+        Assert.Equal("test_tag", player!.LureTag);
         Assert.Equal(PlayerDefinition.DefaultId, player.Id);
         Assert.Equal(
             [new StatValue(CoreStats.HitInvulnerability, 0.5f), new StatValue(CoreStats.MaxHealth, 120f)],
@@ -33,7 +35,7 @@ public class PlayerDefinitionTests
     [Fact]
     public void A_player_with_no_base_stats_is_valid()
     {
-        Assert.True(PlayerDefinition.TryCreate("player.plain", [], out var player, out _));
+        Assert.True(PlayerDefinition.TryCreate("player.plain", [], "test_tag", out var player, out _));
         Assert.Empty(player.BaseStats);
     }
 
@@ -45,7 +47,7 @@ public class PlayerDefinitionTests
     [InlineData("player.Default")]
     public void The_id_must_be_a_player_id(string? id)
     {
-        Assert.False(PlayerDefinition.TryCreate(id, [], out var player, out var problems));
+        Assert.False(PlayerDefinition.TryCreate(id, [], "test_tag", out var player, out var problems));
 
         Assert.Null(player);
         Assert.Contains("player ID", Assert.Single(problems), StringComparison.Ordinal);
@@ -54,7 +56,7 @@ public class PlayerDefinitionTests
     [Fact]
     public void An_entry_without_a_stat_is_reported_by_its_position()
     {
-        Assert.False(PlayerDefinition.TryCreate("player.default", [("stat.max_health", 1), (null, 1)], out _, out var problems));
+        Assert.False(PlayerDefinition.TryCreate("player.default", [("stat.max_health", 1), (null, 1)], "test_tag", out _, out var problems));
 
         Assert.Equal("Base stat 2 has no stat set.", Assert.Single(problems));
     }
@@ -62,7 +64,7 @@ public class PlayerDefinitionTests
     [Fact]
     public void An_entry_must_name_a_stat()
     {
-        Assert.False(PlayerDefinition.TryCreate("player.default", [("player.other", 1)], out _, out var problems));
+        Assert.False(PlayerDefinition.TryCreate("player.default", [("player.other", 1)], "test_tag", out _, out var problems));
 
         Assert.Contains("is not a stat ID", Assert.Single(problems), StringComparison.Ordinal);
     }
@@ -72,7 +74,7 @@ public class PlayerDefinitionTests
     [InlineData(float.PositiveInfinity)]
     public void Values_must_be_finite(float value)
     {
-        Assert.False(PlayerDefinition.TryCreate("player.default", [("stat.max_health", value)], out _, out var problems));
+        Assert.False(PlayerDefinition.TryCreate("player.default", [("stat.max_health", value)], "test_tag", out _, out var problems));
 
         Assert.Contains("finite", Assert.Single(problems), StringComparison.Ordinal);
     }
@@ -80,7 +82,7 @@ public class PlayerDefinitionTests
     [Fact]
     public void A_stat_may_be_set_only_once()
     {
-        Assert.False(PlayerDefinition.TryCreate("player.default", [("stat.max_health", 1), ("stat.max_health", 2)], out _, out var problems));
+        Assert.False(PlayerDefinition.TryCreate("player.default", [("stat.max_health", 1), ("stat.max_health", 2)], "test_tag", out _, out var problems));
 
         Assert.Contains("more than once", Assert.Single(problems), StringComparison.Ordinal);
     }
@@ -88,7 +90,7 @@ public class PlayerDefinitionTests
     [Fact]
     public void Every_problem_is_reported_at_once()
     {
-        Assert.False(PlayerDefinition.TryCreate("bad", [(null, 1), ("stat.x", float.NaN)], out _, out var problems));
+        Assert.False(PlayerDefinition.TryCreate("bad", [(null, 1), ("stat.x", float.NaN)], "test_tag", out _, out var problems));
 
         Assert.Equal(3, problems.Count);
     }
@@ -96,7 +98,7 @@ public class PlayerDefinitionTests
     [Fact]
     public void It_references_every_stat_it_sets()
     {
-        Assert.True(PlayerDefinition.TryCreate("player.default", [("stat.max_health", 1), ("stat.dodge_cost", 2)], out var player, out _));
+        Assert.True(PlayerDefinition.TryCreate("player.default", [("stat.max_health", 1), ("stat.dodge_cost", 2)], "test_tag", out var player, out _));
         var references = new List<ContentKey>();
 
         player.CollectReferences(references);
@@ -145,8 +147,21 @@ public class PlayerDefinitionTests
         Assert.Equal(0.75f, combatant.Stats.Value(CoreStats.HitInvulnerability));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Cat")]
+    [InlineData("tag_")]
+    public void A_player_needs_a_snake_case_lure_tag(string? tag)
+    {
+        Assert.False(PlayerDefinition.TryCreate("player.default", [], tag, out var player, out var problems));
+
+        Assert.Null(player);
+        Assert.Contains(problems, p => p.Contains("lure tag", StringComparison.Ordinal));
+    }
+
     private static PlayerDefinition Player(params (string? Stat, float Value)[] baseStats) =>
-        PlayerDefinition.TryCreate("player.default", baseStats, out var player, out var problems)
+        PlayerDefinition.TryCreate("player.default", baseStats, "test_tag", out var player, out var problems)
             ? player
             : throw new InvalidOperationException(string.Join(" ", problems));
 

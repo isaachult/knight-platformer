@@ -118,6 +118,11 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
 - Healing: `HealCharges` (domain) gives the player `GameConfig.HealChargeCount` uses; `use_heal_charge` starts one, which
   takes `stat.heal_charge_seconds` (moving at `stat.heal_move_factor`, no attacks) and then restores
   `stat.heal_charge_amount`. Losing health, a dodge or death interrupts it and the charge is kept. `PlayerBody` drives it.
+- Lure: `Lure` (domain) is the player's held lure: a battery (`stat.lure_battery_seconds`, refill delay and rate, restart
+  share) and a point up to `stat.lure_range` away (`LureAim`); `Lure.TryPull` pulls enemies with the player's `LureTag`
+  within `stat.lure_chase_radius` (a `LurePull` to `EnemyBrain`, distracted for `stat.lure_distract_seconds` after).
+  `PlayerBody` steps it on `lure` (cursor ground point, or the stick's direction times its tilt), stops the point at the
+  first wall (a ray) and shows a `LureDot`; the sandbox hands the lure to each enemy. The player must move before enemies.
 - Hit feedback: a landed hit calls `Hurtbox.TakeHit` (event `HitTaken`, with a push direction away from the
   `Hitbox.Source`). Bodies apply knockback (`Knockback`: a hit's knockback strength is the push's starting speed in m/s,
   fading with a half-life), and `HitFeedback` (`features/combat/`) flashes the model, does hitstop (`Engine.TimeScale`,
