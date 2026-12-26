@@ -132,8 +132,10 @@ The sandbox spawns the player named in `game/content/sandbox/sandbox_settings.tr
   inside a cone and range (`AimAssist`, `features/input/`). Tuning and the on/off switch are in
   `game/content/input/input_settings.tres`, validated at startup and passed on as `Services.AimAssist`.
 - HUD: `GameHud` (`features/hud/hud.tscn`, a `CanvasLayer` of `Control` nodes, top left) shows the tracked
-  combatant's health (bar and numbers) and stamina (bar), and `ui.hud.defeated` when it is dead; captions are
-  translation keys. The dev overlay sits top right. When the player dies (`PlayerDied` on the bus), the sandbox
+  combatant's health (bar and numbers) and stamina (bar), the lure's battery (dimmed while locked), heal charges left
+  (with a bar while one is used), one box per skill slot (copied from a hidden template; name and cooldown fill, dimmed
+  until ready), and `ui.hud.defeated` when it is dead; captions are translation keys (`HudKeys` for keys set in code).
+  `Track` takes the combatant, heal charges and lure; `TrackSkills` the skill slots, after they are equipped. The dev overlay sits top right. When the player dies (`PlayerDied` on the bus), the sandbox
   restarts after `RestartDelaySeconds` in `sandbox_settings.tres`.
 - Scenes: a scene's root implements `ISceneRoot`; the `SceneRouter` calls `Bind(services)` before
   `AddChild`. Subscribe to the bus in `_EnterTree` and dispose in `_ExitTree`. Scenes get services

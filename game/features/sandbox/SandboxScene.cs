@@ -155,7 +155,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
         }
         else
         {
-            Hud.Track(combatant);
+            Hud.Track(combatant, Player.HealCharges, Player.Lure);
         }
         if (Feedback?.Settings is { } feedback)
         {
@@ -171,6 +171,7 @@ public partial class SandboxScene : Node3D, ISceneRoot
         }
         EquipWeapon(services, combatant);
         EquipSkills(services, combatant);
+        Hud?.TrackSkills(Player.Skills);
 
         // A dev tool like DevTools: release builds don't get it.
         if (DamageZone is null)
